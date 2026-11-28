@@ -726,20 +726,29 @@ build command and design rationale. What is easy to walk back into:
 - **Bundles**: full `P3HRS-full217-20261106-1244` (197 cells + 20 repeats, 228 MB; 2 of 240 controls fell back to nearest match). Test `P3HRS-test50-20261106-1210` (45 cells + 5 repeats: 24 IB1 candidates,
   10 IB1 controls, 6 RB1 candidates, 5 RB1 controls). `P3HRS-test50-20261106-1038` is the
   earlier test bundle (old 16-window range); its key is kept in case it was sent.
-- **First complete read (AV, full217, three sessions 2026-11-16/18/27).** Regenerate with
-  `Rscript --vanilla pathology_review_app/ingest/ingest_reviews.R` (inline, seconds) ->
-  `pathology_review_app/output/reviews/`. IB1 candidates score above their matched controls
+- **First complete read (AV, full217, three sessions 2026-11-16/18/27) -- step 38.** Report
+  `output/38_summary/pathology_review_round1.html`, tables `output/38_pathology_review/`.
+  Regenerate (ingest + analysis + render, ~40 s):
+  `cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/38_submit.sh`
+  -- it runs the REPO's scripts from the data folder (the data-folder clone's scripts are stale).
+  The ingest alone still runs inline from the repo root. IB1 candidates score above their matched controls
   (adequate: mean 3.48 vs 2.15, >= 4 in 70% vs 31%; matched pairs 16 / 10 tied / 5, signed-rank
-  p = 0.008), and the gap survives depth (-1.19 points adjusted, `depth_models.csv`). **But
-  within candidates the score follows transcript DEPTH, not the RNA programme**: depth0 rho
-  0.45; with depth in the model `hrs_score` (p = 0.14) and chemokine count (p = 0.90) drop out
-  -- so the top-score vs random gap (low tier 3.90 vs 2.21) is at least partly a depth selection.
-  Same direction as steps 33-34. Three limits: the morphology checklist is answered as a block
-  (84% all-yes or all-no), so its items are not independent evidence beyond the score; the RB1
-  negative control is nearly empty (5 of 17 RB1 candidates adequate, none of the 50-99 stratum)
-  and inadequacy concentrates in bright cells (median chemo 60 vs 22.5); and candidate/control
-  separation widened in the third session (`session_drift.csv`). Repeats: 20/20 same gate,
-  61% exact / 94% within 1 point on 18 scored twice.
+  p = 0.008), and the gap survives depth (-1.19 points adjusted). **But within candidates the
+  score follows transcript DEPTH, not the RNA programme**: depth0 rho 0.45; with depth in the
+  model `hrs_score` (p = 0.14) and chemokine count (p = 0.90) drop out, and top-score strata are
+  much deeper than random ones (median 1338-1966 vs 780-1155), so question 2 is a depth question.
+  **Depth is not cell size**: it barely moves the matched controls' score (slope 0.20 vs 1.46 per
+  log unit, interaction p = 0.009, `depth_interaction.csv`) while vendor NucArea tracks the score
+  in both. Untested reading: bright-SHALLOW polygons are step-35 fragments / spill-over
+  recipients, bright-DEEP ones the source. Limits: the morphology checklist is answered as a
+  block (84% all-yes or all-no) -- not independent evidence beyond the score; the RB1 control is
+  nearly empty (5 of 17 RB1 candidates adequate, none at 50-99); inadequate tiles are bright,
+  shallow and large (logistic, `adequacy_model.csv`), i.e. missing not at random, so rates carry
+  bounds; candidate/control separation widened in session 3 (interaction p = 0.09). Repeats:
+  20/20 same gate, quadratic kappa 0.82 on 18. Crosshair "one identifiable cell" was Yes for
+  every adequate candidate. Trap: `output/35_giant_cells/cells_{IB1,RB1}.csv.gz` cover only
+  step 35's fields, so vendor NucArea/DAPI exist for 153 of the 197 reviewed cells (16 of 39 IB1
+  controls).
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
