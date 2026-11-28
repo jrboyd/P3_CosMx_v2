@@ -1,0 +1,618 @@
+---
+title: "Pathologist review of the bright cells: round 1 results"
+subtitle: "CosMx 6K, P3_CosMx_v2 — step 38. One reader's blinded morphology calls on 197 cells (bundle full217), unblinded and set against the computational readouts of steps 28–36."
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: true, smooth_scroll: true}
+    toc_depth: 3
+    number_sections: true
+    code_folding: hide
+    theme: flatly
+    self_contained: true
+    mathjax: null
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
+suppressPackageStartupMessages({library(data.table); library(knitr); library(ggplot2)})
+setDTthreads(1)
+ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = ROOT)
+D <- file.path(ROOT, "output/38_pathology_review")
+MISSING <- character()
+rd <- function(f, ...) { p <- file.path(D, f)
+  if (!file.exists(p)) { MISSING <<- c(MISSING, f); return(NULL) }
+  fread(p, ...) }
+kb <- function(d, ...) if (!is.null(d) && nrow(d)) kable(d, ...) else invisible(NULL)
+fmt <- function(x, d = 2) formatC(x, format = "f", digits = d, big.mark = ",")
+pct <- function(x, d = 0) paste0(formatC(100 * x, format = "f", digits = d), "%")
+pv  <- function(p) ifelse(p < 1e-3, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3))
+SAMP_COLS <- c(IB1 = "#2a78d6", RB1 = "#eb6834")
+theme_r <- function() theme_minimal(base_size = 11) +
+  theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank(),
+        axis.title = element_text(colour = "grey30"), strip.text = element_text(face = "bold", hjust = 0),
+        legend.position = "top", legend.justification = "left")
+
+VER <- rd("verification.csv"); CMP <- rd("comparisons.csv"); ADQ <- rd("adequacy_by_stratum.csv")
+ADM <- rd("adequacy_model.csv"); SCO <- rd("score_by_stratum.csv"); SDI <- rd("score_distribution.csv")
+COR <- rd("candidate_score_correlates.csv"); DMO <- rd("candidate_depth_models.csv"); SEL <- rd("selection_depth.csv")
+DTE <- rd("score_by_depth_tertile.csv"); BLK <- rd("checklist_block_by_score.csv"); ITM <- rd("checklist_item_rates.csv")
+IAG <- rd("checklist_item_agreement.csv"); MOR <- rd("morphology_readouts.csv"); CMPO <- rd("composite_class_vs_score.csv")
+CD45 <- rd("cd45_shape_vs_score.csv"); REG <- rd("region_vs_score.csv"); RNA <- rd("rna_hrs_like_vs_not.csv")
+REL <- rd("reliability.csv"); DRF <- rd("session_drift.csv"); DRM <- rd("session_drift_model.csv")
+TIM <- rd("timing.csv"); GAL <- rd("gallery.csv"); PAIRS <- rd("matched_pairs.csv"); CELLS <- rd("review_cells.csv")
+RPT <- rd("repeats.csv"); DIX <- rd("depth_interaction.csv"); DSZ <- rd("depth_vs_size_by_kind.csv")
+
+cm <- function(q, c) CMP[question == q & contrast %like% c]
+rv <- function(m) REL[measure == m, value]
+## headline numbers
+o  <- CELLS[repeat_of == "" | is.na(repeat_of)]
+a  <- o[adequate == "yes"]
+ib <- a[samp == "IB1"]
+n_items <- nrow(CELLS); n_orig <- nrow(o); n_ade <- nrow(a)
+c_ib  <- ib[kind == "candidate"]; k_ib <- ib[kind == "control"]
+pr_ib <- cm("3. candidates vs controls (IB1)", "matched pairs")
+lm_ib <- cm("3. candidates vs controls (IB1)", "lm")
+po_ib <- cm("3. candidates vs controls (IB1)", "proportional")
+un_ib <- cm("3. candidates vs controls (IB1)", "share scored")
+mu_ib <- cm("3. candidates vs controls (IB1)", "mean score, unpaired")
+br    <- CMP[question %like% "^1\\. brightness"]
+t2    <- cm("2. RNA score beyond brightness (IB1)", "within tier$")
+t2d   <- cm("2. RNA score beyond brightness (IB1)", "depth")
+rho   <- function(v) COR[variable == v, rho]
+rhop  <- function(v) COR[variable == v, p]
+dmt   <- function(m, t, col = "p") DMO[model == m & term == t][[col]]
+M3    <- "score ~ depth + hrs_score + chemo"
+ix   <- if (!is.null(DIX)) DIX[term == "kindcontrol:log(depth0)"] else NULL
+slp  <- function(k) DSZ[kind == k, slope_per_log_depth[1]]
+szr  <- function(k, v, col = "rho") DSZ[kind == k & variable == v][[col]]
+blk_share <- BLK[block != "mixed", sum(N)] / BLK[, sum(N)]
+```
+
+<style>
+.verdict-ok {border-left: 4px solid #2e7d32; background: #f1f8f1; padding: 0.6em 1em; margin: 1em 0;}
+.verdict-no {border-left: 4px solid #b23b3b; background: #fbf1f1; padding: 0.6em 1em; margin: 1em 0;}
+.verdict-mid {border-left: 4px solid #a07a00; background: #fbf7ea; padding: 0.6em 1em; margin: 1em 0;}
+.gal img {margin: 2px 0;}
+</style>
+
+# Summary
+
+The review set out in section 8 of the step-35 report (`output/35_summary/hrs_candidates.html`)
+has come back complete: one pathologist (AV) scored all `r n_items` items in the round-1 bundle
+over three sessions. That is `r n_orig` cells plus `r n_items - n_orig` planned repeats. This
+report unblinds the calls and answers the four pre-declared questions. It then follows up the
+one thing the design did not anticipate, **transcript depth**.
+
+<div class="verdict-ok">
+**IB1's bright cells look more HRS-compatible than matched dim cells from the same slide.** Of
+the adequate tiles, `r pct(mean(c_ib$hrs_confidence >= 4))` of IB1 candidates were scored
+"probably" or "definitely HRS-compatible" (4–5), against `r pct(mean(k_ib$hrs_confidence >= 4))`
+of their matched controls. Mean score: `r fmt(mean(c_ib$hrs_confidence))` vs
+`r fmt(mean(k_ib$hrs_confidence))`. In matched pairs the candidate scored higher
+`r PAIRS[samp == "IB1" & ade_c & ade_k, sum(s_k > s_c)]` times and lower
+`r PAIRS[samp == "IB1" & ade_c & ade_k, sum(s_k < s_c)]` times (signed-rank p = `r pv(pr_ib$p)`).
+The gap survives adjustment for depth and cell area: controls score `r fmt(-lm_ib$estimate)` points
+lower (95% CI `r fmt(-lm_ib$hi)` to `r fmt(-lm_ib$lo)`).
+</div>
+
+<div class="verdict-mid">
+**Among the candidates, the score follows transcript depth, not the HRS-leaning RNA score.**
+Depth correlates with the reader's score at ρ = `r fmt(rho("depth0"))`, more strongly than
+chemokine count (`r fmt(rho("chemo"))`) or the step-29 HRS-leaning score (`r fmt(rho("hrs_score"))`).
+With depth in the model, neither the RNA score (p = `r pv(dmt(M3, "hrs_score"))`) nor brightness
+(p = `r pv(dmt(M3, "log(chemo)"))`) adds anything. Selecting cells by top RNA score mostly
+selected deeper cells. **Depth is not simply cell size here.** It raises the score among bright
+cells (slope `r fmt(slp("candidate"))` per log unit) but barely among the matched dim controls
+(`r fmt(slp("control"))`; interaction p = `r pv(ix$p)`), while vendor nuclear area tracks the
+score in both groups (in controls on only `r szr("control", "NucArea", "n")` cells). One reading that fits steps 35–36, not yet tested directly: a bright but *shallow* polygon is
+often a fragment of a source, or a neighbour catching its spill-over, while a deep bright polygon
+is the source cell itself, and that is the one the reader sees as HRS-like.
+</div>
+
+<div class="verdict-no">
+**Two of the four questions cannot be answered from this round.** The **IB1 vs RB1** comparison
+fails because RB1's bright cells were almost all judged inadequate (`r ADQ[samp == "RB1" & kind == "candidate", sum(adequate)]`
+of `r ADQ[samp == "RB1" & kind == "candidate", sum(n)]`; none of the six at 50–99 counts). The
+**brightness trend** is confounded: inadequate tiles concentrate in bright, shallow cells, so
+the missing answers are not random and the trend's interval spans the plausible range.
+</div>
+
+Three further results bear on what comes next. The seven-item checklist was answered almost
+entirely as a block: `r pct(blk_share)` of adequate cells are all-yes or all-no on the five
+morphology items, so the items are not independent evidence beyond the score. The crosshair sat
+on one identifiable cell for every adequate candidate, including the multi-polygon composites of
+steps 35–36. And the reader was consistent: quadratic weighted κ = `r fmt(rv("quadratic weighted kappa"))`
+on `r rv("both adequate")` cells shown twice.
+
+# What was reviewed
+
+Design, blinding and the rationale for each choice are in step 35's report (section 8) and
+`pathology_review_app/README.md`. In brief: each item is one cell at the centre of a 150 µm window
+from the OME-TIFFs, with no caption, chemokine rings or region outlines. The reader saw DNA, CD45,
+Membrane and PanCK as a colour composite or side by side in grey. Item IDs are random, the order is
+random but stratified, and about 10% of cells come back later under a new ID. The key that maps
+items to cells stayed with us.
+
+```{r strata}
+lab <- c(IB1_high_random = "IB1 ≥ 100 counts, random", IB1_high_hrs = "IB1 ≥ 100, top HRS-leaning score",
+         IB1_medium_random = "IB1 50–99, random", IB1_medium_hrs = "IB1 50–99, top score",
+         IB1_low_random = "IB1 10–49, random", IB1_low_hrs = "IB1 10–49, top score",
+         IB1_control = "IB1 controls (< 10 counts, matched on area and depth)",
+         `RB1_50-99` = "RB1 50–99 (all non-overlapping)", `RB1_10-49_hrs` = "RB1 10–49, top score",
+         `RB1_10-49_rand` = "RB1 10–49, random", RB1_control = "RB1 controls (matched)")
+if (!is.null(ADQ)) kb(ADQ[match(names(lab), stratum)][!is.na(stratum),
+  .(stratum = lab[stratum], cells = n, `median chemokine counts` = median_chemo, `median depth` = round(median_depth))],
+  caption = "Round-1 strata. Depth (depth0) is the cell's transcript count excluding CCL17/CCL22, as in step 28.")
+```
+
+The answers per cell: an image-adequacy gate, seven checklist items (Yes / No / Unsure), and a
+1–5 score, "morphology consistent with an HRS cell" (1 not HRS, 3 indeterminate, 5 definitely
+HRS-compatible). It is a judgement of **morphology only**. CD30, CD15, PAX5 and MUM1 are not on
+the slide.
+
+# The return: verification and reader behaviour
+
+```{r verification}
+kb(VER, col.names = c("Check", "Result"),
+   caption = "Structural checks on the returned export against the bundle key (all from the CSV; nothing hand-entered).")
+```
+
+The final export supersedes the earlier partial one from 18 November: all 90 records it held
+reappear unchanged. No answer was ever revised, and no item was flagged or annotated.
+
+## Time per cell
+
+```{r timing}
+if (!is.null(TIM)) kb(TIM[, .(adequate, score = ifelse(is.na(hrs_confidence), "—", as.character(hrs_confidence)), cells = n, `median s` = median_s, `IQR s` = paste0(q1, "–", q3))],
+  caption = "Seconds on screen per item, by answer.")
+```
+
+Inadequate tiles took seconds; that is the gate working as intended. Clear negatives (score 1)
+took about 17 s. Everything else took 30–45 s, with the indeterminate and "probably not" calls
+among the slowest. A full read of 217 items cost roughly
+`r fmt(sum(CELLS$view_seconds) / 3600, 1)` hours of on-screen time.
+
+## The reader's consistency with themselves
+
+```{r reliability}
+if (!is.null(REL)) kb(REL[, .(measure, value = ifelse(value > 1, fmt(value, 0), fmt(value, 2)),
+                              `95% CI` = ifelse(is.na(lo), "", paste0(fmt(lo), "–", fmt(hi))))],
+  caption = "Planned repeats, shown at least a third of the bundle after the original under a fresh ID. The kappa interval is a bootstrap over repeated cells.")
+```
+
+```{r repeats-big}
+big <- if (!is.null(RPT)) RPT[abs(hrs_confidence_orig - hrs_confidence_rep) >= 2] else NULL
+```
+
+Every repeat got the same adequacy call, and the ≥ 4 call agreed in
+`r pct(rv("score >= 4 call same"))` of pairs. Only one repeat moved by more than one point:
+`r if (!is.null(big) && nrow(big)) sprintf("cell %s, %d then %d, with all five morphology items flipping from yes to no", big$cell_id_rep[1], big$hrs_confidence_orig[1], big$hrs_confidence_rep[1]) else "none"`.
+It appears in the gallery (section 10). A κ of `r fmt(rv("quadratic weighted kappa"))` is good
+agreement for an ordinal morphology score. With 18 cells, the interval is wide.
+
+## Drift across sessions
+
+```{r drift-fig, fig.width=7.5, fig.height=3.0}
+if (!is.null(DRF)) {
+  d <- DRF[, .(sess, grp = paste(samp, kind), ge4, n)]
+  ggplot(d, aes(sess, ge4, group = grp, colour = grp)) + geom_line(linewidth = 0.7) + geom_point(aes(size = n)) +
+    scale_colour_manual(values = c("IB1 candidate" = "#2a78d6", "IB1 control" = "#93b8e6",
+                                   "RB1 candidate" = "#eb6834", "RB1 control" = "#f4b393"), name = NULL) +
+    scale_size_area(max_size = 4, guide = "none") + scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+    labs(x = "session", y = "share of adequate cells scored ≥ 4") + theme_r()
+}
+```
+
+```{r drift-model}
+drm_i <- if (!is.null(DRM)) DRM[term == "kindcontrol:s3TRUE"] else NULL
+```
+
+The candidate–control gap widened in the third session: IB1 candidates were scored ≥ 4 more
+often and controls less often. The interaction term in a depth-adjusted model is
+`r if (!is.null(drm_i)) fmt(drm_i$Estimate) else "NA"` points (p = `r if (!is.null(drm_i)) pv(drm_i[["Pr(>|t|)"]]) else "NA"`),
+which is not significant. Stratified ordering kept the mix of groups the same in every session
+(`session_mix.csv`), so the shift is not a change in what was shown. It may be the reader
+settling into the images. It does not change any conclusion here, but a second round should
+repeat a few round-1 cells to calibrate.
+
+# Which tiles could be judged
+
+```{r adequacy-fig, fig.width=8, fig.height=3.6}
+if (!is.null(ADQ)) {
+  d <- copy(ADQ); d[, lab := factor(lab[stratum], levels = rev(lab))]
+  ggplot(d, aes(rate, lab, colour = samp)) + geom_errorbarh(aes(xmin = lo, xmax = hi), height = 0, linewidth = 0.6) +
+    geom_point(size = 2.6) + scale_colour_manual(values = SAMP_COLS, name = NULL) +
+    scale_x_continuous(labels = scales::percent, limits = c(0, 1)) + labs(x = "tiles judged adequate (Wilson 95% CI)", y = NULL) +
+    theme_r() + theme(panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(colour = "grey92"))
+}
+```
+
+`r n_ade` of `r n_orig` cells were judged adequate. Controls almost always pass; bright
+candidates often do not, and **random** draws fail far more often than top-score draws within the
+same tier. The pattern has a clear mechanism:
+
+```{r adequacy-model}
+if (!is.null(ADM)) kb(ADM[, .(term, `odds ratio of an inadequate tile` = formatC(odds_ratio, digits = 3, format = "fg"),
+                              `95% CI` = paste0(formatC(lo, digits = 2, format = "fg"), "–", formatC(hi, digits = 2, format = "fg")), p = pv(p))],
+  caption = "Logistic model for an INADEQUATE tile, candidates only, both slides. Continuous terms per unit of the natural log.")
+```
+
+At fixed brightness and area, **shallow cells are the ones that cannot be judged**. At fixed depth,
+brighter and larger cells are more often inadequate. A bright, large, transcript-poor polygon is
+what a soft or artefact-covered patch of tissue produces (step 34 found pale-filled polygons
+cannot be told from focus blur). The top-score strata are deep by construction (section 6), which
+is why they pass. RB1's odds are far higher at matched covariates. Its six 50–99 cells were all
+inadequate, so the round has no usable bright RB1 cells.
+
+**Consequence for every rate below.** The missing tiles are not missing at random, so each rate is
+given with the two bounds that "every inadequate tile would have scored < 4" and "every inadequate
+tile would have scored ≥ 4" produce. Where the bounds are wide, the rate is not identified.
+
+# The four pre-declared questions
+
+```{r score-fig, fig.width=8.5, fig.height=4.0}
+if (!is.null(SCO)) {
+  d <- copy(SCO); d[, lab := factor(lab[stratum], levels = rev(lab))]
+  ggplot(d, aes(y = lab, colour = samp)) +
+    geom_segment(aes(x = bound_low, xend = bound_high, yend = lab), linewidth = 5, colour = "grey88", lineend = "round") +
+    geom_errorbarh(aes(xmin = lo, xmax = hi), height = 0, linewidth = 0.6) +
+    geom_point(aes(x = rate_ge4), size = 2.6) +
+    scale_colour_manual(values = SAMP_COLS, name = NULL) + scale_x_continuous(labels = scales::percent, limits = c(0, 1)) +
+    labs(x = "share scored ≥ 4 among adequate tiles (point, Wilson 95% CI)\ngrey band: range if every inadequate tile had scored < 4 / ≥ 4", y = NULL) +
+    theme_r() + theme(panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(colour = "grey92"),
+                      axis.title.x = element_text(size = 9))
+}
+```
+
+```{r score-dist, fig.width=8.5, fig.height=2.8}
+if (!is.null(SDI)) {
+  g <- CELLS[(repeat_of == "" | is.na(repeat_of)) & adequate == "yes"]
+  g[, grp := fcase(kind == "control", paste(samp, "controls"), sel == "top score", paste(samp, "candidates, top score"),
+                   default = paste(samp, "candidates, random"))]
+  d <- g[, .N, by = .(grp, hrs_confidence)][, share := N / sum(N), by = grp]
+  d[, grp := factor(grp, levels = rev(c("IB1 candidates, top score", "IB1 candidates, random", "IB1 controls",
+                                        "RB1 candidates, top score", "RB1 candidates, random", "RB1 controls")))]
+  nn <- g[, .N, by = grp]
+  ggplot(d, aes(share, grp, fill = factor(hrs_confidence, levels = 5:1))) +
+    geom_col(width = 0.7, colour = "white", linewidth = 0.4) +
+    geom_text(data = nn, aes(x = 1.01, y = grp, label = paste0("n = ", N)), inherit.aes = FALSE, hjust = 0, size = 3, colour = "grey30") +
+    scale_fill_manual(values = c(`1` = "#e8eef7", `2` = "#bcd0ea", `3` = "#86a9d6", `4` = "#3f74b8", `5` = "#0b3d7a"),
+                      name = "score", breaks = 1:5, labels = c("1 not HRS", "2", "3 indet.", "4", "5 HRS-compatible")) +
+    scale_x_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.12))) + labs(x = "share of adequate cells", y = NULL) +
+    theme_r() + theme(panel.grid.major.y = element_blank())
+}
+```
+
+```{r cmp-table}
+if (!is.null(CMP)) kb(CMP[, .(question, contrast, n, estimate = fmt(estimate),
+                              `95% CI` = ifelse(is.na(lo), "", paste0(fmt(lo), " to ", fmt(hi))), p = pv(p), unit)],
+  caption = "Every pre-declared contrast, adequate tiles only. FOV bootstrap intervals resample fields, not cells (69 of 80 IB1 candidate fields contribute a single cell, so cells are close to independent).")
+```
+
+## 1. Candidates vs matched controls: yes, in IB1
+
+This is the comparison the design was built around. Without it, a yes-rate has nothing to be
+compared with, since any lymphoid field holds some large pale cells. In IB1 it is clear, and it
+holds three ways. Unpaired, the difference in the share scored ≥ 4 is `r pct(un_ib$estimate)`
+(FOV bootstrap `r pct(un_ib$lo)` to `r pct(un_ib$hi)`). Paired, it is `r fmt(pr_ib$estimate)`
+points. Adjusted for depth and area, the proportional-odds model gives controls
+`r fmt(po_ib$estimate)` times the odds of a higher score (`r fmt(po_ib$lo)`–`r fmt(po_ib$hi)`),
+so the result does not rest on treating 1–5 as an interval scale. The bounds for missing tiles
+do not overlap either: candidates `r pct(sum(SCO[samp == "IB1" & kind == "candidate", ge4]) / sum(SCO[samp == "IB1" & kind == "candidate", n]))`
+at worst, controls `r pct(SCO[stratum == "IB1_control", bound_high])` at best.
+
+The **background rate is not small**: `r pct(mean(k_ib$hrs_confidence >= 4))` of IB1 controls
+were scored ≥ 4. Controls are dim cells matched to candidates on area and depth, so they are
+large-ish cells by design. A third of the large cells in this Hodgkin node look HRS-compatible
+on DNA and CD45 alone, without any chemokine signal. That is the false-positive floor any
+morphology-based call here carries. RB1's controls, from a node with no Hodgkin component,
+score ≥ 4 at `r pct(SCO[stratum == "RB1_control", rate_ge4])` (`r SCO[stratum == "RB1_control", ge4]` of
+`r SCO[stratum == "RB1_control", adequate]`), which is the read's own false-positive rate on
+non-Hodgkin tissue.
+
+## 2. Does the RNA score add anything beyond brightness? Not once depth is accounted for
+
+Within each brightness tier, top-score cells outscore random draws by `r fmt(t2$estimate)` points
+(`r fmt(t2$lo)` to `r fmt(t2$hi)`, p = `r pv(t2$p)`). With depth added, the difference falls to
+`r fmt(t2d$estimate)` (`r fmt(t2d$lo)` to `r fmt(t2d$hi)`, p = `r pv(t2d$p)`). Section 6 shows why.
+
+## 3. Does HRS-compatible morphology rise with brightness? Probably, but not identified
+
+Among random draws, the score rises with tier (ρ = `r fmt(br$estimate)`, p = `r pv(br$p)`),
+driven by the 10–49 tier (`r pct(SCO[stratum == "IB1_low_random", rate_ge4])` scored ≥ 4) against
+`r pct(SCO[stratum == "IB1_medium_random", rate_ge4])` and `r pct(SCO[stratum == "IB1_high_random", rate_ge4])`
+above it. But the random strata lost 30–45% of their tiles to inadequacy, and the losses are the
+bright shallow cells. The bounds for the ≥ 100 random stratum run from
+`r pct(SCO[stratum == "IB1_high_random", bound_low])` to `r pct(SCO[stratum == "IB1_high_random", bound_high])`.
+The 10–49 random draws are also the shallowest group (median depth
+`r round(SEL[tier == "10-49" & sel == "random", median_depth])`), so the trend is partly the depth effect again.
+
+## 4. Is it Hodgkin-specific? Not answerable from this round
+
+Only `r ADQ[samp == "RB1" & kind == "candidate", sum(adequate)]` RB1 candidates were adequate. All
+scored 1, and all are 10–49-count cells. RB1's controls (≥ 4 in `r pct(SCO[stratum == "RB1_control", rate_ge4])`)
+against IB1's (`r pct(SCO[stratum == "IB1_control", rate_ge4])`) is the only cross-slide contrast with
+any n, and it does not reach significance (Fisher p = `r pv(cm("4. IB1 vs RB1", "controls")$p)`). Per
+CLAUDE.md fact 5, a cross-slide contrast also carries the slide offset: RB1 was stained and
+displayed differently, and its display range is set per slide.
+
+# Depth: what the score tracks
+
+```{r corr}
+if (!is.null(COR)) kb(COR[order(-rho), .(variable = c(depth0 = "depth (transcripts excl. CCL17/22)", nCount_RNA = "total transcripts",
+                                                       NucArea = "vendor nuclear area", hrs_score = "step-29 HRS-leaning score",
+                                                       Area.um2 = "vendor cell area", chemo = "CCL17+CCL22 counts",
+                                                       dapi_pct = "vendor Mean.DAPI (within-slide percentile)")[variable],
+                                         n, `Spearman ρ with score` = fmt(rho), p = pv(p))],
+  caption = "IB1 candidates, adequate tiles. Vendor metrics come from the step-35 per-cell table, which covers 89 of the 93.")
+```
+
+```{r depth-fig, fig.width=8, fig.height=3.6}
+if (!is.null(CELLS)) {
+  d <- CELLS[(repeat_of == "" | is.na(repeat_of)) & adequate == "yes" & samp == "IB1"]
+  set.seed(1)
+  ggplot(d, aes(depth0, hrs_confidence, colour = kind)) +
+    geom_jitter(width = 0, height = 0.18, size = 1.8, alpha = 0.75) +
+    geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.9) +
+    scale_x_log10() + scale_colour_manual(values = c(candidate = "#2a78d6", control = "#8c8c8c"), name = NULL) +
+    scale_y_continuous(breaks = 1:5) + labs(x = "depth0 (log scale)", y = "reader's score (jittered)") + theme_r()
+}
+```
+
+Lines are linear fits on log depth. The candidate–control gap holds in every depth tertile (table
+below), and the candidates' score climbs with depth more steeply than the controls'. Within
+candidates, depth is the strongest correlate of the score, ahead
+of the RNA score and brightness, and the models show the RNA score has nothing of its own to add:
+
+```{r depth-tert}
+if (!is.null(DTE)) kb(dcast(DTE, depth_tertile ~ kind, value.var = c("n", "mean_score", "ge4"))[
+  order(as.numeric(sub("^[[(]([0-9.]+),.*", "\\1", depth_tertile)))][,
+  .(`depth tertile` = depth_tertile, `candidates n` = n_candidate, `candidates mean` = fmt(mean_score_candidate),
+    `candidates ≥ 4` = pct(ge4_candidate), `controls n` = n_control, `controls mean` = fmt(mean_score_control), `controls ≥ 4` = pct(ge4_control))],
+  caption = "IB1, adequate tiles, by tertile of depth0 over both groups.")
+if (!is.null(DMO)) kb(DMO[term != "(Intercept)", .(model, n, `R²` = fmt(r2), term, estimate = fmt(estimate, 3), p = pv(p))],
+  caption = "Linear models of the 1–5 score, IB1 candidates. The RNA score and brightness are significant only when depth is left out.")
+if (!is.null(SEL)) kb(SEL[, .(group = paste(kind, tier, sel), cells = n, `median depth` = round(median_depth),
+                              `median chemokine` = median_chemo, `median area µm²` = fmt(median_area, 0))],
+  caption = "Why question 2 is a depth question: in every tier the top-score draws are much deeper than the random ones.")
+```
+
+```{r size-by-kind}
+if (!is.null(DSZ)) kb(dcast(DSZ, variable ~ kind, value.var = c("rho", "p"))[,
+  .(variable = c(depth0 = "depth", NucArea = "vendor nuclear area", Area.um2 = "vendor cell area",
+                 dapi_pct = "vendor Mean.DAPI percentile")[variable],
+    `ρ candidates` = fmt(rho_candidate), `p candidates` = pv(p_candidate), `ρ controls` = fmt(rho_control), `p controls` = pv(p_control))],
+  caption = "Spearman ρ with the score within each IB1 group (adequate tiles). Controls are matched to candidates on area and depth, so their ranges overlap.")
+if (!is.null(DIX)) kb(DIX[term != "(Intercept)", .(term, estimate = fmt(estimate, 3), se = fmt(se, 3), p = pv(p))],
+  caption = "IB1, adequate tiles: score ~ kind × log(depth) + log(area). The interaction is the difference in depth slope, control minus candidate.")
+```
+
+**How to read this.** Depth here means the number of non-chemokine transcripts in the cell's
+polygon. A first reading is that depth stands in for cell size, and the reader is simply
+recognising large cells. The controls rule that out as the whole story. They span the same depth
+range, yet their score barely moves with depth (slope `r fmt(slp("control"))` against
+`r fmt(slp("candidate"))` for candidates, interaction p = `r pv(ix$p)`). Their score does follow
+vendor nuclear area (ρ `r fmt(szr("control", "NucArea"))`, but on only `r szr("control", "NucArea", "n")` controls: the step-35
+per-cell table covers a subset of fields), as the candidates' does
+(ρ `r fmt(szr("candidate", "NucArea"))`). So **depth matters only when the cell is chemokine-bright**, and
+nuclear size plausibly drives the call in every cell.
+
+Steps 35–36 suggest why, though this round does not test it directly. Most bright polygons are pieces of a larger molecule cloud: a source cell
+carved into several polygons, or a neighbour holding the source's spill-over. A polygon like that
+has chemokine counts but few transcripts of its own, so it is bright and shallow. The polygon
+that *is* the source carries its full transcriptome as well, so it is bright and deep. On this
+reading the reader is not tracking depth at all. Depth separates the source cells, which look
+HRS-compatible, from bright fragments and bystanders, which do not, and the bright-shallow tiles
+are also the ones most often inadequate (section 4). The RNA score, which is depth-referenced,
+cannot make that separation, and at this n adds nothing once depth is known. Its effect without
+depth is modest (0.39 points per unit, R² `r fmt(DMO[model %like% "no depth", r2[1]])`). This
+still matches steps 33–34, where morphology-HRS-like and RNA-HRS-like turned out to be different
+cells, but it also suggests a practical rule: **among bright cells, prefer the deep ones.** That
+rule is testable in round 2.
+
+Why do top-score selections run deep? The score compares each cell's IL13/BATF3/TNFRSF8 against
+the same-depth-decile reference with a +0.5 pseudocount. Deep cells have room for more than one
+count per gene, so the extreme top of the score is easier to reach in them. Selecting on the
+score's tail therefore oversamples deep cells, even though the score is depth-referenced on
+average. Round 2 should match top-score and random draws on depth (section 11).
+
+# The checklist is read as one impression
+
+```{r blk}
+if (!is.null(BLK)) kb(dcast(BLK, block ~ hrs_confidence, value.var = "N", fill = 0),
+  caption = "Adequate cells by how the five morphology items (large, multinucleated/multilobed, nucleolus, pale chromatin, CD45-dim) were answered, against the score (columns 1–5).")
+if (!is.null(IAG)) kb(IAG[, .(`item A` = i, `item B` = j, `same answer` = pct(agree))],
+  caption = "Pairwise agreement between morphology items across adequate cells.")
+```
+
+```{r items}
+if (!is.null(ITM)) kb(dcast(ITM, item ~ paste(samp, kind), value.var = "yes")[, lapply(.SD, function(x) if (is.numeric(x)) pct(x) else x)],
+  caption = "Share answered Yes, adequate cells.")
+```
+
+Every pair of morphology items agrees in 86–98% of cells. All-no maps to a score of 1 and
+all-yes to 4–5, almost without exception. The items are not independent observations of
+different features. They are one judgement, "this is an atypical large cell", recorded five
+times. Two consequences follow. Item-level rates (for instance "CD45-dim in 73% of candidates")
+are not separate evidence and should not be quoted as such. And the form cannot tell us which
+feature drives the call. If round 2 needs that, the items have to be asked before the overall
+impression forms, for example on DNA alone first and CD45 second, or with the score hidden until
+the items are done.
+
+Two items behave differently and are worth keeping:
+
+- **Rosette** is rare (`r pct(ITM[item == "rosette" & samp == "IB1" & kind == "candidate", yes])` of IB1
+  candidates, never in IB1 controls). It is the one feature that is not just "large atypical cell",
+  and it is candidate-specific in this round, but 15 cells is too few to build on.
+- **"Crosshair sits on one identifiable cell"** was Yes for every adequate candidate in both
+  slides. Steps 35–36 found that most bright polygons are fragments of one molecule cloud carved
+  into several polygons. The reader judged the cell under the crosshair, not the polygon, and
+  always found one. The segmentation problem is real in the transcript assignment, but it did not
+  stop a human from finding the cell.
+
+# Against the computational readouts
+
+The review was meant to validate or retire the morphology readouts of steps 31–36 (step 35,
+section 8, item 3). The overlap is small for two of them: steps 31 and 34 measured a random 500
+of the ≥ 50 cells, and only 16 of those reached this bundle.
+
+```{r morph}
+if (!is.null(MOR)) kb(unique(MOR[group == "candidate", .(readout, n, `ρ with score` = fmt(rho), p = pv(p),
+                                                           `median, scored ≥ 4` = signif(median_hi, 3), `median, scored ≤ 2` = signif(median_lo, 3))]),
+  caption = "IB1 candidates, adequate tiles.")
+if (!is.null(CMPO)) kb(CMPO[, .(`step-35/36 class of the cell's composite (>= 10 counts)` = cloud, cells = n,
+                                `mean score` = fmt(mean_score), `≥ 4` = pct(ge4))],
+  caption = "Composite membership (step 35) and the one-cloud test (step 36), IB1 candidates. 'mixed' = some pairs one cloud, some separate.")
+if (!is.null(REG)) kb(REG[, .(region, hotspot = hot, cells = n, `mean score` = fmt(mean_score), `≥ 4` = pct(ge4))],
+  caption = "Step-16 region of the candidate's bin, from the step-29 source table ('unbinned' = no region assigned).")
+```
+
+- **Vendor nuclear area** tracks the score (ρ `r fmt(MOR[group == "candidate" & readout %like% "nuclear area", rho])`).
+  Step 34 warned that it is staining-dependent and not a nuclear-size measure *between* slides.
+  Within IB1 it agrees with the reader, which supports the size reading of section 6.
+- **Step 34's image measures** (pale fraction and DNA CV inside the polygon) show no relationship
+  on 16 cells. That is not enough to retire them, but it fits step 34's own conclusion that pale
+  fill is indistinguishable from blur.
+- **Composites**: candidates in multi-polygon composites score slightly higher than single
+  polygons (`r pct(CMPO[cloud == "mixed", ge4])` / `r pct(CMPO[cloud == "all_one_cloud", ge4])` vs
+  `r pct(CMPO[cloud == "single polygon", ge4])` scored ≥ 4). Composite size is not significant
+  (p = `r pv(MOR[group == "candidate" & readout %like% "composite", p])`). Being carved into polygons
+  is common to large cells, so it is weak evidence at best.
+- **Region**: candidates inside the step-11 chemokine hotspots score no differently from those in
+  background (`r pct(REG[region == "cHL_hotspot", ge4])` vs `r pct(REG[region == "background", ge4])`),
+  consistent with step 28's finding that the hotspots are a density detector rather than a
+  cell-identity one.
+
+```{r cd45}
+if (!is.null(CD45)) kb(CD45[, .(group = kind, `step-31 CD45 shape cluster` = cd45_cls, cells = n, `mean score` = fmt(mean_score))],
+  caption = "Step 31's CD45 shape clusters, for the 16 overlapping cells. Too few to read; shown for completeness.")
+```
+
+# RNA of the cells that look HRS-like
+
+The question step 35 posed (section 8, item 2) was whether the IL13 / BATF3 / TNFRSF8 / IRF4
+programme belongs to the cells that look like HRS cells. The test compares IB1 candidates scored
+≥ 4 with those scored ≤ 2, gene by gene. It uses a quasi-Poisson model with depth as offset,
+adjusted for brightness. Following the project convention it is reported twice: on all
+candidates, and on the random draws only, because the top-score strata were *selected* on
+IL13/BATF3/TNFRSF8 and are circular for those genes.
+
+```{r rna}
+if (!is.null(RNA)) {
+  d <- RNA[, .(set, gene, `n ≥4 / ≤2` = paste0(n_hi, " / ", n_lo), `mean ≥4` = fmt(mean_hi), `mean ≤2` = fmt(mean_lo),
+               `ratio (adj.)` = fmt(ratio), `95% CI` = paste0(fmt(lo), "–", fmt(hi)), p = pv(p), q = pv(q))]
+  kb(d, caption = "Per-gene ratio of counts, scored ≥ 4 vs ≤ 2, offset log(depth0), adjusted for log(chemokine counts). Genes with fewer than 3 counts in either group omitted. BH q within set.")
+}
+```
+
+```{r rna-hits}
+hits <- if (!is.null(RNA)) RNA[p < 0.05] else NULL
+```
+
+```{r rna-text}
+hr <- if (!is.null(hits)) hits[set == "random draws only"] else NULL
+ha <- if (!is.null(hits)) hits[set == "all candidates"] else NULL
+lst <- function(h) if (!is.null(h) && nrow(h)) paste(sprintf("%s ×%s", h$gene, fmt(h$ratio)), collapse = ", ") else "none"
+```
+
+Nothing survives multiple testing in either set (smallest q = `r if (!is.null(RNA)) pv(min(RNA$q)) else "NA"`).
+Nominal signals (p < 0.05, ratio for scored ≥ 4 over ≤ 2): all candidates `r lst(ha)`; random draws
+only `r lst(hr)`. BATF3 higher in the HRS-like cells appears only in the set that is circular for it.
+What remains in the non-circular set points at transcripts of *neighbouring* lineages (T, myeloid)
+running lower in the HRS-like cells. That would fit a large cell carrying fewer spill-over
+transcripts per unit depth than a small cell packed among T cells and macrophages (step 18), but
+nothing here is a result at these q-values. At this n the review neither supports nor contradicts
+the idea that the HRS-leaning programme marks the cells that look like HRS cells: 31 random-draw
+cells cannot resolve fold changes under about 3.
+
+# Gallery
+
+Centre crops (60 µm) of the tiles the reader saw, at the display range the reader had. Each strip shows
+DNA, CD45 and Membrane, with a crosshair on the reviewed cell. The reader could also zoom, pan
+and change contrast, so these are a reminder of the material, not a substitute for the app.
+
+```{r gallery, results="asis"}
+if (!is.null(GAL)) for (s in unique(GAL$set)) {
+  cat("\n\n### ", s, "\n\n<div class='gal'>\n\n", sep = "")
+  for (i in which(GAL$set == s & GAL$ok)) { r <- GAL[i]
+    f <- file.path(ROOT, r$png)
+    cat(sprintf("**%s** — %s, %s · chemokine %d · depth %d · area %.0f µm² · score %s\n\n",
+                r$cell_id, r$samp, r$stratum, r$chemo, r$depth0, r$Area.um2,
+                ifelse(is.na(r$hrs_confidence), "— (inadequate)", r$hrs_confidence)))
+    cat(sprintf("<img src='%s' width='100%%'>\n\n", knitr::image_uri(f)))
+  }
+  cat("</div>\n")
+}
+```
+
+# What is and is not established
+
+<div class="verdict-ok">
+**Established, for one reader on one patient.**
+(a) IB1's chemokine-bright cells look HRS-compatible more often than matched dim cells from the
+same slide, by about one point on a 1–5 scale, independent of depth and area.
+(b) About 30% of matched dim large cells in IB1 also look HRS-compatible: morphology alone has a
+substantial false-positive floor here.
+(c) The reader is self-consistent (κ ≈ 0.8) and found an identifiable cell under every adequate
+crosshair.
+</div>
+
+<div class="verdict-mid">
+**Indicated, not established.** Among bright cells, what the reader calls HRS-like tracks
+transcript depth, and the HRS-leaning RNA score adds nothing measurable once depth is known. Depth
+does not do the same in matched dim cells, so it is not just cell size. One reading, consistent with
+steps 35–36, is that depth separates source cells from the bright fragments and spill-over recipients of steps
+35–36. This is the fourth readout (after CD45 shape, nuclear size and DAPI paleness) where the
+cells that look HRS-like and the cells with the most HRS-like RNA score are different cells.
+</div>
+
+<div class="verdict-no">
+**Not answerable from round 1.** Hodgkin specificity (RB1's bright cells were not judgeable);
+a clean brightness trend (missing tiles are the bright shallow cells); which morphological
+feature drives the call (the checklist was answered as a block); and, as before, whether any cell
+is an HRS cell. The defining stains are not on this slide, and a pathologist's morphology call
+on immunofluorescence without them is supporting evidence, not identification.
+</div>
+
+# Recommendations for round 2
+
+1. **Match on depth, and test depth directly.** Draw top-score and random cells from the same depth
+   deciles, so question 2 tests the RNA score rather than the depth it correlates with. Add a
+   deep-vs-shallow contrast at matched brightness to test the source-vs-fragment reading, and
+   record each cell's step-35 composite role (anchor, fragment, orphan) in the key. Keep controls
+   matched on area and depth as now.
+2. **Replace the RB1 bright stratum.** RB1 has only 9 cells ≥ 50, and its 50–99 tiles were all
+   inadequate. Use RB1's 10–49 cells at matched depth, and accept that RB1 bright cells cannot be
+   reviewed on this section. A serial-section stain is the only other route to specificity.
+3. **Pre-screen adequacy, or oversample.** `r n_orig - n_ade` of `r n_orig` tiles were lost, concentrated in bright
+   shallow cells. Either oversample those strata by ~40%, or show the gate as a quick first pass
+   and only fill strata with cells that pass.
+4. **Ask the items before the impression.** If the features matter, separate them: DNA panel first
+   (size, lobation, nucleolus, chromatin), CD45 second (dim, rosette), score last. Otherwise drop
+   the items and keep the gate, the score and the rosette.
+5. **Calibrate.** Re-show ~10 round-1 cells to measure drift between rounds. Add a second reader
+   on the same bundle for between-reader agreement, at no build cost.
+6. **Spend reader time where it answers something.** Clear negatives take ~17 s and everything
+   else ~35 s. A 200-cell round costs about 1.5–2 hours of reading.
+
+<details><summary>Artifacts this report was built from</summary>
+
+`scripts/38_script_review_analysis.R` → `output/38_pathology_review/` (every table quoted here;
+`review_cells.csv` is the per-cell join). Unblinded answers: `output/38_pathology_review/ingest/`,
+from `pathology_review_app/ingest/ingest_reviews.R` on the committed returns in
+`pathology_review_app/returns/` and the key in `pathology_review_app/keys/`. Per-cell inputs from
+steps 29, 31, 34, 35 and 36 (see the script header). Regenerate everything:
+`cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/38_submit.sh`.
+
+```{r missing, results="asis"}
+if (length(MISSING)) cat("Artifacts not found at render time:\n\n", paste("-", unique(MISSING), collapse = "\n"))
+```
+</details>
+
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
+```

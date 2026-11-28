@@ -2,6 +2,9 @@
 ##
 ##   Rscript --vanilla pathology_review_app/ingest/ingest_reviews.R [dir_or_csv ...]
 ##   (default: every CSV in pathology_review_app/returns/; small data, fine inline)
+##   REVIEW_APP_DIR (default pathology_review_app) locates returns/ and keys/;
+##   REVIEW_OUT (default $REVIEW_APP_DIR/output/reviews) is where the tables go. Step 38 sets
+##   both so it can run from the data folder against the repo's committed returns.
 ##
 ## Every export holds EVERYTHING that reader had saved at export time, so a later export
 ## supersedes an earlier one; records are de-duplicated by record_id, then the latest
@@ -22,13 +25,13 @@
 ## candidate vs matched CONTROL within a sample, and IB1 vs RB1 at matched brightness.
 ## Never pool across samples without saying so (CLAUDE.md fact 5: the slides differ).
 suppressMessages(library(data.table))
-ROOT <- "pathology_review_app"
+ROOT <- Sys.getenv("REVIEW_APP_DIR", "pathology_review_app")
 args <- commandArgs(TRUE)
 if (!length(args)) args <- file.path(ROOT, "returns")
 files <- unlist(lapply(args, function(a) if (dir.exists(a))
   list.files(a, pattern = "\\.csv$", full.names = TRUE, recursive = TRUE) else a))
 if (!length(files)) stop("no export CSVs found in: ", paste(args, collapse = ", "))
-OUT <- file.path(ROOT, "output", "reviews"); dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+OUT <- Sys.getenv("REVIEW_OUT", file.path(ROOT, "output", "reviews")); dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 
 rec <- rbindlist(lapply(files, function(f) fread(f, colClasses = "character", encoding = "UTF-8")[, src_file := basename(f)]),
                  fill = TRUE)
