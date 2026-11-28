@@ -14,6 +14,9 @@
 ##   summary_by_group.csv per reader x sample x kind x stratum: n, adequate rate, yes-rate
 ##                        per checklist item (among adequate), mean score, share scored >= 4
 ##   repeat_agreement.csv per reader x repeated cell: original vs repeat answers
+##   matched_pairs.csv    each control beside the candidate it was matched to
+##   depth_models.csv     IB1 score ~ kind + depth + area; candidates' score ~ depth + RNA score
+##   session_drift.csv    per reader x session x sample x kind: adequacy and scores
 ##
 ## Reading order matters for interpretation: the comparison that means something is
 ## candidate vs matched CONTROL within a sample, and IB1 vs RB1 at matched brightness.
@@ -79,4 +82,52 @@ if (nrow(rp)) {
 }
 print(summ[, .(reader, samp, kind, stratum, n, adequate = round(adequate, 2),
                mean_score = round(mean_score, 2), score_ge4 = round(score_ge4, 2))])
+
+## ---- matched pairs: each control was drawn for one candidate (key: matched_to) -----
+## The paired contrast is the cleanest one the design offers; ties are common on a 1-5 scale.
+ctl <- o[kind == "control" & !is.na(matched_to) & matched_to != "",
+         .(reader, bundle_id, samp, cand_cell = matched_to, ctl_cell = cell_id, ctl_adequate = adequate, ctl_score = hrs_confidence)]
+cnd <- o[kind == "candidate", .(reader, bundle_id, cand_cell = cell_id, stratum, cand_adequate = adequate, cand_score = hrs_confidence)]
+pairs <- merge(ctl, cnd, by = c("reader", "bundle_id", "cand_cell"))
+fwrite(pairs, file.path(OUT, "matched_pairs.csv"))
+pb <- pairs[ctl_adequate == "yes" & cand_adequate == "yes"]
+psum <- pb[, .(pairs = .N, cand_higher = sum(cand_score > ctl_score), tie = sum(cand_score == ctl_score),
+               ctl_higher = sum(cand_score < ctl_score), median_diff = as.numeric(median(cand_score - ctl_score)),
+               signed_rank_p = if (.N > 3) wilcox.test(cand_score, ctl_score, paired = TRUE, exact = FALSE)$p.value else NA_real_),
+           by = .(reader, samp)]
+cat("\nmatched pairs, both adequate:\n"); print(psum)
+
+## ---- depth: the score tracks transcript depth, so every contrast needs it as covariate --
+## depth0 excludes the chemokine counts (step 28). Within IB1: candidate vs control adjusted for
+## depth and area; and within candidates, whether the RNA score survives depth.
+oa <- o[adequate == "yes" & samp == "IB1"]
+fit_tab <- function(f, d, model) {
+  if (nrow(d) < 10) return(NULL)
+  cf <- summary(lm(f, d))$coefficients
+  data.table(model = model, n = nrow(d), term = rownames(cf), estimate = cf[, 1], se = cf[, 2], p = cf[, 4])
+}
+dm <- rbindlist(lapply(unique(oa$reader), function(r) rbindlist(list(
+  fit_tab(hrs_confidence ~ kind + log(depth0) + log(Area.um2), oa[reader == r], "IB1: score ~ kind + depth + area"),
+  fit_tab(hrs_confidence ~ log(depth0) + hrs_score + log(chemo), oa[reader == r & kind == "candidate"],
+          "IB1 candidates: score ~ depth + hrs_score + chemo"))
+)[, reader := r]))
+fwrite(dm, file.path(OUT, "depth_models.csv"))
+cat("\ndepth-adjusted models (IB1, adequate):\n")
+print(dm[term != "(Intercept)", .(reader, model, n, term, estimate = round(estimate, 3), p = signif(p, 2))])
+
+## ---- checklist as gestalt, and drift across sessions ---------------------------------
+## If the morphology items move as a block, they add little beyond the score.
+mid <- intersect(c("large_cell", "multinuc", "nucleolus", "pale_chrom", "cd45_dim"), names(lat))
+ad <- o[adequate == "yes"]
+ad[, block := { m <- as.matrix(.SD); fifelse(rowSums(m == "yes") == ncol(m), "all_yes",
+                                       fifelse(rowSums(m == "no") == ncol(m), "all_no", "mixed")) }, .SDcols = mid]
+cat("\nchecklist items", paste(mid, collapse = "/"), "answered as a block:\n")
+print(ad[, .(n = .N, all_yes = round(mean(block == "all_yes"), 2), all_no = round(mean(block == "all_no"), 2)), by = reader])
+o[, session_start := min(session_started), by = .(reader, session_id)]
+drift <- o[, .(n = .N, adequate = mean(adequate == "yes"),
+               mean_score = mean(hrs_confidence, na.rm = TRUE), score_ge4 = mean(hrs_confidence >= 4, na.rm = TRUE)),
+           by = .(reader, session_start = substr(session_start, 1, 10), samp, kind)]
+setorder(drift, reader, samp, kind, session_start)
+fwrite(drift, file.path(OUT, "session_drift.csv"))
+cat("\nby session (originals):\n"); print(drift[, .(reader, session_start, samp, kind, n, mean_score = round(mean_score, 2), score_ge4 = round(score_ge4, 2))])
 cat("wrote", OUT, "\n")
