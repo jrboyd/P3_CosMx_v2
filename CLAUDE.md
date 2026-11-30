@@ -775,6 +775,22 @@ build command and design rationale. What is easy to walk back into:
   inadequate (CI 72-99%), 54% of the inadequate caught, 0 tiles scored >= 4 lost; z adds nothing.
   **Does not transfer to RB1** (flags 29 of 37, 15 adequate): display ranges are per slide. It removes
   exactly the bright-shallow cells the depth question is about -- audit a few filtered cells.
+- **Unsupervised RNA groups among the sources (step 39 / 39b): one group tracks the reader, in one
+  method only.** IB1 sources >= 20 (7,357), each paired with a dim cell from the SAME 100 um bin at
+  matched depth, chemokines excluded; fitted on IB1 only (a joint fit splits by slide, step 19).
+  `scripts/39_script_source_clusters.R` (Pearson residuals + Leiden, fastTopics) then
+  `39b_script_insitutype.R` (InSituType, reads 39's `cells.csv.gz`); ~1 h and ~1.8 h at 8 cpus.
+  Both pass their pre-declared gates; they agree only loosely (ARI 0.35). **InSituType cluster `d`**
+  (1,546 cells, 90% sources, 4% of own controls co-cluster; 64% of it is Leiden cluster 7) carries
+  BATF3 12x, IRF4 4.6x, IL13 4x, CCR7/CD40/CD83 up, LAMP3 not (not DC) and lineage markers DOWN
+  against each source's own control -- an HRS-compatible programme, not leakage. Adequate IB1
+  candidates in `d` score **3.96 vs ~3.0** (KW p = 0.0065; +0.72-0.92 points with depth, hrs_score,
+  chemo, selection stratum, tier and area all in the model, p 0.006-0.017). Limits: random draws
+  alone give the same +0.78 but n = 9 (p = 0.15); the Leiden arm's cluster tests were null (p = 0.72)
+  and its cluster 7 indicator is +0.33 (p = 0.32), so this is ONE method's result. Several
+  source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...) -- low-information
+  profiles, not biology. In `39_script_source_clusters.R` the topic projection onto non-fit cells
+  failed on dimnames in the 2026-11-30 run (fixed, not yet re-run). Outputs `output/39_source_clusters/`.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
