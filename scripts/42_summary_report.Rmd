@@ -61,6 +61,8 @@ X_ID <- rd("39_source_clusters", "cluster_anatomy", "cluster_identity.csv"); X_L
 X_LT <- rd("39_source_clusters", "cluster_anatomy", "leakage_tests.csv"); X_AD <- rd("39_source_clusters", "cluster_anatomy", "source_cluster_admixture.csv")
 X_MX <- rd("39_source_clusters", "cluster_anatomy", "mixture_summary.csv"); X_C2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_hybrid_cues.csv")
 X_W2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_within.csv")
+R1 <- rd("39_source_clusters", "rosette", "q1a_source_vs_control_contacts.csv"); R1T <- rd("39_source_clusters", "rosette", "q1a_by_tier.csv")
+R1B <- rd("39_source_clusters", "rosette", "q1b_contacts_vs_hrs_likeness.csv"); R2 <- rd("39_source_clusters", "rosette", "q2_contacting_T_cells.csv")
 L39 <- fread(file.path(REPO, "scripts/lib/39_cluster_labels.csv")); L39b <- fread(file.path(REPO, "scripts/lib/39b_cluster_labels.csv"))
 Q_U <- rd("41_adequacy", "univariate_auc.csv"); Q_M <- rd("41_adequacy", "models.csv"); Q_RB <- rd("41_adequacy", "rb1_under_ib1_rule.csv")
 
@@ -256,11 +258,48 @@ T-sized (`r fmt(X_C2[group == "cluster 2 sources", area_med], 0)` µm² against
 (ρ `r fmt(X_W2$rho_h_area)`), not the rise a merged polygon would give. They are T cells against sources
 (median `r fmt(X_C2[group == "cluster 2 sources", d_bright_med_um], 0)` µm to a bright one,
 `r pct(X_C2[group == "cluster 2 sources", touches_brighter])` touching a brighter polygon) holding spill-over chemokine.
-That is the geometry of HRS-rosetting T cells; it is not yet tested as such.
+That is the geometry of HRS-rosetting T cells, which step 39f tested next.
 
 ```{r a-mix, out.width="60%"}
 img("39_source_clusters", "cluster_anatomy", "cluster2_mixture.png")
 ```
+
+## Do the sources carry T-cell rosettes? (step 39f)
+
+HRS cells are classically ringed by CD4+, PD-1+, CD40L+, CCR4+ T cells (CCR4 is the receptor for CCL17
+and CCL22). Each source is compared with **its own bin-matched, depth-matched dim control**, so
+neighbourhood and cell size are held fixed. A neighbour "touches" a centre when their centroids are closer
+than the two cells' radii (from polygon area) plus 1.5 µm.
+
+```{r ros1}
+kb(R1[, .(measure, `per source` = fmt(source_mean), `per own control` = fmt(control_mean), difference = fmt(diff),
+          `95% CI` = sprintf("%s–%s", fmt(lo), fmt(hi)))], align = c("l", "r", "r", "r", "r"),
+   caption = sprintf("%s pairs, FOV bootstrap. Sources with 3 or more T contacts: %s.", fmt(R1$pairs[1], 0), R1$share_with_3plus_T[1]))
+```
+
+**Sources have slightly more T-cell neighbours than their controls, but almost no rosettes.** The excess is
+`r fmt(R1[measure %like% "above", diff])` T cells per source beyond the bin's T share, and only
+`r pct(R1T[tier == "100+", share3_source], 1)` of the brightest sources (100+) touch three or more T cells
+(`r pct(R1T[tier == "100+", share3_control], 1)` of their controls). T contact also does not mark the HRS-like
+sources: per extra T contact the odds of being in `d` are `r fmt(R1B[outcome == "in_d", odds_ratio])`
+(p = `r pv(R1B[outcome == "in_d", p])`), and the step-29 RNA score does not move (p = `r pv(R1B[outcome %like% "hrs_score", p])`).
+
+```{r ros2}
+kb(R2[set %in% c("rosette", "cytotoxic", "source"), .(gene, set, `touching source ÷ touching control` = fmt(ratio),
+      `95% CI` = sprintf("%s–%s", fmt(lo), fmt(hi)), q = pv(q), `sources' own level ÷ T level` = fmt(source_vs_T_level), reading)],
+   align = c("l", "l", "r", "r", "r", "r", "l"),
+   caption = "T cells touching a source vs T cells touching its matched control, depth-matched obs/exp, FOV bootstrap, BH q. A raised gene the sources themselves carry can be spill-over.")
+```
+
+**The T cells touching sources are not rosette-type.** PD-1, CD40L, CCR4, ICOS and CXCR5 do not differ, CD4
+and CXCL13 are slightly *lower*, and only CTLA4 is raised
+(`r fmt(R2[gene == "CTLA4", ratio])`×). What they do carry is the sources' own transcripts: CCL17 and CCL22
+`r fmt(R2[gene == "CCL17", ratio], 1)`×, BATF3 `r fmt(R2[gene == "BATF3", ratio], 1)`×, IRF4
+`r fmt(R2[gene == "IRF4", ratio], 1)`×, IL13 `r fmt(R2[gene == "IL13", ratio], 1)`×. That is spill-over at a
+size that matters: a cell next to a source scores higher on the step-29 HRS-leaning genes for that reason
+alone. Two limits: IB1 lost most cells to the over-fixation defect, more in the hotspots (CLAUDE.md fact 9),
+so a rosette's T cells may be missing from the neighbour pool; and a 5 µm section shows only a slice of a
+three-dimensional ring.
 
 # Testing cluster `d` (step 39c)
 

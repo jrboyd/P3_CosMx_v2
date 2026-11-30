@@ -812,7 +812,15 @@ build command and design rationale. What is easy to walk back into:
     HRS-core fraction 0.08 (controls 0.00) where synthetic T+HRS doublets sit at 0.59; their polygons are
     T-sized (81 vs 86 um^2 for T dim cells, not doublet-sized) and the HRS fraction FALLS with area
     (rho -0.16). They are T cells touching sources (median 15 um to a >= 50 source, 71% touch a brighter
-    polygon) holding spill-over chemokine -- rosette-like contact, untested as such.
+    polygon) holding spill-over chemokine.
+  - **No rosette signature (step 39f, `39f_script_rosette.R`, ~10 min).** Paired against each source's
+    own bin-matched control (contact = centroid distance <= r1 + r2 + 1.5 um, r from polygon area): sources
+    touch +0.12 more T cells [0.10, 0.15], only +0.05 beyond the bin's T share; 3+ T contacts in 1.4% of
+    sources vs 0.7% (100+ tier 5.6% vs 3.1%). T contact does NOT mark HRS-likeness (`d` OR 0.89 per T
+    contact, p = 0.03; hrs_score ns). Touching T cells are not rosette-type: PD-1, CD40LG, CCR4, ICOS,
+    CXCR5 flat, CD4 0.84x and CXCL13 0.75x LOWER, only CTLA4 1.28x. They carry the SOURCES' transcripts:
+    CCL17/CCL22 6.3x, BATF3 3.0x, IRF4 1.9x, IL13 1.6x -- so HRS-leaning gene counts in a cell next to a
+    source are inflated by spill-over alone. Limits: defect-dropped neighbours (fact 9), single 5 um slice.
   - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
     low-information profiles, not biology. `insitutypeML` logliks are NOT comparable across batches
     (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
