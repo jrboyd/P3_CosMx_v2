@@ -731,15 +731,23 @@ build command and design rationale. What is easy to walk back into:
   Regenerate (ingest + analysis + render, ~40 s):
   `cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/38_submit.sh`
   -- it runs the REPO's scripts from the data folder (the data-folder clone's scripts are stale).
+  **The reader gets a different, short version**: `output/38_summary/pathology_review_round1_reader.html`
+  (`scripts/38_reader_summary.Rmd`, rendered by the same job, or alone by `render_38_reader.R`). It
+  withholds on purpose everything that could steer a later blinded round: which checklist items carried
+  the score, how often controls scored >= 4, which kinds of tile were inadequate, the candidate
+  selection programme, the gallery and all round-2 design proposals. **Never send the full report to the
+  reviewer and do not "complete" the short one from it**; round 2 waits on steps 39-40.
   The ingest alone still runs inline from the repo root. IB1 candidates score above their matched controls
   (adequate: mean 3.48 vs 2.15, >= 4 in 70% vs 31%; matched pairs 16 / 10 tied / 5, signed-rank
   p = 0.008), and the gap survives depth (-1.19 points adjusted). **But within candidates the
   score follows transcript DEPTH, not the RNA programme**: depth0 rho 0.45; with depth in the
   model `hrs_score` (p = 0.14) and chemokine count (p = 0.90) drop out, and top-score strata are
   much deeper than random ones (median 1338-1966 vs 780-1155), so question 2 is a depth question.
-  **Depth is not cell size**: it barely moves the matched controls' score (slope 0.20 vs 1.46 per
-  log unit, interaction p = 0.009, `depth_interaction.csv`) while vendor NucArea tracks the score
-  in both. Untested reading: bright-SHALLOW polygons are step-35 fragments / spill-over
+  The depth trend survives dropping the shallowest candidates (rho 0.45 -> 0.40 without the three
+  under 500; `depth_sensitivity.csv`), and depth beats polygon area outright. "Depth matters only in
+  bright cells" is a LEAD, not a result: the depth x kind interaction (slope 1.46 vs 0.20, p = 0.009)
+  falls to p = 0.055 without the five shallowest candidates, on 39 controls. **Depth is not how the
+  section caught the cell (step 40)** -- see below. Untested reading: bright-SHALLOW polygons are step-35 fragments / spill-over
   recipients, bright-DEEP ones the source. Limits: the morphology checklist is answered as a
   block (84% all-yes or all-no) -- not independent evidence beyond the score; the RB1 control is
   nearly empty (5 of 17 RB1 candidates adequate, none at 50-99); inadequate tiles are bright,
@@ -749,6 +757,24 @@ build command and design rationale. What is easy to walk back into:
   every adequate candidate. Trap: `output/35_giant_cells/cells_{IB1,RB1}.csv.gz` cover only
   step 35's fields, so vendor NucArea/DAPI exist for 153 of the 197 reviewed cells (16 of 39 IB1
   controls).
+- **z planes (step 40): sectioning explains depth in general, not the reader's score.** Every tx row
+  has `z`, an integer imaging plane 0-7; detection climbs ~6x from plane 0 to 7, so per-cell metrics
+  are taken against the cell's own FOV (spread = SD ratio, offset in SD units, planes in a fixed
+  50-transcript subsample). Adding them to area lifts R^2 for log depth0 0.44 -> 0.63 (IB1 dim cells),
+  0.40 -> 0.69 (sources): shallow cells fill less of the thickness and sit toward the HIGH-detection
+  face (the opposite face to the one predicted). But among adequate IB1 candidates depth's score
+  coefficient moves only 1.46 -> 1.39 with geometry in (p = 2e-6), geometry alone R^2 0.08, and the
+  shallowest candidates span 7-8 planes -- not grazed. 8 planes over ~5 um is coarse. Run:
+  `sbatch ~/repos/.../scripts/sbatch/40_submit_zplane.sh` from the data folder (~32 min, 24 GB: one awk
+  pass per tx file, in parallel). `output/40_zplane/cell_z.csv.gz` has 58k cells' metrics.
+- **Adequacy pre-filter (step 41): feasible for IB1 only.** `41_tile_features.py` (cosmx-img env;
+  numpy-only Laplacian, no scipy/skimage there) measures the tiles the reader saw;
+  `41_script_adequacy_filter.R` is inline-sized. Single best predictors: dim DNA under the crosshair,
+  low transcript density (depth0/area), noisy DNA (Laplacian var / var), AUC 0.83-0.84; z offset 0.76.
+  density + DNA noise + DNA centre: LOFO AUC 0.89; at >= 90% precision it flags 16 tiles, 15
+  inadequate (CI 72-99%), 54% of the inadequate caught, 0 tiles scored >= 4 lost; z adds nothing.
+  **Does not transfer to RB1** (flags 29 of 37, 15 adequate): display ranges are per slide. It removes
+  exactly the bright-shallow cells the depth question is about -- audit a few filtered cells.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
