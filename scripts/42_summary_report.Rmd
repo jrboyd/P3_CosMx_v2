@@ -57,6 +57,11 @@ D_VER <- rd("39_source_clusters", "cluster_d", "verdict.csv"); D_SIG <- rd("39_s
 Z_A <- rd("40_zplane", "depth_vs_geometry.csv"); Z_B <- rd("40_zplane", "score_models_geometry.csv")
 Z_C <- rd("40_zplane", "shallowest_candidates.csv"); Z_D <- rd("40_zplane", "candidates_vs_controls_geometry.csv")
 Z_P <- rd("40_zplane", "z_profile_by_sample.csv")
+X_ID <- rd("39_source_clusters", "cluster_anatomy", "cluster_identity.csv"); X_LK <- rd("39_source_clusters", "cluster_anatomy", "leakage_lineage_sources.csv")
+X_LT <- rd("39_source_clusters", "cluster_anatomy", "leakage_tests.csv"); X_AD <- rd("39_source_clusters", "cluster_anatomy", "source_cluster_admixture.csv")
+X_MX <- rd("39_source_clusters", "cluster_anatomy", "mixture_summary.csv"); X_C2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_hybrid_cues.csv")
+X_W2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_within.csv")
+L39 <- fread(file.path(REPO, "scripts/lib/39_cluster_labels.csv")); L39b <- fread(file.path(REPO, "scripts/lib/39b_cluster_labels.csv"))
 Q_U <- rd("41_adequacy", "univariate_auc.csv"); Q_M <- rd("41_adequacy", "models.csv"); Q_RB <- rd("41_adequacy", "rb1_under_ib1_rule.csv")
 
 ## handy values
@@ -75,6 +80,9 @@ zplane_ratio <- Z_P[samp == "IB1", share[z == 7] / share[z == 0]]
 .verdict-ok {border-left: 4px solid #2e7d32; background: #f1f8f1; padding: 0.6em 1em; margin: 1em 0;}
 .verdict-no {border-left: 4px solid #b23b3b; background: #fbf1f1; padding: 0.6em 1em; margin: 1em 0;}
 .verdict-mid {border-left: 4px solid #a07a00; background: #fbf7ea; padding: 0.6em 1em; margin: 1em 0;}
+table th, table td {padding: 0.3em 0.9em !important; vertical-align: top;}
+table td:not(:last-child) {white-space: nowrap;}
+table td:last-child, table th:last-child {padding-left: 1.4em !important;}
 .internal {border: 1px solid #b23b3b; color: #b23b3b; padding: 0.4em 0.8em; margin: 0.6em 0 1.2em; font-size: 0.92em;}
 </style>
 
@@ -167,12 +175,21 @@ img("39_source_clusters", "figures", "umap.png")
 ```
 
 ```{r ist-clusters}
-kb(I_CL[order(-enrichment), .(cluster = ist, cells = n, sources = n_source, `source share ÷ overall` = fmt(enrichment),
+kb(I_CL[order(-enrichment), .(cluster = L39b$label[match(ist, L39b$ist)], cells = n, sources = n_source, `source share ÷ overall` = fmt(enrichment),
                               `95% CI` = sprintf("%s–%s", fmt(enr_lo), fmt(enr_hi)), `sources' median depth` = round(src_depth0_med),
                               `sources ≥ 50` = src_ge50, `own control in same cluster` = paste0(round(pct_ctl_same_cluster), "%"),
                               `most-specific genes` = top_genes)],
+   align = c("l", rep("r", 7), "l"),
    caption = "InSituType clusters, IB1 fit set. Enrichment over 1 means more sources than the 1:1 design puts there (FOV bootstrap).")
 ```
+
+```{r ist-umap, out.width="100%"}
+img("39_source_clusters", "insitutype", "figures", "umap_insitutype_by_cluster.png")
+```
+
+The InSituType clusters drawn in arm A's UMAP, which InSituType never saw. The lineage clusters (`a`, `b`,
+`e`, `f`) cover the left side and the source clusters the right: `d` the far-right lobe (arm A's cluster 7),
+`c` its upper edge, and `g` the large low-information middle (arm A's clusters 1, 8 and 10).
 
 Some source-rich clusters have no coherent markers in either method (renin, a muscle calcium channel,
 epithelial genes). These are low-information profiles, not cell types. The one that does have a coherent
@@ -198,6 +215,52 @@ kb(I_RB[what == "IB1 candidates" & n >= 5, .(cluster = ist, `reviewed, adequate`
 The topic model (fastTopics, 10 topics) finds the same programme as a mixture component. Topic
 `r A_TOP[order(-diff)][1, topic]` (`r A_TOP[order(-diff)][1, top_genes]`) is the most raised in sources over their own controls,
 but no topic predicts the reader once depth is in the model (smallest q = `r pv(min(A_TOP$q_score_given_depth))`).
+
+## What the clusters are, and which signal is spill-over (step 39d)
+
+```{r a-umap, out.width="100%"}
+img("39_source_clusters", "cluster_anatomy", "umap_by_cluster.png")
+```
+
+```{r a-ident}
+kb(merge(X_ID, L39, by = "cl")[order(cl), .(cluster = label, cells = n, `source share` = pct(src_share),
+   `controls' commonest lineage` = ctl_lineage, `top markers` = top_markers)],
+   align = c("l", "r", "r", "l", "l"), caption = "Arm-A clusters (Leiden, resolution 1.6), named from their marker sets and the controls' per-cell lineage calls.")
+```
+
+**Sources inside lineage clusters are mostly spill-over recipients.** At the same brightness they sit much
+closer to a bright (≥ 50) source and touch a brighter polygon far more often than sources in the source
+clusters. Myeloid-cluster sources carry no more CCL22 than others, so there is no sign of macrophages making
+CCL22 themselves.
+
+```{r a-leak}
+kb(dcast(X_LK, cbin ~ side, value.var = c("sources", "d_bright_med_um", "touches_brighter"))[
+  , .(`chemokine counts` = cbin, `sources, lineage clusters` = `sources_lineage cluster`, `sources, source clusters` = `sources_source cluster`,
+      `µm to ≥ 50 source (lineage / source)` = sprintf("%s / %s", fmt(`d_bright_med_um_lineage cluster`, 0), fmt(`d_bright_med_um_source cluster`, 0)),
+      `touch a brighter polygon (lineage / source)` = sprintf("%s / %s", pct(`touches_brighter_lineage cluster`), pct(`touches_brighter_source cluster`)),
+      `p (distance, contact)` = sprintf("%s, %s", pv(X_LT$p_distance[match(cbin, X_LT$cbin)]), pv(X_LT$p_touches_brighter[match(cbin, X_LT$cbin)])))],
+  align = c("l", "r", "r", "r", "r", "r"), caption = "Medians and shares; contact uses the step-35 components at threshold 10 (step-35 fields only).")
+```
+
+**The source clusters are not lineage leakage added onto the HRS-like programme.** Their sources carry
+fewer lineage transcripts than their own bin-matched dim controls
+(`r fmt(min(X_AD$source_set_fold_vs_own_controls))`–`r fmt(max(X_AD[cl != 17, source_set_fold_vs_own_controls]))`× the
+neighbourhood's level). The only exception is the small cycling-T cluster 17
+(T markers `r fmt(X_AD[cl == 17 & lineage == "T", source_set_fold_vs_own_controls])`×).
+
+**The T-cell cluster 2 is not made of hybrids.** Fitted as a mix of pure T and the cluster-7 profile, its
+sources sit at a median HRS-core fraction of `r fmt(X_MX[lineage == "T" & group == "cluster 2 sources", h_median])`, against
+`r fmt(X_MX[lineage == "T" & group %like% "synthetic", h_median])` for synthetic T + HRS doublets. Their polygons are
+T-sized (`r fmt(X_C2[group == "cluster 2 sources", area_med], 0)` µm² against
+`r fmt(X_C2[group %like% "T-lineage", area_med], 0)` for T cells elsewhere), and the HRS fraction falls with area
+(ρ `r fmt(X_W2$rho_h_area)`), not the rise a merged polygon would give. They are T cells against sources
+(median `r fmt(X_C2[group == "cluster 2 sources", d_bright_med_um], 0)` µm to a bright one,
+`r pct(X_C2[group == "cluster 2 sources", touches_brighter])` touching a brighter polygon) holding spill-over chemokine.
+That is the geometry of HRS-rosetting T cells; it is not yet tested as such.
+
+```{r a-mix, out.width="60%"}
+img("39_source_clusters", "cluster_anatomy", "cluster2_mixture.png")
+```
 
 # Testing cluster `d` (step 39c)
 
