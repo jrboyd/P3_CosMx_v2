@@ -319,18 +319,18 @@ kb(F2[, .(sources = outcome, `share of sources` = pct(share), `odds per +10 poin
 ```
 
 **Yes: the low-information clusters are largely damaged tissue.** Their sources sit at
-`r pct(F1[partition == "ist_grp" & group %like% "^g", local_mean])` local defect, against
+`r pct(F1[partition == "ist_grp" & group == "g low-information", local_mean])` local defect, against
 `r pct(F1[partition == "ist_grp" & group %like% "other", local_mean])` for the other source clusters, and each
 10 points of local damage raises the odds of a source being low-information
 `r fmt(F2[outcome %like% "InSituType g", OR_per_10pt_adj])`-fold. The effect is at the level of the area, not the
 cell's own pocket of it: within pairs, a low-information source's surroundings are only
-`r fmt(100 * F3[partition == "ist_grp" & group %like% "^g", diff], 1)` points more damaged than its own control's. So these
+`r fmt(100 * F3[partition == "ist_grp" & group == "g low-information", diff], 1)` points more damaged than its own control's. So these
 profiles are most plausibly the same damage below the per-cell defect call, not a biological state.
 **`d` does not sit in cleaner tissue.** Its burden
-(`r pct(F1[partition == "ist_grp" & group %like% "^d", local_mean])`) is close to the dim controls'
-(`r pct(F1[partition == "ist_grp" & group %like% "dim", local_mean])`), slightly higher once adjusted
+(`r pct(F1[partition == "ist_grp" & group == "d HRS-like", local_mean])`) is close to the dim controls'
+(`r pct(F1[partition == "ist_grp" & group == "dim controls", local_mean])`), slightly higher once adjusted
 (`r fmt(F2[outcome %like% "InSituType d", OR_per_10pt_adj])` per 10 points), in line with its excess in the hotspots
-(`r pct(F1[partition == "ist_grp" & group %like% "^d", hotspot], 1)` vs `r pct(F1[partition == "ist_grp" & group %like% "dim", hotspot], 1)`),
+(`r pct(F1[partition == "ist_grp" & group == "d HRS-like", hotspot], 1)` vs `r pct(F1[partition == "ist_grp" & group == "dim controls", hotspot], 1)`),
 which are themselves the most damaged regions. `d` is therefore not an artefact of clean tissue: the
 HRS-like programme is detectable despite the damage.
 
