@@ -775,22 +775,32 @@ build command and design rationale. What is easy to walk back into:
   inadequate (CI 72-99%), 54% of the inadequate caught, 0 tiles scored >= 4 lost; z adds nothing.
   **Does not transfer to RB1** (flags 29 of 37, 15 adequate): display ranges are per slide. It removes
   exactly the bright-shallow cells the depth question is about -- audit a few filtered cells.
-- **Unsupervised RNA groups among the sources (step 39 / 39b): one group tracks the reader, in one
-  method only.** IB1 sources >= 20 (7,357), each paired with a dim cell from the SAME 100 um bin at
-  matched depth, chemokines excluded; fitted on IB1 only (a joint fit splits by slide, step 19).
-  `scripts/39_script_source_clusters.R` (Pearson residuals + Leiden, fastTopics) then
-  `39b_script_insitutype.R` (InSituType, reads 39's `cells.csv.gz`); ~1 h and ~1.8 h at 8 cpus.
-  Both pass their pre-declared gates; they agree only loosely (ARI 0.35). **InSituType cluster `d`**
-  (1,546 cells, 90% sources, 4% of own controls co-cluster; 64% of it is Leiden cluster 7) carries
-  BATF3 12x, IRF4 4.6x, IL13 4x, CCR7/CD40/CD83 up, LAMP3 not (not DC) and lineage markers DOWN
-  against each source's own control -- an HRS-compatible programme, not leakage. Adequate IB1
-  candidates in `d` score **3.96 vs ~3.0** (KW p = 0.0065; +0.72-0.92 points with depth, hrs_score,
-  chemo, selection stratum, tier and area all in the model, p 0.006-0.017). Limits: random draws
-  alone give the same +0.78 but n = 9 (p = 0.15); the Leiden arm's cluster tests were null (p = 0.72)
-  and its cluster 7 indicator is +0.33 (p = 0.32), so this is ONE method's result. Several
-  source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...) -- low-information
-  profiles, not biology. In `39_script_source_clusters.R` the topic projection onto non-fit cells
-  failed on dimnames in the 2026-11-30 run (fixed, not yet re-run). Outputs `output/39_source_clusters/`.
+- **Unsupervised RNA groups among the sources (steps 39 / 39b / 39c): an IB1-specific activation
+  state exists; as a discrete cluster that predicts the reader, it does NOT hold up.** IB1 sources
+  >= 20 (7,357), each paired with a dim cell from the SAME 100 um bin at matched depth, chemokines
+  excluded; fitted on IB1 only (a joint fit splits by slide, step 19). `39_script_source_clusters.R`
+  (Pearson residuals + Leiden, fastTopics; ~1 h), `39b_script_insitutype.R` (InSituType, reads 39's
+  `cells.csv.gz`; ~1.8 h), `39c_script_cluster_d.R` (the tests below; ~35 min). All at 8 cpus.
+  - InSituType cluster `d` (1,546 cells, 90% sources, 4% of own controls co-cluster; 64% of it is
+    Leiden cluster 7) carries BATF3 12x, IRF4 4.6x, IL13 4x, CCR7/CD40/CD83 up, LAMP3 not (not DC),
+    lineage markers DOWN vs each source's own control. Its signature without IL13/BATF3/TNFRSF8 is
+    NF-kB/JAK-STAT activation (BIRC3, BCL2L1, ZBTB32, TYK2, GADD45B, ATF3...).
+  - **Hodgkin-specific at matched brightness**: 12.5% of IB1 10-19 sources classify as `d` vs
+    **0 of 1,286** RB1 10-19 sources (2.2% of IB1 dim controls). Slide-offset caveat applies, but
+    0 vs 12.5% is the robust part.
+  - **Not a stable cluster, and the reader link goes with its exact boundary** (39c verdict, pre-
+    declared): Jaccard >= 0.5 in only 2 of 5 fresh refits (K 5-7; `d` usually merges into a larger
+    source cluster), and the reader effect reappears only in the one refit that recovers it (seed 5,
+    Jaccard 0.78, +0.70, p = 0.028; others -0.08 to +0.19). In the original partition it survives
+    choosing the best cluster (p_maxT = 0.006) and adds +0.72-0.92 points over depth, hrs_score,
+    chemo, stratum, tier and area -- but continuous d-likeness (raw `lldist`) is only p = 0.040, the
+    signature p = 0.13, and on random draws alone (n = 37) neither moves the score. The Leiden arm's
+    cluster tests were null (p = 0.72). **Use `d`-likeness to sample round 2 (oversample at matched
+    depth, random draws), not to replace review.**
+  - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
+    low-information profiles, not biology. `insitutypeML` logliks are NOT comparable across batches
+    (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
+    `estimateBackground`, as 39c does. Outputs `output/39_source_clusters/{,insitutype/,cluster_d/}`.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
