@@ -797,6 +797,22 @@ build command and design rationale. What is easy to walk back into:
     signature p = 0.13, and on random draws alone (n = 37) neither moves the score. The Leiden arm's
     cluster tests were null (p = 0.72). **Use `d`-likeness to sample round 2 (oversample at matched
     depth, random draws), not to replace review.**
+  - **Cluster anatomy (step 39d, `39d_script_cluster_anatomy.R`, ~10 min; names in
+    `scripts/lib/39_cluster_labels.csv`).** Left of the arm-A UMAP are lineage clusters (2 T/CXCL13+,
+    3 naive B, 4 myeloid, 6 FRC CCL19/CCL21, 11/13 macrophages, 12 endo, 15 fibro, 16 plasma, 17 cycling
+    T); right are source clusters (7 HRS-like activation; 5 histone-high; 14 AP-1; 9 COX1/2-ICAM1;
+    1/8/10 low-information). Cluster 1 is the one at the centre, not 2.
+    **Sources inside lineage clusters are spill-over recipients**: at MATCHED brightness they sit far
+    closer to a >= 50 source (median 26 vs 107 um at 20-29 counts, 14 vs 77 at 30-49, 11 vs 25 at
+    >= 50) and touch a brighter polygon far more often (72/70/52% vs 41/34/28%; p 1e-37 to 1e-7); CCL22
+    share is NOT higher in the myeloid clusters (0.27-0.34 vs 0.31), so no sign of genuine myeloid CCL22.
+    **Source clusters are NOT carrying neighbours' lineage transcripts**: their T/B/myeloid/fibro marker
+    content is 0.2-0.8x their OWN bin-matched controls' (exception: cycling-T cluster 17, T 1.37x, 35 sources).
+    **Cluster 2 is not hybrids/multiplets**: against a T + cluster-7 mixture its sources sit at median
+    HRS-core fraction 0.08 (controls 0.00) where synthetic T+HRS doublets sit at 0.59; their polygons are
+    T-sized (81 vs 86 um^2 for T dim cells, not doublet-sized) and the HRS fraction FALLS with area
+    (rho -0.16). They are T cells touching sources (median 15 um to a >= 50 source, 71% touch a brighter
+    polygon) holding spill-over chemokine -- rosette-like contact, untested as such.
   - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
     low-information profiles, not biology. `insitutypeML` logliks are NOT comparable across batches
     (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
