@@ -843,8 +843,22 @@ build command and design rationale. What is easy to walk back into:
   `scripts/sbatch/render_42_summary.R` from the data folder, ~1 min) combines steps 39-41 with the
   phase-2 implications, a power table (round-1 score SD 1.42, 78% IB1 candidate tiles scoreable: a
   0.8-point effect needs ~51 scoreable / ~66 shown per arm) and the per-depth supply of `d` / non-`d`
-  sources. Its "before phase 2" list: diagnose RB1's unscoreable tiles (display range), a second reader
-  on the round-1 bundle, and a written phase-2 analysis plan before the bundle is built.
+  sources. Sections also cover steps 39d-39g (cluster anatomy, rosettes, fixation, rim vs core).
+- **OPEN before review phase 2 (state at 2026-11-30; nothing running, all committed):**
+  1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
+     wider display range and judge by eye. The only new analysis the step-42 report asks for.
+  2. Second reader on the round-1 bundle (no build): separates "this reader prefers deep cells" from
+     "deep cells look different to anyone"; gives between-reader agreement.
+  3. Write the phase-2 analysis plan BEFORE building: strata depth x `d`-likeness, random draws, primary
+     question "does d-likeness predict the score?", IB1 adequacy filter with an audit sample, repeats,
+     pass marks. Consider excluding (or labelling) low-information `g` sources: they are damage (39g).
+  4. Is the Hodgkin signal as a whole peripheral, or only `d`? Map all >= 50 sources and the hotspots
+     against the whole tissue's edge distribution (39g part d found `d` leans peripheral; anatomy vs edge
+     artefact unresolved -- the specimen's orientation/capsule would settle it).
+  5. Optional: does low-information (`g`) status overlap the step-41 unscoreable tiles? Quick join on the
+     reviewed cells (`output/39_source_clusters/fixation/cells_fixation_edge.csv.gz` x step-41 tables).
+  The reader-facing summary (`pathology_review_round1_reader.html`) has NOT been sent; nothing from
+  steps 39-42 may go into it (it would steer phase 2).
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
