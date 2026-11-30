@@ -1,0 +1,371 @@
+---
+title: "Pathology review follow-up: RNA structure, section geometry and unscoreable tiles"
+subtitle: "CosMx 6K, P3_CosMx_v2 — steps 39–41. What the round-1 calls mean once the candidates' RNA, their place in the section and their tiles are examined, and what that implies for review phase 2."
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: true, smooth_scroll: true}
+    toc_depth: 2
+    number_sections: true
+    code_folding: hide
+    theme: flatly
+    self_contained: true
+    mathjax: null
+    df_print: paged
+---
+
+<!-- INTERNAL. Not for the reviewing pathologist: it names the cluster, the signature, the
+     depth result and the pre-filter, all of which could steer a blinded phase 2. The reader's
+     version is output/38_summary/pathology_review_round1_reader.html. -->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
+suppressPackageStartupMessages({ library(data.table); library(knitr) })
+setDTthreads(1)
+ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = ROOT)
+O <- file.path(ROOT, "output")
+MISSING <- character()
+rd <- function(...) { p <- file.path(O, ...)
+  if (!file.exists(p)) { MISSING <<- c(MISSING, file.path(...)); return(NULL) }
+  fread(p, colClasses = list(character = intersect(c("adequate", "repeat_of"), names(fread(p, nrows = 0))))) }
+img <- function(...) { p <- file.path(O, ...); if (file.exists(p)) knitr::include_graphics(p, rel_path = FALSE) else { MISSING <<- c(MISSING, file.path(...)); invisible(NULL) } }
+kb  <- function(d, ...) if (!is.null(d) && nrow(d)) kable(d, ...) else invisible(NULL)
+fmt <- function(x, d = 2) formatC(x, format = "f", digits = d, big.mark = ",")
+pct <- function(x, d = 0) paste0(formatC(100 * x, format = "f", digits = d), "%")
+pv  <- function(p) ifelse(is.na(p), "—", ifelse(p < 1e-3, formatC(p, format = "e", digits = 1), formatC(p, format = "f", digits = 3)))
+
+## step 38 (round 1)
+RC  <- rd("38_pathology_review", "review_cells.csv")
+o   <- RC[repeat_of == ""]; ib <- o[samp == "IB1"]
+cand_ad <- ib[kind == "candidate" & adequate == "yes"]
+## step 39 arm A, 39b InSituType, 39c tests
+A_GATE <- rd("39_source_clusters", "gate.csv"); A_CL <- rd("39_source_clusters", "clusters.csv")
+A_PC <- rd("39_source_clusters", "pair_concordance.csv"); A_RT <- rd("39_source_clusters", "review_cluster_tests.csv")
+A_MATCH <- rd("39_source_clusters", "matching.csv"); A_HET <- rd("39_source_clusters", "cluster_programme_heterogeneity.csv")
+A_TOP <- rd("39_source_clusters", "topics_k10_contrast.csv")
+I_GATE <- rd("39_source_clusters", "insitutype", "gate.csv"); I_CL <- rd("39_source_clusters", "insitutype", "clusters.csv")
+I_RB <- rd("39_source_clusters", "insitutype", "review_by_cluster.csv"); I_RT <- rd("39_source_clusters", "insitutype", "review_cluster_tests.csv")
+I_ARI <- rd("39_source_clusters", "insitutype", "ari_vs_armA.csv"); I_PROG <- rd("39_source_clusters", "insitutype", "cluster_programme.csv")
+I_PC <- rd("39_source_clusters", "insitutype", "pair_concordance.csv")
+D_REF <- rd("39_source_clusters", "cluster_d", "refits.csv"); D_PERM <- rd("39_source_clusters", "cluster_d", "selection_aware_permutation.csv")
+D_CONT <- rd("39_source_clusters", "cluster_d", "continuous_measures.csv"); D_SPEC <- rd("39_source_clusters", "cluster_d", "specificity.csv")
+D_VER <- rd("39_source_clusters", "cluster_d", "verdict.csv"); D_SIG <- rd("39_source_clusters", "cluster_d", "signature_genes.csv")
+## step 40 z planes, step 41 adequacy
+Z_A <- rd("40_zplane", "depth_vs_geometry.csv"); Z_B <- rd("40_zplane", "score_models_geometry.csv")
+Z_C <- rd("40_zplane", "shallowest_candidates.csv"); Z_D <- rd("40_zplane", "candidates_vs_controls_geometry.csv")
+Z_P <- rd("40_zplane", "z_profile_by_sample.csv")
+Q_U <- rd("41_adequacy", "univariate_auc.csv"); Q_M <- rd("41_adequacy", "models.csv"); Q_RB <- rd("41_adequacy", "rb1_under_ib1_rule.csv")
+
+## handy values
+ig  <- I_GATE[1]; ag <- A_GATE[chosen == TRUE]
+dcl <- I_CL[ist == "d"]; drv <- I_RB[what == "IB1 candidates"]
+dprog <- function(g) { x <- I_PROG[ist == "d" & gene == g]; 2^x$log2_src_vs_ctl }
+cont <- function(i, col) D_CONT[i][[col]]
+spec <- function(g, col) D_SPEC[group %like% g][[col]]
+za   <- function(st, col) Z_A[set == st & samp == "IB1"][[col]]
+zb   <- function(m, t, col = "p") Z_B[model == m & term == t][[col]]
+m3   <- Q_M[model == "M3"]
+zplane_ratio <- Z_P[samp == "IB1", share[z == 7] / share[z == 0]]
+```
+
+<style>
+.verdict-ok {border-left: 4px solid #2e7d32; background: #f1f8f1; padding: 0.6em 1em; margin: 1em 0;}
+.verdict-no {border-left: 4px solid #b23b3b; background: #fbf1f1; padding: 0.6em 1em; margin: 1em 0;}
+.verdict-mid {border-left: 4px solid #a07a00; background: #fbf7ea; padding: 0.6em 1em; margin: 1em 0;}
+.internal {border: 1px solid #b23b3b; color: #b23b3b; padding: 0.4em 0.8em; margin: 0.6em 0 1.2em; font-size: 0.92em;}
+</style>
+
+<div class="internal">**Internal to the project team.** Do not send this to the reviewing pathologist: it names the
+cluster, the gene signature, the depth result and the tile filter, any of which could steer a blinded
+phase 2. Their version is `output/38_summary/pathology_review_round1_reader.html`.</div>
+
+# Summary
+
+Round 1 (step 38, `output/38_summary/pathology_review_round1.html`) found that the reader separates IB1's
+chemokine-bright candidates from matched dim cells. But within candidates the score tracked one thing above
+all, **transcript depth**, and not the RNA programme the candidates were ranked on, and `r nrow(o[adequate == "no"])` of
+`r nrow(o)` tiles could not be scored. Three follow-ups asked why, and whether there is a computational signal
+phase 2 could use.
+
+<div class="verdict-ok">
+**An IB1-specific activation state exists among the bright cells.** Clustering the sources' RNA without the
+chemokines finds a group (InSituType cluster `d`, `r fmt(dcl$n, 0)` cells) that carries BATF3
+`r fmt(dprog("BATF3"), 1)`×, IRF4 `r fmt(dprog("IRF4"), 1)`× and IL13 `r fmt(dprog("IL13"), 1)`× against each
+source's own neighbourhood-matched dim control, with dendritic-cell and lineage markers *not* raised.
+It is **Hodgkin-specific at matched brightness**: `r fmt(spec("IB1 sources 10-19", "pct_d"), 1)`% of IB1 sources at
+10–19 counts fall in it against `r spec("RB1 sources 10-19", "in_d")` of `r fmt(spec("RB1 sources 10-19", "n"), 0)` in RB1.
+**Unscoreable tiles can be partly predicted** in IB1: `r m3$inadequate_in_excluded` of the `r m3$excluded` tiles a
+three-feature rule flags were inadequate (cross-validated AUC `r fmt(m3$cv_auc)`).
+</div>
+
+<div class="verdict-mid">
+**The cluster's link to the reader is real in one fit but not stable.** Candidates in `d` scored
+`r fmt(drv[ist == "d", mean_score])` against about 3 elsewhere, and that survives correcting for having picked the
+best cluster (p = `r pv(D_PERM$p_maxT)`). But `d` reappears in only `r sum(D_REF$pass_jaccard)` of `r nrow(D_REF)` fresh
+refits, the reader effect only in the one refit that recovers it, and a continuous version is marginal
+(p = `r pv(cont(1, "p"))`) and absent among randomly drawn candidates. **Use it to choose which cells phase 2
+shows, not to replace review.**
+</div>
+
+<div class="verdict-no">
+**Depth is not how the section caught the cell.** Each transcript's imaging plane shows that section
+geometry explains much of depth in ordinary cells, but it barely touches depth's link to the reader's
+score, and the shallowest candidates were not grazed. The Leiden clustering found no cluster that tracks
+the reader (p = `r pv(A_RT[what == "IB1 candidates", depth_adjusted_F_p])`), and the adequacy rule **does not transfer to
+RB1**.
+</div>
+
+# What the three follow-ups asked
+
+| Step | Question | Script |
+|---|---|---|
+| 39, 39b | Without the chemokines, is there RNA structure among the sources, and does any group line up with the reader's scores? | `39_script_source_clusters.R`, `39b_script_insitutype.R` |
+| 39c | Is the group that did line up (`d`) reproducible, specific, and more than a lucky pick? | `39c_script_cluster_d.R` |
+| 40 | Is depth simply how much of each cell the 5 µm section caught (an edge cut)? | `40_script_zplane.R` |
+| 41 | Can the tiles that will be judged unscoreable be predicted before review? | `41_tile_features.py`, `41_script_adequacy_filter.R` |
+
+Every pass mark below was written into the script header before the full run.
+
+# RNA structure among the sources (steps 39, 39b)
+
+**Design.** The units are IB1's `r fmt(A_MATCH[samp == "IB1", sources], 0)` sources with ≥ 20 CCL17+CCL22 counts. Each was
+paired with one dim cell (≤ 9 counts) from the **same 100 µm bin** at matched depth: `r fmt(A_MATCH[samp == "IB1", bin], 0)` in the
+same bin, `r fmt(A_MATCH[samp == "IB1", fov], 0)` in the same field, `r A_MATCH[samp == "IB1", unmatched]` unmatched. The pairing is the
+guard against leakage (CLAUDE.md fact 6): a cluster built from neighbours' transcripts would pull a source
+in together with its own control. The chemokines and the control probes are excluded. The fit uses IB1 only
+(a joint fit splits by slide, step 19); RB1 and the reviewed cells outside the fit set are projected or
+classified afterwards. Two methods with different assumptions:
+
+- **Arm A**: analytic Pearson residuals (quasi-Poisson), PCA and Leiden graph clustering. Its gate compares
+  each resolution's modularity with 20 nulls that shuffle every gene within depth deciles, and requires
+  subsample stability.
+- **InSituType** (39b): a negative-binomial likelihood on raw counts, with background from the negative
+  probes. It chooses the number of clusters itself. Its gate is the per-cell log-likelihood gain over one
+  pooled profile, against 5 such nulls, plus subsample stability.
+
+```{r gates}
+kb(rbind(
+  data.table(method = sprintf("Arm A (Leiden, resolution %s)", ag$res), clusters = ag$n_clust,
+             `real vs null` = sprintf("modularity %s vs null max %s", fmt(ag$Q), fmt(ag$null_Q_max)),
+             stability = sprintf("ARI %s (min %s)", fmt(ag$ari_median), fmt(ag$ari_min)), pass = ag$pass),
+  data.table(method = "InSituType", clusters = ig$K,
+             `real vs null` = sprintf("gain %s vs null max %s per cell", fmt(ig$ll_gain_per_cell, 1), fmt(ig$null_ll_gain_max, 1)),
+             stability = sprintf("ARI %s (min %s)", fmt(ig$ari_median), fmt(ig$ari_min)), pass = ig$pass)),
+  caption = sprintf("Both pass their gates. They agree only loosely with each other: ARI %s.", fmt(I_ARI$ari_vs_armA)))
+```
+
+Both methods find real structure, and both separate sources from their own controls rather than sorting by
+neighbourhood. A source shares a cluster with its own bin-matched control `r pct(A_PC$observed, 1)` of the
+time in arm A (`r fmt(A_PC$ratio)`× chance) and `r pct(I_PC$observed, 1)` in InSituType. If clusters were
+neighbourhoods, that would approach 100%.
+
+```{r umap, out.width="100%"}
+img("39_source_clusters", "figures", "umap.png")
+```
+
+```{r ist-clusters}
+kb(I_CL[order(-enrichment), .(cluster = ist, cells = n, sources = n_source, `source share ÷ overall` = fmt(enrichment),
+                              `95% CI` = sprintf("%s–%s", fmt(enr_lo), fmt(enr_hi)), `sources' median depth` = round(src_depth0_med),
+                              `sources ≥ 50` = src_ge50, `own control in same cluster` = paste0(round(pct_ctl_same_cluster), "%"),
+                              `most-specific genes` = top_genes)],
+   caption = "InSituType clusters, IB1 fit set. Enrichment over 1 means more sources than the 1:1 design puts there (FOV bootstrap).")
+```
+
+Some source-rich clusters have no coherent markers in either method (renin, a muscle calcium channel,
+epithelial genes). These are low-information profiles, not cell types. The one that does have a coherent
+programme is InSituType's **`d`**, which overlaps arm A's cluster 7 (`r dcl$armA_modal`). Against each source's
+own control:
+
+```{r d-prog}
+kb(I_PROG[ist == "d", .(gene, `source ÷ own control` = fmt(2^log2_src_vs_ctl), `95% CI` = sprintf("%s–%s", fmt(2^lo), fmt(2^hi)))],
+   caption = "Cluster d, pairs where both members were fitted. HRS-compatible genes up, the DC marker LAMP3 not, lineage markers down: not leakage from neighbours.")
+```
+
+**Against the reader.** Among adequate IB1 candidates, the InSituType clusters differ in score
+(Kruskal–Wallis p = `r pv(I_RT[what == "IB1 candidates", kruskal_p])`; with depth in the model
+p = `r pv(I_RT[what == "IB1 candidates", depth_adjusted_F_p])`). Arm A's do not
+(p = `r pv(A_RT[what == "IB1 candidates", depth_adjusted_F_p])`). Neither method's controls differ.
+
+```{r ist-review}
+kb(I_RB[what == "IB1 candidates" & n >= 5, .(cluster = ist, `reviewed, adequate` = n, `mean score` = fmt(mean_score), `scored 4–5` = pct(ge4),
+                                              `median depth` = round(depth0_med))],
+   caption = "IB1 candidates in InSituType clusters with at least 5 reviewed cells.")
+```
+
+The topic model (fastTopics, 10 topics) finds the same programme as a mixture component. Topic
+`r A_TOP[order(-diff)][1, topic]` (`r A_TOP[order(-diff)][1, top_genes]`) is the most raised in sources over their own controls,
+but no topic predicts the reader once depth is in the model (smallest q = `r pv(min(A_TOP$q_score_given_depth))`).
+
+# Testing cluster `d` (step 39c)
+
+`d` was noticed because it scored highest, the other method did not find it, and only a few random draws
+fall in it. Step 39c put it through six pre-declared tests.
+
+```{r d-verdict}
+kb(D_VER[, .(test, result, pass = ifelse(pass, "yes", "no"))], caption = "Pass marks as declared in the script header before the full run.")
+```
+
+```{r d-refits}
+kb(D_REF[, .(seed, clusters = K, `best match` = match, Jaccard = fmt(jaccard), `cells in match` = fmt(n_match, 0),
+             `reviewed candidates in it` = reviewed_in, `reader effect` = fmt(effect), p = pv(p))],
+   caption = "Five fresh InSituType fits on the same cells. The reader effect uses the full covariate model (depth, RNA score, brightness, selection stratum, tier, area).")
+```
+
+**Reading it.** `d` usually merges into a larger group of sources (`r min(D_REF$n_match)`–`r max(D_REF$n_match)` cells) in the
+refits, and the reader effect comes back only in the refit that reproduces `d` almost exactly. So the
+reader's preference follows `d`'s precise boundary, and that boundary is not stable. In the original fit
+it is not an artefact of choosing the best cluster (permutation over every cluster with ≥ 5 reviewed
+candidates, p = `r pv(D_PERM$p_maxT)`).
+
+```{r d-cont}
+kb(D_CONT[, .(measure, `effect (full model)` = signif(est, 3), p = pv(p), `ρ with score` = fmt(rho_with_score),
+              `ρ with RNA score` = fmt(rho_with_hrs_score), `random draws: n` = random_only_n, `random draws: p` = pv(random_only_p))],
+   caption = "Without clusters. d-likeness: log-likelihood under d minus the best other profile. Signature: the 25 genes most specific to d, excluding IL13, BATF3 and TNFRSF8, so it is not the ranking score in disguise.")
+```
+
+The signature (`r paste(head(D_SIG$gene, 12), collapse = ", ")`, …) reads as NF-κB / JAK-STAT activation. It
+correlates with the step-29 RNA score (ρ `r fmt(cont(2, "rho_with_hrs_score"))`), and adds little to the reader's score on top of
+it.
+
+```{r d-spec}
+kb(D_SPEC[, .(group, cells = fmt(n, 0), `classified d` = fmt(in_d, 0), share = paste0(fmt(pct_d, 1), "%"))],
+   caption = sprintf("Matched brightness: IB1 vs RB1 sources at 10–19 counts, Fisher p = %s. The slide offset (CLAUDE.md fact 5) is a caveat on any IB1-vs-RB1 share, but zero of %s is hard to attribute to staining alone.",
+                     pv(D_SPEC[group %like% "IB1 sources 10-19", fisher_p_IB1_vs_RB1_10_19]), fmt(spec("RB1 sources 10-19", "n"), 0)))
+```
+
+```{r sigfig, out.width="75%"}
+img("39_source_clusters", "cluster_d", "signature_vs_score.png")
+```
+
+# Edge cuts: is depth how the section caught the cell? (step 40)
+
+An HRS cell is 20–50 µm across and the section about 5 µm thick. A section that clips a cell near its top
+or bottom gives a small polygon, few transcripts and perhaps no visible nucleus, so the reader's depth
+effect could be sectioning rather than biology. Every transcript is recorded in one of 8 imaging planes.
+Detection climbs about `r fmt(zplane_ratio, 0)`× from plane 0 to plane 7, so each cell is compared with
+its own field's profile: **spread** (how much of the thickness it fills), **offset** (whether it sits toward
+one face) and plane coverage at a fixed 50 transcripts.
+
+```{r z-a}
+kb(Z_A[samp == "IB1", .(population = c(reference = "dim cells (random 20,000)", source = "chemokine sources")[set], n = fmt(n, 0),
+                        `ρ depth–spread` = fmt(rho_spread), `ρ depth–offset` = fmt(rho_offset),
+                        `R² depth ~ area` = fmt(r2_area_only), `R² + geometry` = fmt(r2_area_plus_z))],
+   caption = "IB1: how much of log depth the cell's place in the section explains, beyond its area.")
+kb(Z_B[term != "(Intercept)", .(model, `R²` = fmt(r2), term = sub("_rv", "", term), estimate = fmt(estimate), p = pv(p))],
+   caption = "Adequate IB1 candidates: the reader's score with and without geometry.")
+```
+
+```{r zfig, out.width="100%"}
+img("40_zplane", "figures", "geometry_by_depth.png")
+```
+
+**Two-part answer.** In general, yes. Geometry raises the variance explained in depth from
+`r fmt(za("reference", "r2_area_only"))` to `r fmt(za("reference", "r2_area_plus_z"))` in ordinary cells, and shallow cells fill less of the
+thickness and sit toward the high-detection face. For the reader, no. Depth's coefficient moves only from
+`r fmt(zb("score ~ depth", "log(depth0_rv)", "estimate"))` to `r fmt(zb("score ~ depth + geometry", "log(depth0_rv)", "estimate"))` with geometry in
+(p = `r pv(zb("score ~ depth + geometry", "log(depth0_rv)"))`), geometry alone explains
+`r pct(Z_B[model == "score ~ geometry", r2[1]])` of the score, and the six shallowest candidates each span
+`r paste(range(Z_C$planes), collapse = "–")` of the 8 planes. Eight planes over 5 µm is coarse, so a small
+contribution is not excluded. The reader's preference for deep cells therefore stays unexplained by
+sectioning; the step-35/36 reading (bright-shallow polygons are fragments or spill-over recipients) remains
+the leading candidate and is still untested.
+
+# Predicting unscoreable tiles (step 41)
+
+Every feature is computable before review: transcript density, depth, area, brightness, the step-40
+geometry, and image measures from the tile itself (the renderer can cut one for any cell).
+
+```{r q-uni}
+kb(head(Q_U[samp == "IB1", .(feature, AUC = fmt(auc_folded), direction, `median, unscoreable` = signif(med_inadequate, 3),
+                             `median, scoreable` = signif(med_adequate, 3))], 8),
+   caption = "IB1, single features, AUC folded to ≥ 0.5.")
+kb(Q_M[, .(model, terms = formula, `cross-validated AUC` = fmt(cv_auc), `flagged at ≥ 90% precision` = excluded,
+           `of them unscoreable` = ifelse(is.na(inadequate_in_excluded), "—", as.character(inadequate_in_excluded)), `precision 95% CI` = ifelse(is.na(prec_lo), "—", sprintf("%s–%s", pct(prec_lo), pct(prec_hi))),
+           `unscoreable caught` = ifelse(is.na(share_of_inadequate_caught), "—", pct(share_of_inadequate_caught)),
+           `scored 4–5 lost` = ifelse(is.na(adequate_lost_scored_ge4), "—", as.character(adequate_lost_scored_ge4)))],
+   caption = "IB1, leave-one-field-out. Density alone never reaches 90% precision; adding the step-40 geometry (M4) adds nothing.")
+```
+
+```{r qfig, out.width="75%"}
+img("41_adequacy", "figures", "density_vs_focus.png")
+```
+
+Unscoreable IB1 tiles are dim and noisy in DNA under the crosshair and low in transcript density: a cell
+whose nucleus barely made the section. **The rule does not transfer to RB1**: applied there it flags
+`r Q_RB$excluded` of `r Q_RB$rb_cells` tiles, `r Q_RB$adequate_excluded` of them scoreable. Display ranges are set per slide,
+so the image features mean different things on each. The cut was chosen on the same cross-validated
+predictions it is scored on, so its precision is mildly optimistic.
+
+# What this means for phase 2
+
+1. **There is no rule yet that replaces review.** The strongest computational correlate of the reader is
+   still depth, and the one RNA group that tracks the reader is not stable.
+2. **`d`-likeness is the best available sampling variable.** It marks an IB1-specific activation state and
+   tracked the reader in the original fit. Phase 2 should stratify on it at matched depth, with random draws,
+   and pre-register the question "does `d`-likeness predict the score?".
+3. **Depth must be designed in, not adjusted for afterwards.** Draw candidates and controls within depth
+   strata, so depth cannot stand in for the comparison of interest.
+4. **Use the adequacy rule for IB1 only, with an audit.** It would have removed 15 unscoreable tiles at the
+   cost of one scoreable one. Show a random few filtered cells to keep the rule honest, and keep the
+   bright-shallow cells represented, since they are the depth question.
+5. **RB1 needs its own fix before it can be a control.** Its candidate tiles were mostly unscoreable, and
+   neither the IB1 rule nor the IB1 display range helps.
+
+## How many cells phase 2 needs
+
+```{r power}
+sd_s <- sd(cand_ad$hrs_confidence); ade <- mean(ib[kind == "candidate", adequate == "yes"])
+pw <- rbindlist(lapply(c(0.5, 0.8, 1.0), function(d) { n <- ceiling(power.t.test(delta = d, sd = sd_s, power = 0.8)$n)
+  data.table(`difference to detect (points)` = d, `scoreable cells per arm` = n, `to show, per arm (round-1 adequacy)` = ceiling(n / ade)) }))
+kb(pw, caption = sprintf("Two arms (e.g. high vs low d-likeness at matched depth), 80%% power, two-sided α = 0.05, score SD %s from round-1 IB1 candidates, %s of IB1 candidate tiles scoreable. A matched or covariate-adjusted design needs somewhat fewer.", fmt(sd_s), pct(ade)))
+```
+
+Round 1's `d` effect (+0.7 to +0.9 points) needs about `r pw[[3]][2]` cells shown per arm to confirm. Any smaller
+true effect quickly needs a round larger than round 1.
+
+```{r avail}
+CI <- rd("39_source_clusters", "insitutype", "cells_ist.csv.gz"); CC <- rd("39_source_clusters", "cells.csv.gz")
+if (!is.null(CI) && !is.null(CC)) {
+  av <- merge(CI[fit == TRUE & role == "source", .(cell_id, ist)], CC[, .(cell_id, depth0)], by = "cell_id")
+  av <- av[!cell_id %in% o$cell_id]
+  av[, depth := cut(depth0, quantile(depth0, 0:3 / 3), include.lowest = TRUE, dig.lab = 5)]
+  kb(dcast(av[, .N, by = .(depth, group = ifelse(ist == "d", "in d", "not d"))], depth ~ group, value.var = "N")[
+    order(as.numeric(sub("^[[(]([0-9.]+),.*", "\\1", depth)))],
+     caption = "Unreviewed IB1 sources (≥ 20 counts) available per depth tertile. Supply is not the constraint at the cell numbers above; non-overlapping windows will thin it (steps 35, 38).")
+}
+```
+
+# Before phase 2: remaining follow-ups
+
+Three things are worth doing before the phase-2 bundle is built. Only the first needs new analysis.
+
+1. **Diagnose RB1's unscoreable tiles.** `r o[samp == "RB1" & kind == "candidate", sum(adequate == "no")]` of `r o[samp == "RB1" & kind == "candidate", .N]`
+   RB1 candidate tiles failed. Its display range is much narrower than IB1's (CLAUDE.md, review-app section: CD45 408–3792 vs 720–8932), so first test whether
+   re-rendering a few failed RB1 tiles with a wider range makes them scoreable by eye. Without a usable RB1
+   arm, phase 2 still cannot test Hodgkin specificity morphologically, although step 39c's `d` share now
+   gives an RNA-level answer.
+2. **A second reader on the round-1 bundle.** This needs no new build. It separates "the reader prefers deep
+   cells" from "deep cells look different to anyone", and gives between-reader agreement for the paper.
+3. **Write the phase-2 analysis plan before building the bundle**: the strata (depth × `d`-likeness), the
+   primary question, the adequacy filter with its audit sample, the repeats, and the pass marks. Round 1's
+   hardest problems (depth, post-hoc cluster choice, few random draws) were all design problems.
+
+<details><summary>Artifacts this report was built from</summary>
+
+Steps 39–41 outputs under `output/39_source_clusters/` (with `insitutype/` and `cluster_d/`),
+`output/40_zplane/` and `output/41_adequacy/`; round-1 tables in `output/38_pathology_review/`. Regenerate the
+report: `cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch --mem=8G --time=0:20:00
+~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh
+~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_42_summary.R`. The analyses themselves are
+regenerated by the commands in each script's header (and in CLAUDE.md).
+
+```{r missing, results="asis"}
+if (length(MISSING)) cat("Artifacts not found at render time:\n\n", paste("-", unique(MISSING), collapse = "\n"))
+```
+</details>
+
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
+```
