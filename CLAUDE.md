@@ -801,6 +801,13 @@ build command and design rationale. What is easy to walk back into:
     low-information profiles, not biology. `insitutypeML` logliks are NOT comparable across batches
     (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
     `estimateBackground`, as 39c does. Outputs `output/39_source_clusters/{,insitutype/,cluster_d/}`.
+- **Follow-up report (step 42, INTERNAL -- never to the reviewer):**
+  `output/42_summary/pathology_review_followup.html` (`scripts/42_summary_report.Rmd`, rendered by
+  `scripts/sbatch/render_42_summary.R` from the data folder, ~1 min) combines steps 39-41 with the
+  phase-2 implications, a power table (round-1 score SD 1.42, 78% IB1 candidate tiles scoreable: a
+  0.8-point effect needs ~51 scoreable / ~66 shown per arm) and the per-depth supply of `d` / non-`d`
+  sources. Its "before phase 2" list: diagnose RB1's unscoreable tiles (display range), a second reader
+  on the round-1 bundle, and a written phase-2 analysis plan before the bundle is built.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.
