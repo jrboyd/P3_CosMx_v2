@@ -46,6 +46,13 @@ CD45 <- rd("cd45_shape_vs_score.csv"); REG <- rd("region_vs_score.csv"); RNA <- 
 REL <- rd("reliability.csv"); DRF <- rd("session_drift.csv"); DRM <- rd("session_drift_model.csv")
 TIM <- rd("timing.csv"); GAL <- rd("gallery.csv"); PAIRS <- rd("matched_pairs.csv"); CELLS <- rd("review_cells.csv")
 RPT <- rd("repeats.csv"); DIX <- rd("depth_interaction.csv"); DSZ <- rd("depth_vs_size_by_kind.csv")
+DSE <- rd("depth_sensitivity.csv"); DBN <- rd("score_by_depth_bin.csv")
+## step 40 (z planes) and step 41 (adequacy pre-filter) live in their own output folders
+rdx <- function(dir, f) { p <- file.path(ROOT, "output", dir, f)
+  if (!file.exists(p)) { MISSING <<- c(MISSING, file.path(dir, f)); return(NULL) }; fread(p) }
+ZA <- rdx("40_zplane", "depth_vs_geometry.csv"); ZB <- rdx("40_zplane", "score_models_geometry.csv")
+ZC <- rdx("40_zplane", "shallowest_candidates.csv"); ZR <- rdx("40_zplane", "reviewed_geometry_correlates.csv")
+AM <- rdx("41_adequacy", "models.csv"); AU <- rdx("41_adequacy", "univariate_auc.csv")
 
 cm <- function(q, c) CMP[question == q & contrast %like% c]
 rv <- function(m) REL[measure == m, value]
@@ -71,6 +78,10 @@ ix   <- if (!is.null(DIX)) DIX[term == "kindcontrol:log(depth0)"] else NULL
 slp  <- function(k) DSZ[kind == k, slope_per_log_depth[1]]
 szr  <- function(k, v, col = "rho") DSZ[kind == k & variable == v][[col]]
 blk_share <- BLK[block != "mixed", sum(N)] / BLK[, sum(N)]
+ds   <- function(k, col) DSE[dropped == k][[col]]
+zb   <- function(m, t, col = "p") ZB[model == m & term == t][[col]]
+za   <- function(st, col) ZA[set == st & samp == "IB1"][[col]]
+am3  <- if (!is.null(AM)) AM[model == "M3"] else NULL
 ```
 
 <style>
@@ -106,12 +117,15 @@ Depth correlates with the reader's score at ρ = `r fmt(rho("depth0"))`, more st
 chemokine count (`r fmt(rho("chemo"))`) or the step-29 HRS-leaning score (`r fmt(rho("hrs_score"))`).
 With depth in the model, neither the RNA score (p = `r pv(dmt(M3, "hrs_score"))`) nor brightness
 (p = `r pv(dmt(M3, "log(chemo)"))`) adds anything. Selecting cells by top RNA score mostly
-selected deeper cells. **Depth is not simply cell size here.** It raises the score among bright
-cells (slope `r fmt(slp("candidate"))` per log unit) but barely among the matched dim controls
-(`r fmt(slp("control"))`; interaction p = `r pv(ix$p)`), while vendor nuclear area tracks the
-score in both groups (in controls on only `r szr("control", "NucArea", "n")` cells). One reading that fits steps 35–36, not yet tested directly: a bright but *shallow* polygon is
-often a fragment of a source, or a neighbour catching its spill-over, while a deep bright polygon
-is the source cell itself, and that is the one the reader sees as HRS-like.
+selected deeper cells. The depth trend does not rest on the few shallowest candidates (ρ
+`r fmt(ds(0, "rho"))` with all, `r fmt(ds(3, "rho"))` without the three under 500 counts). **Nor is it how the
+5 µm section caught the cell**: the transcripts' z planes (step 40) explain much of depth in ordinary
+cells, but adding them leaves depth's effect on the score almost unchanged. Whether depth matters
+*only* in bright cells is suggestive, not established: the candidates' slope is steeper than the
+controls' (interaction p = `r pv(ix$p)`), but that weakens to p = `r pv(ds(5, "interaction_p"))` once the five
+shallowest candidates are set aside. One reading that fits steps 35–36, not yet tested directly: a
+bright but *shallow* polygon is often a fragment of a source, or a neighbour catching its spill-over,
+while a deep bright polygon is the source cell itself, and that is the one the reader sees as HRS-like.
 </div>
 
 <div class="verdict-no">
@@ -364,8 +378,26 @@ if (!is.null(CELLS)) {
 }
 ```
 
-Lines are linear fits on log depth. The candidate–control gap holds in every depth tertile (table
-below), and the candidates' score climbs with depth more steeply than the controls'. Within
+Lines are linear fits on log depth. On a log axis the candidates' line looks anchored by the few
+cells at the far left, all scored 1, so the first table below refits everything without them.
+
+```{r depth-sens}
+if (!is.null(DSE)) kb(DSE[, .(`shallowest candidates removed` = ifelse(dropped == 0, "none", sprintf("%d (depth < %s)", dropped, max_depth_dropped + 1)),
+                              n = n_candidates, `ρ score–depth` = fmt(rho), p = pv(rho_p), `slope per log unit` = fmt(slope),
+                              `depth p (with RNA score, brightness)` = pv(p_depth_m3), `RNA score p` = pv(p_hrs_score_m3),
+                              `interaction` = fmt(interaction), `interaction p` = pv(interaction_p),
+                              `controls vs candidates (adj.)` = fmt(control_effect), `p ` = pv(control_p))],
+  caption = "IB1 candidates, adequate tiles, refitted with the k shallowest removed. Only the depth × kind interaction is sensitive to them.")
+if (!is.null(DBN)) kb(dcast(DBN, depth_bin ~ kind, value.var = c("n", "mean_score", "ge4"))[
+  order(as.numeric(sub("^[[(]([0-9.]+),.*", "\\1", depth_bin)))][,
+  .(depth = depth_bin, `candidates n` = n_candidate, `candidates mean` = fmt(mean_score_candidate), `candidates ≥ 4` = pct(ge4_candidate),
+    `controls n` = n_control, `controls mean` = fmt(mean_score_control), `controls ≥ 4` = pct(ge4_control))],
+  caption = "Mean score by depth bin. Above 600 counts the candidates' score still rises, mostly beyond ~1,500.")
+```
+
+The trend is carried by the bulk of the cells, not by the shallowest few. The candidate–control gap
+holds in every depth tertile (table below), and the candidates' score climbs with depth more steeply
+than the controls'. Within
 candidates, depth is the strongest correlate of the score, ahead
 of the RNA score and brightness, and the models show the RNA score has nothing of its own to add:
 
@@ -394,13 +426,15 @@ if (!is.null(DIX)) kb(DIX[term != "(Intercept)", .(term, estimate = fmt(estimate
 
 **How to read this.** Depth here means the number of non-chemokine transcripts in the cell's
 polygon. A first reading is that depth stands in for cell size, and the reader is simply
-recognising large cells. The controls rule that out as the whole story. They span the same depth
-range, yet their score barely moves with depth (slope `r fmt(slp("control"))` against
-`r fmt(slp("candidate"))` for candidates, interaction p = `r pv(ix$p)`). Their score does follow
-vendor nuclear area (ρ `r fmt(szr("control", "NucArea"))`, but on only `r szr("control", "NucArea", "n")` controls: the step-35
-per-cell table covers a subset of fields), as the candidates' does
-(ρ `r fmt(szr("candidate", "NucArea"))`). So **depth matters only when the cell is chemokine-bright**, and
-nuclear size plausibly drives the call in every cell.
+recognising large cells. Within candidates depth beats polygon area outright, and the controls
+point the same way: they span the same depth range, yet their score moves less with depth (slope
+`r fmt(slp("control"))` against `r fmt(slp("candidate"))` for candidates, interaction p = `r pv(ix$p)`).
+That contrast is the weakest result in this section. It falls to p = `r pv(ds(5, "interaction_p"))` when the five
+shallowest candidates are removed, and the controls are only `r nrow(k_ib)` cells, so treat "depth matters
+only when the cell is bright" as a lead. The controls' score does follow vendor nuclear area
+(ρ `r fmt(szr("control", "NucArea"))`, but on only `r szr("control", "NucArea", "n")` controls: the step-35
+per-cell table covers a subset of fields), as the candidates' does (ρ `r fmt(szr("candidate", "NucArea"))`),
+so nuclear size plausibly informs the call in every cell.
 
 Steps 35–36 suggest why, though this round does not test it directly. Most bright polygons are pieces of a larger molecule cloud: a source cell
 carved into several polygons, or a neighbour holding the source's spill-over. A polygon like that
@@ -420,6 +454,43 @@ the same-depth-decile reference with a +0.5 pseudocount. Deep cells have room fo
 count per gene, so the extreme top of the score is easier to reach in them. Selecting on the
 score's tail therefore oversamples deep cells, even though the score is depth-referenced on
 average. Round 2 should match top-score and random draws on depth (section 11).
+
+## Is depth how the section caught the cell?
+
+An HRS cell is 20–50 µm across and the section about 5 µm thick. A section that grazes a cell
+near its top or bottom gives a smaller polygon, fewer transcripts, and possibly no nucleus to see, so
+the reader could be tracking sectioning rather than biology. Step 40 (`scripts/40_script_zplane.R`) tests
+this directly. Every transcript is recorded in one of 8 imaging planes through the section, and each
+cell's planes are compared with its own field's, as **spread** (how much of the thickness it fills) and
+**offset** (whether it sits toward one face).
+
+```{r zplane}
+if (!is.null(ZA)) kb(ZA[samp == "IB1", .(population = c(reference = "dim cells (random 20,000)", source = "chemokine sources")[set],
+                                         n, `ρ depth–spread` = fmt(rho_spread), `ρ depth–offset` = fmt(rho_offset),
+                                         `R² depth ~ area` = fmt(r2_area_only), `R² + z geometry` = fmt(r2_area_plus_z))],
+  caption = "IB1, all cells of each population: how much of depth (log) the cell's position in z explains, beyond area.")
+if (!is.null(ZB)) kb(ZB[term != "(Intercept)", .(model, `R²` = fmt(r2), term = sub("_rv", "", term), estimate = fmt(estimate), p = pv(p))],
+  caption = "IB1 candidates, adequate tiles: the reader's score with and without the z geometry.")
+```
+
+```{r zfig, out.width="100%"}
+zf <- file.path(ROOT, "output/40_zplane/figures/geometry_by_depth.png")
+if (file.exists(zf)) knitr::include_graphics(zf, rel_path = FALSE)
+```
+
+The answer has two parts. **In general, yes:** cells that fill less of the section's thickness,
+and sit toward its high-detection face, have fewer transcripts, and geometry lifts the variance in
+depth explained by area from `r fmt(za("reference", "r2_area_only"))` to `r fmt(za("reference", "r2_area_plus_z"))`
+in ordinary cells (`r fmt(za("source", "r2_area_only"))` to `r fmt(za("source", "r2_area_plus_z"))` in sources).
+**For the reader's score, no:** with geometry in the model, depth's coefficient barely moves
+(`r fmt(zb("score ~ depth", "log(depth0_rv)", "estimate"))` to `r fmt(zb("score ~ depth + geometry", "log(depth0_rv)", "estimate"))`,
+p = `r pv(zb("score ~ depth + geometry", "log(depth0_rv)"))`), and geometry alone explains
+`r pct(ZB[model == "score ~ geometry", r2[1]])` of the score. The shallowest candidates are not grazed
+cells either: each spans `r paste(range(ZC$planes), collapse = "–")` of the 8 planes with ordinary spread.
+Geometry does bear on **adequacy**: unscoreable tiles sit toward the high-detection face
+(AUC `r fmt(AU[samp == "IB1" & feature == "offset", auc_folded])`, step 41). So sectioning helps explain which
+tiles could not be read, but not how the readable ones were scored. Eight planes over 5 µm is coarse,
+so a modest geometric contribution cannot be excluded.
 
 # The checklist is read as one impression
 
@@ -564,8 +635,10 @@ crosshair.
 
 <div class="verdict-mid">
 **Indicated, not established.** Among bright cells, what the reader calls HRS-like tracks
-transcript depth, and the HRS-leaning RNA score adds nothing measurable once depth is known. Depth
-does not do the same in matched dim cells, so it is not just cell size. One reading, consistent with
+transcript depth, and the HRS-leaning RNA score adds nothing measurable once depth is known. The
+trend survives removing the shallowest cells, and it is not explained by how the section caught the
+cell (step 40). Whether depth matters less in matched dim cells is suggestive only (the interaction
+is sensitive to five cells). One reading, consistent with
 steps 35–36, is that depth separates source cells from the bright fragments and spill-over recipients of steps
 35–36. This is the fourth readout (after CD45 shape, nuclear size and DAPI paleness) where the
 cells that look HRS-like and the cells with the most HRS-like RNA score are different cells.
@@ -590,8 +663,11 @@ on immunofluorescence without them is supporting evidence, not identification.
    inadequate. Use RB1's 10–49 cells at matched depth, and accept that RB1 bright cells cannot be
    reviewed on this section. A serial-section stain is the only other route to specificity.
 3. **Pre-screen adequacy, or oversample.** `r n_orig - n_ade` of `r n_orig` tiles were lost, concentrated in bright
-   shallow cells. Either oversample those strata by ~40%, or show the gate as a quick first pass
-   and only fill strata with cells that pass.
+   shallow cells. Step 41 (`output/41_adequacy/`) shows a pre-filter is feasible in IB1: transcript
+   density plus two DNA-tile features flag `r am3$excluded` tiles of which `r am3$inadequate_in_excluded` were
+   inadequate (cross-validated AUC `r fmt(am3$cv_auc)`), catching `r pct(am3$share_of_inadequate_caught)` of
+   the inadequate tiles. It does not transfer to RB1 (display ranges differ by slide), and it removes
+   exactly the bright shallow cells the depth question is about, so audit a random few filtered cells.
 4. **Ask the items before the impression.** If the features matter, separate them: DNA panel first
    (size, lobation, nucleolus, chromatin), CD45 second (dim, rosette), score last. Otherwise drop
    the items and keep the gate, the score and the rosette.

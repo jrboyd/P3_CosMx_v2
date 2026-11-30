@@ -245,6 +245,45 @@ w(rbindlist(lapply(c("candidate", "control"), function(k) { x <- a[samp == "IB1"
   rbindlist(lapply(c("depth0", "NucArea", "Area.um2", "dapi_pct"), function(v) { r <- sp(v)
     data.table(kind = k, variable = v, n = r[3], rho = r[1], p = r[2]) }))[,
     slope_per_log_depth := coef(lm(hrs_confidence ~ log(depth0), x))[2]] })), "depth_vs_size_by_kind.csv")
+## How much rests on the shallowest candidates? The fitted line on log depth is visually
+## anchored by the few candidates under ~600 counts, all scored 1. Refit every depth result
+## with the k shallowest IB1 candidates removed (their controls stay: they are not shallow).
+dsens <- rbindlist(lapply(c(0L, 2L, 3L, 5L), function(k) {
+  drop <- head(dc[order(depth0)]$cell_id, k)
+  cc <- dc[!cell_id %in% drop]; aa <- a[samp == "IB1" & !cell_id %in% drop]
+  ct <- cor.test(cc$hrs_confidence, log(cc$depth0), method = "spearman", exact = FALSE)
+  m3 <- summary(lm(mods[["score ~ depth + hrs_score + chemo"]], cc))$coefficients
+  mi <- summary(lm(hrs_confidence ~ kind * log(depth0) + log(Area.um2), aa))$coefficients
+  mk <- summary(lm(hrs_confidence ~ kind + log(depth0) + log(Area.um2), aa))$coefficients
+  data.table(dropped = k, max_depth_dropped = if (k) max(dc[cell_id %in% drop]$depth0) else NA_real_,
+             n_candidates = nrow(cc), rho = unname(ct$estimate), rho_p = ct$p.value,
+             slope = unname(coef(lm(hrs_confidence ~ log(depth0), cc))[2]),
+             p_depth_m3 = m3["log(depth0)", 4], p_hrs_score_m3 = m3["hrs_score", 4], p_chemo_m3 = m3["log(chemo)", 4],
+             interaction = mi["kindcontrol:log(depth0)", 1], interaction_p = mi["kindcontrol:log(depth0)", 4],
+             control_effect = mk["kindcontrol", 1], control_p = mk["kindcontrol", 4]) }))
+w(dsens, "depth_sensitivity.csv")
+w(a[samp == "IB1", .(n = .N, mean_score = mean(hrs_confidence), ge4 = mean(hi), median_area = med(Area.um2)),
+    by = .(kind, depth_bin = cut(depth0, c(0, 600, 1000, 1500, 2500, Inf), dig.lab = 6))][order(kind, depth_bin)],
+  "score_by_depth_bin.csv")
+## How unusual are the reviewed cells? Controls were matched to candidates on area (+/-10%) and
+## depth0 (+/-15%), so they inherit the candidates' size: set both against the population they
+## were drawn from (matched tier, defect-free, chemo < 10). Quoted in the reader summary.
+popr <- fread(cmd = "zcat output/16_regions/matched/cell_regions.csv.gz",
+              select = c("samp", "is_defect", "tier_matched", "Area.um2", "nCount_RNA", "chemo_ct"))[
+  tier_matched == TRUE & is_defect == FALSE & chemo_ct < 10][, depth0 := nCount_RNA - chemo_ct]
+w(rbindlist(lapply(unique(o$samp), function(s) { P <- popr[samp == s]; ea <- ecdf(P$Area.um2); ed <- ecdf(P$depth0)
+  rbind(data.table(samp = s, group = "typical cell (chemo < 10)", n = nrow(P), area_med = med(P$Area.um2), depth0_med = med(P$depth0),
+                   area_pctl_med = 0.5, depth0_pctl_med = 0.5),
+        o[samp == s, .(samp = s, group = kind[1], n = .N, area_med = med(Area.um2), depth0_med = med(depth0),
+                       area_pctl_med = median(ea(Area.um2)), depth0_pctl_med = median(ed(depth0))), by = kind][, kind := NULL]) })),
+  "size_reference.csv")
+## A control's partner may be a candidate that never reached the bundle (dropped at build time,
+## e.g. overlapping windows): count only partners that were reviewed.
+cand_ids <- o[kind == "candidate", cell_id]
+w(o[kind == "control" & matched_to != "", .(controls = .N, controls_partner_reviewed = sum(matched_to %in% cand_ids),
+                                            candidates_matched = uniqueN(matched_to[matched_to %in% cand_ids])), by = samp][
+  o[kind == "candidate", .(candidates = .N), by = samp], on = "samp"], "control_coverage.csv")
+rm(popr)
 ## does selection on the RNA score pick deeper cells? (the mechanism behind question 2)
 w(o[samp == "IB1", .(n = .N, median_depth = med(depth0), median_chemo = med(chemo), median_area = med(Area.um2)),
     by = .(kind, tier, sel)][order(kind, tier, sel)], "selection_depth.csv")

@@ -1,0 +1,137 @@
+---
+title: "HRS candidate review, round 1: results"
+subtitle: "CosMx 6K, composite cHL/FL case. Summary for the reviewing pathologist."
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: false
+    number_sections: false
+    code_folding: none
+    theme: flatly
+    self_contained: true
+    mathjax: null
+---
+
+<!-- Reader-facing version of output/38_summary/pathology_review_round1.html.
+     Deliberately omits anything that could steer a later blinded review: which checklist
+     items carried the score, how often controls scored high, which kinds of tile were
+     judged inadequate, which cells were candidates, the RNA programme behind candidate
+     selection, and every round-2 design proposal. Round 2 is designed after steps 39-40.
+     Numbers come from output/38_pathology_review/, the same tables as the full report. -->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+suppressPackageStartupMessages(library(data.table))
+ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+D <- file.path(ROOT, "output/38_pathology_review")
+rd <- function(f, ...) fread(file.path(D, f), ...)
+fmt <- function(x, d = 2) formatC(x, format = "f", digits = d)
+pv  <- function(p) ifelse(p < 1e-3, "< 0.001", formatC(p, format = "f", digits = 3))
+
+CELLS <- rd("review_cells.csv", colClasses = list(character = c("adequate", "repeat_of")))
+CMP <- rd("comparisons.csv"); REL <- rd("reliability.csv"); TIM <- rd("timing.csv")
+COR <- rd("candidate_score_correlates.csv"); DMO <- rd("candidate_depth_models.csv")
+
+o  <- CELLS[repeat_of == ""]                       # originals; repeats are for consistency only
+a  <- o[adequate == "yes"]
+ci <- a[samp == "IB1" & kind == "candidate"]; ki <- a[samp == "IB1" & kind == "control"]
+cm <- function(c) CMP[question == "3. candidates vs controls (IB1)" & contrast %like% c]
+pr <- cm("matched pairs"); lmc <- cm("lm"); un <- cm("mean score, unpaired")
+np <- as.integer(regmatches(pr$contrast, gregexpr("[0-9]+", pr$contrast))[[1]])   # higher / tie / lower
+rv <- function(m) REL[measure == m, value]
+rho <- function(v) COR[variable == v, rho]
+M3 <- "score ~ depth + hrs_score + chemo"
+p_rna <- DMO[model == M3 & term == "hrs_score", p]; p_chem <- DMO[model == M3 & term == "log(chemo)", p]
+mins <- round(CELLS[, sum(view_seconds, na.rm = TRUE)] / 60)   # all items, repeats included
+rb_c <- o[samp == "RB1" & kind == "candidate"]
+SZ <- rd("size_reference.csv")[samp == "IB1"]; COV <- rd("control_coverage.csv")[samp == "IB1"]
+sz <- function(g, v) SZ[group == g][[v]]
+TYP <- "typical cell (chemo < 10)"
+```
+
+<style>
+.key {border-left: 4px solid #2a78d6; background: #f3f7fc; padding: 0.7em 1.1em; margin: 1.1em 0;}
+.next {border-left: 4px solid #a07a00; background: #fbf7ea; padding: 0.7em 1.1em; margin: 1.1em 0;}
+</style>
+
+Thank you for completing the full round-1 bundle: all `r nrow(CELLS)` items, `r nrow(o)` cells plus
+`r nrow(CELLS) - nrow(o)` shown twice. This note summarises what your calls showed once they were unblinded.
+It is deliberately brief. A fuller analysis exists, but we are keeping its detail back for now, so that it
+cannot influence a second round of review if we run one.
+
+<div class="key">
+**Your scores separate the HRS candidates from the matched control cells.** On the composite (cHL/FL)
+sample, the candidates you could assess scored `r fmt(mean(ci$hrs_confidence))` on average on the 1–5
+scale, against `r fmt(mean(ki$hrs_confidence))` for control cells taken from the same tissue. The controls
+are not typical cells: each was matched to a candidate on size and RNA content (see below), and since the
+candidates are unusually large, so are the controls. Where you could assess both cells of a pair, the candidate scored
+higher in `r np[1]` pairs, the same in `r np[2]` and lower in `r np[3]` (signed-rank p = `r pv(pr$p)`). The
+difference holds after allowing for cell size and RNA content: controls scored `r fmt(-lmc$estimate)`
+points lower (95% CI `r fmt(-lmc$hi)` to `r fmt(-lmc$lo)`).
+</div>
+
+<div class="key">
+**A small set of candidates is morphologically consistent with HRS cells.**
+`r sum(ci$hrs_confidence == 5)` of the `r nrow(ci)` assessable candidates were scored *definitely
+HRS-compatible* (5), against `r sum(ki$hrs_confidence == 5)` of `r nrow(ki)` controls. These are the cells
+with the strongest combined evidence so far: a computational signal plus your morphological call.
+</div>
+
+<div class="next">
+**What we do not yet have is a rule that generalises.** The aim is a computational signal that predicts
+your calls well enough to identify HRS cells across the whole section, without a morphological review of
+every candidate. Round 1 does not give us one yet. The two groups overlap: the scores show a tendency,
+not a clean split. Within the candidates, your scores track one thing above all: **how much RNA was
+captured in each cell** (Spearman ρ = `r fmt(rho("depth0"))`). The RNA features the candidates were selected
+on do not predict your scores once that is taken into account: neither the selection signal itself
+(p = `r pv(p_chem)`) nor the gene score used to rank candidates (p = `r pv(p_rna)`).
+</div>
+
+## What we are doing about it
+
+RNA content per cell is partly biology and partly measurement. The tissue section is about 5 µm thick,
+and HRS cells are several times larger than that, so how much of a cell's RNA is captured depends partly
+on where the section passed through the cell. We are now testing:
+
+1. **Whether RNA content reflects how the section cut each cell.** Every transcript is recorded at a
+   depth within the section, so we can ask whether low-RNA cells are ones the section only clipped.
+2. **Whether the candidates fall into distinct RNA groups**, found without reference to your calls, and
+   whether any group lines up with the cells you scored as HRS-compatible.
+
+We would like the results of both before deciding whether a second round is worthwhile and how it should
+be built. We will come back to you with that.
+
+## The round in numbers
+
+- **Assessable tiles:** you judged `r nrow(a)` of `r nrow(o)` cells adequate to score.
+- **Second sample (the FL recurrence, the no-Hodgkin control):** too few of its candidate tiles could be
+  scored (`r rb_c[adequate == "yes", .N]` of `r nrow(rb_c)`) to compare the two samples. That comparison is
+  open, and the second-round design will need to address it.
+- **Consistency:** `r rv("repeats shown")` cells were shown twice. Your adequacy call
+  matched every time, and the scores agreed closely (quadratic weighted κ = `r fmt(rv("quadratic weighted kappa"))`;
+  within one point in `r round(100 * rv("score within 1"))`% of the `r rv("both adequate")` cells assessable both times).
+- **Reading time:** about `r mins` minutes of on-screen time in total, across three sessions.
+
+## How the comparison was made
+
+Candidates were chosen computationally from the RNA data, before any review. They are large cells: a
+median `r round(sz("candidate", "area_med"))` µm² in the segmentation, against `r round(sz(TYP, "area_med"))` µm²
+for a typical cell in the same sample, and they carry far more RNA than most cells.
+
+Each control was built to be the same kind of cell, apart from the RNA signal used to pick candidates. A
+candidate was chosen at random from the same sample, and a control was then drawn from cells with little or
+none of that signal, matched to the candidate within 10% on cell area and within 15% on RNA content.
+Matching to large candidates makes the controls large too: a median `r round(sz("control", "area_med"))` µm²,
+which places them at about the `r round(100 * sz("control", "area_pctl_med"))`th percentile of all cells for
+size and the `r round(100 * sz("control", "depth0_pctl_med"))`th for RNA content. The comparison is
+therefore between large candidates and equally large non-candidates, not between candidates and ordinary
+cells, which is the harder and more useful test. `r COV$controls` controls were drawn for
+`r COV$candidates_matched` of the `r COV$candidates` candidates you saw (some candidates were drawn
+twice, and `r COV$controls - COV$controls_partner_reviewed` controls belong to candidates that did not make
+it into the final set). The unpaired and adjusted comparisons use every control; the paired one uses only
+pairs where you could assess both cells. You saw
+all of them in a randomised order, with nothing on screen to tell candidate from control. Only tiles you
+judged adequate enter the scores above. Your scores were then unblinded against the key and analysed with
+the tissue field, not the cell, as the unit for confidence intervals. The candidate–control difference is
+reported three ways (unpaired, matched pairs, and adjusted for size and RNA content), and all three agree.
+One patient and one reader, so these are descriptive results for this case.
