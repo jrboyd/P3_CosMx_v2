@@ -822,7 +822,13 @@ build command and design rationale. What is easy to walk back into:
     CCL17/CCL22 6.3x, BATF3 3.0x, IRF4 1.9x, IL13 1.6x -- so HRS-leaning gene counts in a cell next to a
     source are inflated by spill-over alone. Limits: defect-dropped neighbours (fact 9), single 5 um slice.
   - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
-    low-information profiles, not biology. `insitutypeML` logliks are NOT comparable across batches
+    low-information profiles, not biology -- and **they are over-fixation damage (step 39g,
+    `39g_script_source_fixation.R`, ~3 min)**: defect fraction within 30 um averages 0.58 for InSituType
+    `g` sources vs 0.31 for other source clusters (dim controls 0.48); odds of a source being `g` x1.48
+    per +10 points of local defect, adjusted for depth, brightness, hotspot (p 6e-200). Area-level, not
+    the cell's pocket (within pairs only +0.013 vs its own control): the same damage below the per-cell
+    defect call. `d` does NOT sit in cleaner tissue (0.51, OR 1.06 per 10 points), consistent with its
+    hotspot excess (11.8% vs 7.3%); the HRS-like programme is read through the damage. `insitutypeML` logliks are NOT comparable across batches
     (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
     `estimateBackground`, as 39c does. Outputs `output/39_source_clusters/{,insitutype/,cluster_d/}`.
 - **Follow-up report (step 42, INTERNAL -- never to the reviewer):**

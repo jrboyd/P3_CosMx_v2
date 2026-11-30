@@ -63,6 +63,8 @@ X_MX <- rd("39_source_clusters", "cluster_anatomy", "mixture_summary.csv"); X_C2
 X_W2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_within.csv")
 R1 <- rd("39_source_clusters", "rosette", "q1a_source_vs_control_contacts.csv"); R1T <- rd("39_source_clusters", "rosette", "q1a_by_tier.csv")
 R1B <- rd("39_source_clusters", "rosette", "q1b_contacts_vs_hrs_likeness.csv"); R2 <- rd("39_source_clusters", "rosette", "q2_contacting_T_cells.csv")
+F1 <- rd("39_source_clusters", "fixation", "defect_by_group.csv"); F2 <- rd("39_source_clusters", "fixation", "membership_vs_defect.csv")
+F3 <- rd("39_source_clusters", "fixation", "pairs_local_defect.csv")
 L39 <- fread(file.path(REPO, "scripts/lib/39_cluster_labels.csv")); L39b <- fread(file.path(REPO, "scripts/lib/39b_cluster_labels.csv"))
 Q_U <- rd("41_adequacy", "univariate_auc.csv"); Q_M <- rd("41_adequacy", "models.csv"); Q_RB <- rd("41_adequacy", "rb1_under_ib1_rule.csv")
 
@@ -300,6 +302,37 @@ size that matters: a cell next to a source scores higher on the step-29 HRS-lean
 alone. Two limits: IB1 lost most cells to the over-fixation defect, more in the hotspots (CLAUDE.md fact 9),
 so a rosette's T cells may be missing from the neighbour pool; and a 5 µm section shows only a slice of a
 three-dimensional ring.
+
+## Are the low-information sources in over-fixed tissue? (step 39g)
+
+IB1's over-fixation defect (vendor InSituType cluster `i`, CLAUDE.md fact 9) is removed cell by cell, but it
+is spatially clustered, so a defect-free cell can still sit in damaged tissue. Burden is measured as the
+defect fraction among all matched-tier cells within 30 µm of each cell.
+
+```{r fix1}
+kb(F1[partition == "ist_grp", .(group, cells = fmt(cells, 0), `defect within 30 µm, mean` = pct(local_mean),
+                                `95% CI` = sprintf("%s–%s", pct(local_mean_lo), pct(local_mean_hi)), `100 µm bin, median` = pct(bin_defect_med),
+                                `in a hotspot` = pct(hotspot, 1))],
+   align = c("l", "r", "r", "r", "r", "r"), caption = "InSituType groups; IB1 overall loses 59% of matched-tier cells to the defect. FOV bootstrap.")
+kb(F2[, .(sources = outcome, `share of sources` = pct(share), `odds per +10 points of local defect` = fmt(OR_per_10pt_adj), p = pv(p_adj))],
+   align = c("l", "r", "r", "r"), caption = "Among sources, adjusted for depth, brightness and hotspot.")
+```
+
+**Yes: the low-information clusters are largely damaged tissue.** Their sources sit at
+`r pct(F1[partition == "ist_grp" & group %like% "^g", local_mean])` local defect, against
+`r pct(F1[partition == "ist_grp" & group %like% "other", local_mean])` for the other source clusters, and each
+10 points of local damage raises the odds of a source being low-information
+`r fmt(F2[outcome %like% "InSituType g", OR_per_10pt_adj])`-fold. The effect is at the level of the area, not the
+cell's own pocket of it: within pairs, a low-information source's surroundings are only
+`r fmt(100 * F3[partition == "ist_grp" & group %like% "^g", diff], 1)` points more damaged than its own control's. So these
+profiles are most plausibly the same damage below the per-cell defect call, not a biological state.
+**`d` does not sit in cleaner tissue.** Its burden
+(`r pct(F1[partition == "ist_grp" & group %like% "^d", local_mean])`) is close to the dim controls'
+(`r pct(F1[partition == "ist_grp" & group %like% "dim", local_mean])`), slightly higher once adjusted
+(`r fmt(F2[outcome %like% "InSituType d", OR_per_10pt_adj])` per 10 points), in line with its excess in the hotspots
+(`r pct(F1[partition == "ist_grp" & group %like% "^d", hotspot], 1)` vs `r pct(F1[partition == "ist_grp" & group %like% "dim", hotspot], 1)`),
+which are themselves the most damaged regions. `d` is therefore not an artefact of clean tissue: the
+HRS-like programme is detectable despite the damage.
 
 # Testing cluster `d` (step 39c)
 
