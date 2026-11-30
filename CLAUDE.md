@@ -828,7 +828,14 @@ build command and design rationale. What is easy to walk back into:
     per +10 points of local defect, adjusted for depth, brightness, hotspot (p 6e-200). Area-level, not
     the cell's pocket (within pairs only +0.013 vs its own control): the same damage below the per-cell
     defect call. `d` does NOT sit in cleaner tissue (0.51, OR 1.06 per 10 points), consistent with its
-    hotspot excess (11.8% vs 7.3%); the HRS-like programme is read through the damage. `insitutypeML` logliks are NOT comparable across batches
+    hotspot excess (11.8% vs 7.3%); the HRS-like programme is read through the damage.
+    **Rim vs core (39g part d):** with defect cells counted as tissue (100 um lattice, whole section) the
+    rim is real but gentle -- bin defect 65% at the edge, ~56-59% from 400 to 1600 um, 46% beyond 1.6 mm
+    (rho -0.22; step 21's -0.578 was on post-drop bins in one piece, a different construction). `g` is NOT
+    peripheral (flat share to 1.6 mm, OR 0.99 per doubling of edge distance): it follows local damage.
+    **`d` leans PERIPHERAL**: 26% of sources within 100 um of the edge vs 12.5% beyond 1.6 mm, OR 0.84
+    per doubling of edge distance (p 2e-10), unchanged by local defect and hotspot. Anatomy (where the
+    Hodgkin component sits) vs edge artefact is unresolved. `output/39_source_clusters/fixation/`. `insitutypeML` logliks are NOT comparable across batches
     (batch-estimated frequency prior; drops rarely used profiles) -- use `lldist` with
     `estimateBackground`, as 39c does. Outputs `output/39_source_clusters/{,insitutype/,cluster_d/}`.
 - **Follow-up report (step 42, INTERNAL -- never to the reviewer):**

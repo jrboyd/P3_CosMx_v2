@@ -65,6 +65,8 @@ R1 <- rd("39_source_clusters", "rosette", "q1a_source_vs_control_contacts.csv");
 R1B <- rd("39_source_clusters", "rosette", "q1b_contacts_vs_hrs_likeness.csv"); R2 <- rd("39_source_clusters", "rosette", "q2_contacting_T_cells.csv")
 F1 <- rd("39_source_clusters", "fixation", "defect_by_group.csv"); F2 <- rd("39_source_clusters", "fixation", "membership_vs_defect.csv")
 F3 <- rd("39_source_clusters", "fixation", "pairs_local_defect.csv")
+F4 <- rd("39_source_clusters", "fixation", "groups_by_edge_band.csv"); F5 <- rd("39_source_clusters", "fixation", "membership_vs_edge.csv")
+F6 <- rd("39_source_clusters", "fixation", "edge_by_group.csv")
 L39 <- fread(file.path(REPO, "scripts/lib/39_cluster_labels.csv")); L39b <- fread(file.path(REPO, "scripts/lib/39b_cluster_labels.csv"))
 Q_U <- rd("41_adequacy", "univariate_auc.csv"); Q_M <- rd("41_adequacy", "models.csv"); Q_RB <- rd("41_adequacy", "rb1_under_ib1_rule.csv")
 
@@ -333,6 +335,30 @@ profiles are most plausibly the same damage below the per-cell defect call, not 
 (`r pct(F1[partition == "ist_grp" & group == "d HRS-like", hotspot], 1)` vs `r pct(F1[partition == "ist_grp" & group == "dim controls", hotspot], 1)`),
 which are themselves the most damaged regions. `d` is therefore not an artefact of clean tissue: the
 HRS-like programme is detectable despite the damage.
+
+**Rim or core?** The defect is worst at the section's periphery, so position in IB1 as a whole is a second
+test. Edge distance is measured on a 100 µm lattice in which defect cells still count as tissue (a damaged
+rim is still tissue). Bin defect fraction falls from about 65% at the edge to 46% beyond 1.6 mm, a real but
+gentle gradient: most of the section is heavily damaged, and only the deep core is clearly cleaner.
+
+```{r edge}
+kb(F4[, .(`distance from edge (µm)` = edge_band, sources, `g low-information` = pct(g_low_info), `d HRS-like` = pct(d_hrs_like),
+          `local defect` = pct(local_defect))], align = c("l", "r", "r", "r", "r"),
+   caption = "Share of sources in each group, rim to core.")
+kb(F5[outcome %like% "InSituType", .(sources = outcome, `odds per doubling of edge distance` = fmt(OR_per_doubling_edge), p = pv(p),
+                                      `same, given local defect` = fmt(OR_per_doubling_edge_given_local_defect), `p ` = pv(p_given_defect))],
+   align = c("l", "r", "r", "r", "r"), caption = "Adjusted for depth, brightness and hotspot.")
+```
+
+The low-information sources are **not** a rim phenomenon: their share is flat from the edge to 1.6 mm and
+dips only in the deep core, and edge distance adds nothing once local damage is known. They follow local
+damage wherever it is. **`d` leans toward the periphery**, the opposite of what a clean-tissue effect would
+give: `r pct(F4[1, d_hrs_like])` of sources at the edge against `r pct(F4[.N, d_hrs_like])` in the deep core
+(odds `r fmt(F5[outcome %like% "InSituType d", OR_per_doubling_edge])` per doubling of distance, unchanged by local
+defect or hotspot status; median `r fmt(F6[partition == "ist_grp" & group == "d HRS-like", edge_med_um], 0)` µm from the
+edge against `r fmt(F6[partition == "ist_grp" & group == "dim controls", edge_med_um], 0)` for the controls, which mark
+where the sources are). Whether that is anatomy (where the Hodgkin component sits in this node) or an
+edge artefact is not resolved here.
 
 # Testing cluster `d` (step 39c)
 
