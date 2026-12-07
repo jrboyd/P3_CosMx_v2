@@ -28,7 +28,8 @@
 ##
 ## COUNTS come from the step-01 BPCells matrix (output/01_import_v1/seuratObject_IB1_BPCells_count_matrix),
 ## not the vendor flat file 39f read: input/CosMx is a symlink into /netfiles/volaric_research, which is
-## not mounted on the login or compute nodes as of 2026-12-07. The script checks the matrix's column sums
+## unreadable during a netfiles service disruption (2026-12-07, expected to be temporary); the BPCells copy
+## is on gpfs1 and does not depend on netfiles. The script checks the matrix's column sums
 ## against nCount_RNA and its CCL17+CCL22 against chemo_ct before using it.
 ##
 ## n = 1 patient; population contrasts, never per-cell calls (CLAUDE.md: leakage is unmeasurable per cell).

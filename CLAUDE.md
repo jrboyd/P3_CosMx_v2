@@ -834,10 +834,11 @@ build command and design rationale. What is easy to walk back into:
     transcripts (CCL17/CCL22 5-6x, BATF3, IRF4), so HRS-leaning gene counts next to a source are inflated by
     spill-over alone. Limits: defect-dropped neighbours (fact 9), single 5 um slice.
     `output/39_source_clusters/rosette/{labelfree_*,arms_*}.csv`; the 39f tables beside them are superseded.
-    **Trap: `input/CosMx` (vendor flat files) points into `/netfiles/volaric_research`, which is NOT mounted
-    on login or compute nodes as of 2026-12-07**; 39h reads counts from the step-01 BPCells matrix
-    (`output/01_import_v1/seuratObject_IB1_BPCells_count_matrix`, checked against nCount_RNA/chemo_ct).
-    Any script still reading `*_exprMat_file.csv.gz` (28, 29, 39-39f) will fail until it is remounted.
+    **Trap: `input/CosMx` (vendor flat files) points into `/netfiles/volaric_research`.** A netfiles service
+    disruption (2026-12-07, expected to be temporary) left it unreadable from login and compute nodes, and
+    every script reading `*_exprMat_file.csv.gz` (28, 29, 39-39f) fails while it lasts. The step-01 BPCells
+    matrix (`output/01_import_v1/seuratObject_IB1_BPCells_count_matrix`) holds the same counts on gpfs1:
+    39h checks it against nCount_RNA and chemo_ct and reads it instead.
   - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
     low-information profiles, not biology -- and **they are over-fixation damage (step 39g,
     `39g_script_source_fixation.R`, ~3 min)**: defect fraction within 30 um averages 0.58 for InSituType
