@@ -67,6 +67,25 @@ build command and design rationale. What is easy to walk back into:
   shallowest candidates span 7-8 planes -- not grazed. 8 planes over ~5 um is coarse. Run:
   `sbatch ~/repos/.../scripts/sbatch/40_submit_zplane.sh` from the data folder (~32 min, 24 GB: one awk
   pass per tx file, in parallel). `output/40_zplane/cell_z.csv.gz` has 58k cells' metrics.
+- **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
+  `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
+  from the data folder (~15 min: 24-task array, one full-res read per FOV, all 3.28M matched-tier
+  cells). Measure: DNA fine-band (~0.1-0.5 um) over coarse-band (~0.5-1.5 um) energy, 20 um box;
+  brightness cancels. It is blur-sensitive (calibration: one 3x3-box blur pass moves log R -0.22 in
+  every window; doubled noise only 0.03) -- step 41's Laplacian/var was not, it measured noise.
+  **Seam gate failed, and that is the finding:** focus does NOT jump at FOV boundaries (MSD across /
+  within at matched 75-100 um lag 0.99-1.00, CI 0.95-1.06, ~600-1,300 seams per sample), while
+  transcript density DOES (1.29-2.59x). So acquisition varies transcript yield per FOV but not image
+  sharpness, and the measure's between-FOV variance (ICC 0.41 IB1 / 0.29 RB1) is smooth tissue
+  texture. The FOV-level depth-vs-focus correlation (rho 0.38 IB1, 0.66 RB1) is therefore texture,
+  not optics. Within FOV, focus alone explains nothing in IB1 (R^2 3e-8; RB1 0.004). Reader (adequate
+  IB1 candidates, n = 93): focus vs score rho 0.05, depth's coefficient 1.46 -> 1.46 with cell focus
+  -> 1.49 with FOV focus. Unscoreable tiles score HIGHER on the measure (median -1.31 vs -1.41) --
+  noise in dim tiles, not blur. Limit: the gate tests per-FOV focus; within-FOV defocus (tilt, folds)
+  is not validated either way. Trap found building it: matched-tier cells stop ~28 um short of every
+  FOV edge, so a ~55 um cell-free gap sits at each seam -- adjacent-tile seam tests find no pairs.
+  Canvas px came from a fitted mm->px affine on the step-29 sources (flat files on netfiles were
+  down); residual SD 0.0003-0.11 px. `output/43_focus/{gate*,A*,B*}.csv`, `verdict.txt`.
 - **Adequacy pre-filter (step 41): feasible for IB1 only.** `41_tile_features.py` (cosmx-img env;
   numpy-only Laplacian, no scipy/skimage there) measures the tiles the reader saw;
   `41_script_adequacy_filter.R` is inline-sized. Single best predictors: dim DNA under the crosshair,
