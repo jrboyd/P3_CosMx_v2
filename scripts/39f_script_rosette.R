@@ -1,5 +1,8 @@
 ## ============================================================================
 ## Step 39f -- Do chemokine sources carry T-cell rosettes, and are the rosetting T cells HRS-type?
+## SUPERSEDED IN PART by step 39h (39h_script_rosette_labelfree.R, 2026-12-07): the per-cell T call here is a
+## sensitivity floor and the "excess over bin T share" mixed denominators. Read 39h before quoting this step.
+## Also: FLAT below sits behind /netfiles/volaric_research, unmounted as of 2026-12-07, so this no longer runs.
 ##
 ## WHY. Step 39d found the T-cell cluster 2's "sources" are T cells touching chemokine sources
 ## (median 15 um to a >= 50 source, 71% touching a brighter polygon) holding spill-over chemokine --

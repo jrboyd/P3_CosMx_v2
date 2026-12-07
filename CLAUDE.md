@@ -813,14 +813,31 @@ build command and design rationale. What is easy to walk back into:
     T-sized (81 vs 86 um^2 for T dim cells, not doublet-sized) and the HRS fraction FALLS with area
     (rho -0.16). They are T cells touching sources (median 15 um to a >= 50 source, 71% touch a brighter
     polygon) holding spill-over chemokine.
-  - **No rosette signature (step 39f, `39f_script_rosette.R`, ~10 min).** Paired against each source's
-    own bin-matched control (contact = centroid distance <= r1 + r2 + 1.5 um, r from polygon area): sources
-    touch +0.12 more T cells [0.10, 0.15], only +0.05 beyond the bin's T share; 3+ T contacts in 1.4% of
-    sources vs 0.7% (100+ tier 5.6% vs 3.1%). T contact does NOT mark HRS-likeness (`d` OR 0.89 per T
-    contact, p = 0.03; hrs_score ns). Touching T cells are not rosette-type: PD-1, CD40LG, CCR4, ICOS,
-    CXCR5 flat, CD4 0.84x and CXCL13 0.75x LOWER, only CTLA4 1.28x. They carry the SOURCES' transcripts:
-    CCL17/CCL22 6.3x, BATF3 3.0x, IRF4 1.9x, IL13 1.6x -- so HRS-leaning gene counts in a cell next to a
-    source are inflated by spill-over alone. Limits: defect-dropped neighbours (fact 9), single 5 um slice.
+  - **Rosettes: a small, real T excess in contact; rings not typical, not excluded (39f, revised by
+    step 39h, `39h_script_rosette_labelfree.R`, < 1 min).** Paired against each source's own bin-matched
+    control (contact = centroid distance <= r1 + r2 + 1.5 um, r from polygon area). **Do not count T
+    contacts with a per-cell T call**: in the neighbour pool 5.9% are argmax T and 53% untyped, and argmax
+    sees only 35% of IB1 step-19 T cells, so "3+ T contacts in 1.4% of sources" (39f) is a sensitivity
+    floor, not a measurement. Label-free (CD3D/E/G+TRAC counts summed over EVERY touching polygon, over
+    their summed depth): T-marker share around sources **1.09x [1.04, 1.14]** their controls', the only
+    lineage that rises (NK/PC flat; B 0.68x, myeloid 0.65x, fibro 0.66x); sources carry little CD3, so not
+    spill-over. Upper T-mass bound allows a 3-extra-T ring around <= ~10% of sources (~1/3 at 100+, few
+    pairs). The yardsticks fall partly because a CONTROL leaks its own lineage markers into its neighbours,
+    so read T's own ratio, not T-minus-yardstick. 39f's "excess over bin T share" mixed a typed-cell share
+    with an all-neighbour count (both arms negative); with consistent denominators controls sit at ~0 and
+    sources +0.1. **Step-19 labels cannot test contact with sources**: step 19 files spill-over cells as
+    "Hodgkin chemokine niche" (sources touch 1.5 of them vs 0.4 for controls), so the T cells nearest a
+    source are the ones it declines to type. T contact does NOT mark HRS-likeness under either label (`d` OR
+    0.89 step-16, 0.78 step-19 per T contact; hrs_score ns). Touching T cells: only CTLA4 raised under both
+    labels (1.28x / 1.30x); 39f's lower CD4/CXCL13 do NOT replicate under step-19 labels; phenotype is
+    underpowered (CD4 detected in 15-21%, PD-1 9-11% of touching T cells). They carry the SOURCES'
+    transcripts (CCL17/CCL22 5-6x, BATF3, IRF4), so HRS-leaning gene counts next to a source are inflated by
+    spill-over alone. Limits: defect-dropped neighbours (fact 9), single 5 um slice.
+    `output/39_source_clusters/rosette/{labelfree_*,arms_*}.csv`; the 39f tables beside them are superseded.
+    **Trap: `input/CosMx` (vendor flat files) points into `/netfiles/volaric_research`, which is NOT mounted
+    on login or compute nodes as of 2026-12-07**; 39h reads counts from the step-01 BPCells matrix
+    (`output/01_import_v1/seuratObject_IB1_BPCells_count_matrix`, checked against nCount_RNA/chemo_ct).
+    Any script still reading `*_exprMat_file.csv.gz` (28, 29, 39-39f) will fail until it is remounted.
   - Several source-heavy clusters in both arms have no coherent markers (REN, CACNA1S, ELF3...):
     low-information profiles, not biology -- and **they are over-fixation damage (step 39g,
     `39g_script_source_fixation.R`, ~3 min)**: defect fraction within 30 um averages 0.58 for InSituType

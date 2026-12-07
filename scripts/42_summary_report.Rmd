@@ -61,8 +61,15 @@ X_ID <- rd("39_source_clusters", "cluster_anatomy", "cluster_identity.csv"); X_L
 X_LT <- rd("39_source_clusters", "cluster_anatomy", "leakage_tests.csv"); X_AD <- rd("39_source_clusters", "cluster_anatomy", "source_cluster_admixture.csv")
 X_MX <- rd("39_source_clusters", "cluster_anatomy", "mixture_summary.csv"); X_C2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_hybrid_cues.csv")
 X_W2 <- rd("39_source_clusters", "cluster_anatomy", "cluster2_within.csv")
-R1 <- rd("39_source_clusters", "rosette", "q1a_source_vs_control_contacts.csv"); R1T <- rd("39_source_clusters", "rosette", "q1a_by_tier.csv")
-R1B <- rd("39_source_clusters", "rosette", "q1b_contacts_vs_hrs_likeness.csv"); R2 <- rd("39_source_clusters", "rosette", "q2_contacting_T_cells.csv")
+## step 39h (supersedes 39f's tables in section 3.2)
+REV_DATE <- "2026-12-07"
+LF <- rd("39_source_clusters", "rosette", "labelfree_mass_paired.csv"); LV <- rd("39_source_clusters", "rosette", "labelfree_verdict.csv")
+LCOV <- rd("39_source_clusters", "rosette", "labelfree_pool_label_coverage.csv")
+AQ1 <- rd("39_source_clusters", "rosette", "arms_q1a_source_vs_control.csv"); AQT <- rd("39_source_clusters", "rosette", "arms_q1a_by_tier.csv")
+AQ1B <- rd("39_source_clusters", "rosette", "arms_q1b_contacts_vs_hrs_likeness.csv"); AQ2 <- rd("39_source_clusters", "rosette", "arms_q2_contacting_T_cells.csv")
+BAL <- rd("39_source_clusters", "rosette", "arms_q2_detection_shares.csv")
+SENS <- rd("19_celltypes", "composition_argmax_within_label.csv")
+T_SENS <- SENS[ct == "T cell" & merge_sample == "IB1" & lin == "T", frac]   # share of IB1 step-19 T cells the argmax calls T
 F1 <- rd("39_source_clusters", "fixation", "defect_by_group.csv"); F2 <- rd("39_source_clusters", "fixation", "membership_vs_defect.csv")
 F3 <- rd("39_source_clusters", "fixation", "pairs_local_defect.csv")
 F4 <- rd("39_source_clusters", "fixation", "groups_by_edge_band.csv"); F5 <- rd("39_source_clusters", "fixation", "membership_vs_edge.csv")
@@ -80,6 +87,16 @@ za   <- function(st, col) Z_A[set == st & samp == "IB1"][[col]]
 zb   <- function(m, t, col = "p") Z_B[model == m & term == t][[col]]
 m3   <- Q_M[model == "M3"]
 zplane_ratio <- Z_P[samp == "IB1", share[z == 7] / share[z == 0]]
+lfT  <- function(t, col) 2^LF[tier == t & what == "T" & stat == "cp_l2r"][[col]]
+LFX  <- function(t, w, st) LF[tier == t & what == w & stat == st, est]
+arm1 <- function(a, pat, col) AQ1[arm == a & measure %like% pat][[col]]
+q2g  <- function(g, a) AQ2[gene == g & arm == a, ratio]
+## ring bound: true T contacts per control ~ argmax count / sensitivity (generous: ignores the call's false
+## positives); the upper mass ratio caps the extra T cells per source; a ring needs 3 extra.
+ring_bound <- function(t, base_ct) { base <- base_ct / T_SENS; hi <- 2^LF[tier == t & what == "T" & stat == "mass_l2r", hi]
+  list(base = base, extra = base * (hi - 1), share = min(1, base * (hi - 1) / 3)) }
+BOUND <- ring_bound("all", arm1("argmax16", "^T contacts per", "control_mean"))
+BOUND100 <- ring_bound("100+", AQT[arm == "argmax16" & tier == "100+", T_control])
 ```
 
 <style>
@@ -95,6 +112,19 @@ table td:last-child, table th:last-child {padding-left: 1.4em !important;}
 <div class="internal">**Internal to the project team.** Do not send this to the reviewing pathologist: it names the
 cluster, the gene signature, the depth result and the tile filter, any of which could steer a blinded
 phase 2. Their version is `output/38_summary/pathology_review_round1_reader.html`.</div>
+
+# Revision notice {-}
+
+<div class="verdict-no">
+**Revised 2026-12-07.** If you hold an earlier copy, one finding has changed and everything else is
+unaltered. The correction is made inline (section "Do the sources carry T-cell rosettes?") and listed here.
+
+| what the earlier version said | status now | where it was settled |
+|---|---|---|
+| Sources have slightly more T-cell neighbours "but **almost no rosettes**" (≥ 3 T contacts in 1.4% of sources, 5.6% of the brightest) | **WITHDRAWN as stated.** The count rested on a per-cell T call that sees about a third of T cells, so it was a floor. A label-free measure confirms a small T excess in contact that is **not** leakage (T-marker share 1.09×, the only lineage that rises). Rings of three extra T cells fit around at most about a tenth of sources (a third of the brightest, on fewer pairs), so rosettes are not the typical arrangement, but a rosetted minority is not excluded. | step 39h, `output/39_source_clusters/rosette/labelfree_*.csv` |
+| T contacts "above the bin's T share": −0.20 per source, −0.25 per control | **CORRECTED.** The expectation mixed a typed-cell share with an all-cell count. With consistent denominators the controls sit at expectation and sources exceed it by about 0.1. | step 39h, `arms_q1a_*.csv` |
+| Touching T cells have lower CD4 and CXCL13 | **LABEL-DEPENDENT.** Not replicated under step-19 labels; only CTLA4 is raised under both. | step 39h, `arms_q2_contacting_T_cells.csv` |
+</div>
 
 # Summary
 
@@ -268,41 +298,135 @@ That is the geometry of HRS-rosetting T cells, which step 39f tested next.
 img("39_source_clusters", "cluster_anatomy", "cluster2_mixture.png")
 ```
 
-## Do the sources carry T-cell rosettes? (step 39f)
+## Do the sources carry T-cell rosettes? (steps 39f, 39h)
 
 HRS cells are classically ringed by CD4+, PD-1+, CD40L+, CCR4+ T cells (CCR4 is the receptor for CCL17
 and CCL22). Each source is compared with **its own bin-matched, depth-matched dim control**, so
 neighbourhood and cell size are held fixed. A neighbour "touches" a centre when their centroids are closer
 than the two cells' radii (from polygon area) plus 1.5 µm.
 
-```{r ros1}
-kb(R1[, .(measure, `per source` = fmt(source_mean), `per own control` = fmt(control_mean), difference = fmt(diff),
-          `95% CI` = sprintf("%s–%s", fmt(lo), fmt(hi)))], align = c("l", "r", "r", "r", "r"),
-   caption = sprintf("%s pairs, FOV bootstrap. Sources with 3 or more T contacts: %s.", fmt(R1$pairs[1], 0), R1$share_with_3plus_T[1]))
+<div class="verdict-mid">
+**Revised `r REV_DATE`: this section's original absolute claim ("almost no rosettes") is withdrawn.** It rested on
+the step-16 per-cell T call, which this tissue cannot support: in the neighbour pool only
+`r pct(LCOV$T16, 1)` of cells are called T and `r pct(1 - LCOV$typed16, 0)` are untyped; only
+`r pct(T_SENS, 0)` of IB1's step-19 T cells are argmax T. A count of "three or more T contacts" is a floor
+set by that sensitivity, not a measurement. The original "excess above the bin's T share" also used
+inconsistent denominators (a share among typed cells times all neighbours), which is why both arms came out
+negative. Step 39h replaces both: a **label-free** contact measure (below, primary) and the label-based test
+rerun with **consistent expectations** under both the step-16 and the step-19 labels.
+</div>
+
+### Label-free: marker RNA in every touching polygon (step 39h)
+
+For each centre, the step-01 lineage marker counts (T: CD3D, CD3E, CD3G, TRAC; the same sets for the other
+lineages) are summed over **every** touching polygon, typed or not, and divided by those polygons' summed depth.
+No cell is called anything. Sources carry spill-over, so the other lineages' marker shares are the **leakage
+yardstick**: spill-over from a source would raise every lineage, or the source's own; a T-cell excess shows as
+T rising alone.
+
+```{r ros-lf}
+lf <- LF[tier == "all" & stat == "cp_l2r" & what %in% c("T", "B", "myeloid", "fibro", "endo", "NK", "PC")]
+lf <- merge(lf, dcast(LF[tier == "all" & stat %in% c("cp_s", "cp_c") & what %in% lf$what], what ~ stat, value.var = "est"), by = "what")
+lf <- lf[order(-est)]
+kb(lf[, .(`marker set` = what, `cp10k around sources` = fmt(cp_s, 1), `around own controls` = fmt(cp_c, 1),
+          `source ÷ control` = fmt(2^est), `95% CI` = sprintf("%s–%s", fmt(2^lo), fmt(2^hi)), p = pv(p_boot))],
+   align = c("l", "r", "r", "r", "r", "r"),
+   caption = sprintf("Marker counts per 10,000 transcripts over all touching polygons; %s pairs in %s FOVs, FOV bootstrap.",
+                     fmt(lf$pairs[1], 0), lf$fovs[1]))
 ```
 
-**Sources have slightly more T-cell neighbours than their controls, but almost no rosettes.** The excess is
-`r fmt(R1[measure %like% "above", diff])` T cells per source beyond the bin's T share, and only
-`r pct(R1T[tier == "100+", share3_source], 1)` of the brightest sources (100+) touch three or more T cells
-(`r pct(R1T[tier == "100+", share3_control], 1)` of their controls). T contact also does not mark the HRS-like
-sources: per extra T contact the odds of being in `d` are `r fmt(R1B[outcome == "in_d", odds_ratio])`
-(p = `r pv(R1B[outcome == "in_d", p])`), and the step-29 RNA score does not move (p = `r pv(R1B[outcome %like% "hrs_score", p])`).
+```{r ros-lf-fig, out.width="100%"}
+img("39_source_clusters", "rosette", "labelfree_lineage_mass.png")
+```
+
+<div class="verdict-ok">
+**The T-cell excess around sources is real and is not leakage, but it is small.** T is the only lineage whose
+marker share rises around sources (`r fmt(lfT("all", "est"))`× [`r fmt(lfT("all", "lo"))`, `r fmt(lfT("all", "hi"))`]),
+with a similar point estimate in every brightness tier (`r paste(sprintf("%s: %s× [%s, %s]", c("20–49", "50–99", "100+"), fmt(sapply(c("20-49", "50-99", "100+"), lfT, "est")), fmt(sapply(c("20-49", "50-99", "100+"), lfT, "lo")), fmt(sapply(c("20-49", "50-99", "100+"), lfT, "hi"))), collapse = "; ")`);
+the brightest tier's interval includes 1 on `r fmt(LF[tier == "100+"]$pairs[1], 0)` pairs, so brighter sources are not shown to attract more.
+NK and plasma-cell shares are flat and B, myeloid and fibroblast shares fall, so the T excess is not spill-over
+from the source, which carries little CD3 itself. In label-free counts, sources touch
+`r fmt(LFX("all", "Tpos", "diff"))` more polygons holding ≥ 2 T-marker transcripts than their controls do.
+</div>
+
+How much ringing could that hide? T-marker **mass** (not share) around sources is at most
+`r fmt(2^LF[tier == "all" & what == "T" & stat == "mass_l2r", hi])`× the controls' (upper 95% bound). The controls touch
+about `r fmt(BOUND$base, 2)` T cells once the argmax count is divided by the call's sensitivity. That is
+generous, since it also counts the call's false positives. So the extra T cells per source are at most about
+`r fmt(BOUND$extra, 2)`. **A ring of three extra T cells can therefore sit around at most about
+`r pct(BOUND$share, 0)` of sources** (`r pct(BOUND100$share, 0)` in the 100+ tier), assuming T-marker detection
+per T cell is the same on both sides. Rosettes are not the typical arrangement around these sources. A
+rosetted minority below that bound cannot be excluded.
+
+The yardsticks need one caveat: they fall more steeply than a pure composition shift would explain. A
+control is an ordinary lineage cell, often myeloid or B in this tissue, and leaks its own markers into its
+neighbours. That lowers the source-to-control ratio for those lineages without any change around the source.
+**Read T's own ratio, not the gap between T and the yardsticks** (`r fmt(2^LV[tier == "all", est_T_minus_B])`× vs B),
+which overstates the effect.
+
+### Label-based, both label sources, consistent expectations (step 39h)
+
+The expected number of T contacts is now either **typed neighbours × the bin's T share among typed cells** or
+**all neighbours × the bin's T share among all cells**. The two are consistent, and with either one a control
+should sit at about zero.
+
+```{r ros-arms}
+aq <- AQ1[measure %like% "^T contacts"]
+aq[, arm := fifelse(arm == "argmax16", "step-16 argmax", "step-19 clusters")]
+kb(aq[, .(`T label` = arm, measure, `per source` = fmt(source_mean), `per own control` = fmt(control_mean), difference = fmt(diff),
+          `95% CI` = sprintf("%s–%s", fmt(lo), fmt(hi)))], align = c("l", "l", "r", "r", "r", "r"),
+   caption = sprintf("%s pairs, FOV bootstrap.", fmt(aq$pairs[1], 0)))
+```
+
+- **Step-16 labels:** with the fixed expectation the controls sit at expectation
+  (`r fmt(arm1("argmax16", "\\(typed x", "control_mean"))`), and sources exceed it by `r fmt(arm1("argmax16", "\\(typed x", "diff"))`
+  T contacts, more in brighter tiers (`r paste(sprintf("%s: %s", AQT[arm == "argmax16", tier], fmt(AQT[arm == "argmax16", ex_typed_diff])), collapse = "; ")`).
+  This agrees with the label-free result.
+- **Step-19 labels see no T excess (`r fmt(arm1("step19", "^T contacts per", "diff"))`), and the reason is
+  structural, not biological.** Step 19 files cells holding chemokine spill-over under the region label
+  "Hodgkin chemokine niche", which takes no cell-type role. Sources touch
+  `r fmt(LFX("all", "niche19", "mean_s"))` such cells against `r fmt(LFX("all", "niche19", "mean_c"))` for controls, so
+  the T cells nearest a source are disproportionately the ones step 19 declines to type. The two expectations
+  then disagree (`r fmt(arm1("step19", "\\(typed x", "diff"))` with typed denominators,
+  `r fmt(arm1("step19", "\\(all x", "diff"))` with all). **The step-19 labels cannot test contact with sources.**
+- **T contact still does not mark the HRS-like sources.** Per extra T contact, the odds of a source being in
+  `d` are `r fmt(AQ1B[arm == "argmax16" & outcome == "in_d", odds_ratio])` with step-16 labels
+  (p = `r pv(AQ1B[arm == "argmax16" & outcome == "in_d", p])`) and `r fmt(AQ1B[arm == "step19" & outcome == "in_d", odds_ratio])` with
+  step-19 labels (p = `r pv(AQ1B[arm == "step19" & outcome == "in_d", p])`). Both point the same way as 39f:
+  HRS-like sources have, if anything, fewer T neighbours. The step-29 score does not move under either label.
+
+### Are the touching T cells rosette-type?
 
 ```{r ros2}
-kb(R2[set %in% c("rosette", "cytotoxic", "source"), .(gene, set, `touching source ÷ touching control` = fmt(ratio),
-      `95% CI` = sprintf("%s–%s", fmt(lo), fmt(hi)), q = pv(q), `sources' own level ÷ T level` = fmt(source_vs_T_level), reading)],
-   align = c("l", "l", "r", "r", "r", "r", "l"),
-   caption = "T cells touching a source vs T cells touching its matched control, depth-matched obs/exp, FOV bootstrap, BH q. A raised gene the sources themselves carry can be spill-over.")
+q2 <- dcast(AQ2[set %in% c("rosette", "cytotoxic", "naive", "source")], gene + set ~ arm, value.var = c("ratio", "lo", "hi", "q"))
+q2 <- q2[match(AQ2[arm == "argmax16" & set %in% c("rosette", "cytotoxic", "naive", "source"), gene], gene)]
+kb(q2[, .(gene, set,
+          `step-16 T: ratio [CI]` = sprintf("%s [%s–%s]", fmt(ratio_argmax16), fmt(lo_argmax16), fmt(hi_argmax16)), `q (16)` = pv(q_argmax16),
+          `step-19 T: ratio [CI]` = sprintf("%s [%s–%s]", fmt(ratio_step19), fmt(lo_step19), fmt(hi_step19)), `q (19)` = pv(q_step19))],
+   align = c("l", "l", "r", "r", "r", "r"),
+   caption = sprintf("T cells touching a source vs T cells touching its matched control, depth-matched obs/exp, FOV bootstrap, BH q. Step-16 T: %s vs %s cells; step-19 T: %s vs %s.",
+                     fmt(AQ2[arm == "argmax16", T_touching_source][1], 0), fmt(AQ2[arm == "argmax16", T_touching_control][1], 0),
+                     fmt(AQ2[arm == "step19", T_touching_source][1], 0), fmt(AQ2[arm == "step19", T_touching_control][1], 0)))
 ```
 
-**The T cells touching sources are not rosette-type.** PD-1, CD40L, CCR4, ICOS and CXCR5 do not differ, CD4
-and CXCL13 are slightly *lower*, and only CTLA4 is raised
-(`r fmt(R2[gene == "CTLA4", ratio])`×). What they do carry is the sources' own transcripts: CCL17 and CCL22
-`r fmt(R2[gene == "CCL17", ratio], 1)`×, BATF3 `r fmt(R2[gene == "BATF3", ratio], 1)`×, IRF4
-`r fmt(R2[gene == "IRF4", ratio], 1)`×, IL13 `r fmt(R2[gene == "IL13", ratio], 1)`×. That is spill-over at a
-size that matters: a cell next to a source scores higher on the step-29 HRS-leaning genes for that reason
-alone. Two limits: IB1 lost most cells to the over-fixation defect, more in the hotspots (CLAUDE.md fact 9),
-so a rosette's T cells may be missing from the neighbour pool; and a 5 µm section shows only a slice of a
+**No rosette-type phenotype under either label.** PD-1, CCR4, ICOS and CXCR5 do not differ under either label. Only
+**CTLA4** is raised under both (`r fmt(q2g("CTLA4", "argmax16"))`× and `r fmt(q2g("CTLA4", "step19"))`×). The
+lower CD4 and CXCL13 that 39f reported do **not** replicate under step-19 labels
+(`r fmt(q2g("CD4", "step19"))`×, `r fmt(q2g("CXCL13", "step19"))`×), so treat them as label-dependent. Under step-19 labels
+CD40L, IL2RA, LAG3 and TOX lean up (`r fmt(q2g("CD40LG", "step19"))`, `r fmt(q2g("IL2RA", "step19"))`,
+`r fmt(q2g("LAG3", "step19"))`, `r fmt(q2g("TOX", "step19"))`×). That is an activation lean. Of those four, q < 0.05 is reached only by
+`r paste(AQ2[arm == "step19" & gene %in% c("CD40LG", "IL2RA", "LAG3", "TOX") & q < 0.05, sprintf("%s (q = %s)", gene, pv(q))], collapse = " and ")`,
+on a bootstrap whose p floor is 2/1,001, so these are leads rather than results. TOX is also carried by the
+sources themselves (`r fmt(AQ2[arm == "step19" & gene == "TOX", source_vs_T_level])`× the T-cell level). The sources' own transcripts are raised under both labels (CCL17/CCL22 ~5–6×,
+BATF3, IRF4), the spill-over 39f described.
+
+**This part is underpowered rather than negative.** Among T cells touching a source, CD4 is detected in only
+`r pct(BAL[arm == "argmax16" & grp == "touches source", CD4_pos])` (step-16) to
+`r pct(BAL[arm == "step19" & grp == "touches source", CD4_pos])` (step-19), PD-1 in
+`r pct(BAL[arm == "argmax16" & grp == "touches source", PD1_pos])`–`r pct(BAL[arm == "step19" & grp == "touches source", PD1_pos])`
+and CCR4 in `r pct(BAL[arm == "argmax16" & grp == "touches source", CCR4_pos])`–`r pct(BAL[arm == "step19" & grp == "touches source", CCR4_pos])`.
+Two further limits: IB1 lost most cells to the over-fixation defect, more in the hotspots (CLAUDE.md fact 9), so
+a rosette's T cells may be missing from the neighbour pool; and a 5 µm section shows only a slice of a
 three-dimensional ring.
 
 ## Are the low-information sources in over-fixed tissue? (step 39g)

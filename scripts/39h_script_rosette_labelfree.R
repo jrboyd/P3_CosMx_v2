@@ -90,8 +90,8 @@ cat(sprintf("centres: %d sources, %d controls; neighbour pool %d cells\n", cen[r
 
 ## ============================================================ contacts (as 39f)
 RMAX <- max(cen$r) + max(nb$r) + SLACK_UM
-kn <- RANN::nn2(nb[, .(x, y)], cen[, .(x, y)], k = 40, searchtype = "radius", radius = RMAX)
-stopifnot(all(rowSums(kn$nn.idx > 0) < 40))
+kn <- RANN::nn2(nb[, .(x, y)], cen[, .(x, y)], k = 100, searchtype = "radius", radius = RMAX)
+stopifnot(all(rowSums(kn$nn.idx > 0) < 100))   # 39f used k = 40, which binds for a few dense centres
 E <- rbindlist(lapply(seq_len(nrow(cen)), function(i) { j <- kn$nn.idx[i, ]; ok <- j > 0
   data.table(centre = cen$cell_id[i], nbr = nb$cell_id[j[ok]], d = kn$nn.dists[i, ok]) }))
 E <- E[centre != nbr]
@@ -170,12 +170,34 @@ A[!stat %in% c("mass_diff", "mass_l2r", "cp_l2r", "diff"), p_boot := NA_real_]
 setcolorder(A, c("tier", "what", "stat"))
 wr(A, "labelfree_mass_paired.csv")
 
+## control-identity check. The pair holds the bin fixed, not the centre's lineage: a dim myeloid or B control
+## sits among its own kind (homotypic clustering), which would make a source's neighbourhood look T-rich by
+## comparison. Stratify the label-free contrast by the CONTROL's own step-16 lineage; a source-driven T excess
+## should persist where the control is untyped or is itself T.
+cl16 <- nb[, .(cell_id, lin = fcase(lineage %in% c("ambiguous", "below_background", "all_markers_0"), "untyped",
+                                    lineage %in% c("T", "B", "myeloid", "fibro"), lineage, default = "other typed"))]
+P <- merge(P, merge(cen[role == "control", .(pair_id, cell_id)], cl16, by = "cell_id")[, .(pair_id, ctrl_lin = lin)], by = "pair_id")
+P <- merge(P, merge(cen[role == "source", .(pair_id, cell_id)], cl16, by = "cell_id")[, .(pair_id, src_lin = lin)], by = "pair_id")
+AC <- rbindlist(lapply(c("untyped", "T", "B", "myeloid", "fibro", "other typed"), function(g) {
+  D <- P[ctrl_lin == g]; if (nrow(D) < 30) return(NULL); cbind(control_lineage = g, bootA(D)) }))
+AC[, c("what", "stat") := tstrsplit(statkey, "|", fixed = TRUE)][, statkey := NULL]
+AC <- AC[stat == "cp_l2r" & what %in% c("T", "B", "myeloid", "fibro", "T_minus_B", "T_minus_myeloid")]
+setcolorder(AC, c("control_lineage", "what", "stat"))
+wr(AC, "labelfree_by_control_lineage.csv")
+wr(P[, .N, by = .(src_lin, ctrl_lin)][order(-N)], "labelfree_pair_lineages.csv")
+cat("\nlabel-free T cp10k log2(source/control) by the CONTROL's own lineage:\n")
+print(AC[what %in% c("T", "T_minus_B"), .(control_lineage, what, pairs, est = r3(est), lo = r3(lo), hi = r3(hi), p_boot)])
+
 ## the verdict table: per tier, T's log2 ratio, each yardstick's, and T minus yardstick
 V <- A[stat == "cp_l2r" & what %in% c("T", "B", "myeloid", "T_minus_B", "T_minus_myeloid")]
 V <- dcast(V, tier ~ what, value.var = c("est", "lo", "hi", "p_boot"))
-V[, verdict := fifelse(lo_T_minus_B > 0 & lo_T_minus_myeloid > 0, "T-marker mass rises MORE than both yardsticks: rosette-consistent",
-               fifelse(lo_T > 0, "T-marker mass rises, but not beyond the yardsticks: not a rosette",
-                       "no T-marker excess"))]
+## Wording is deliberate: a shift in marker SHARE says T cells are over-represented in contact, not that a
+## ring exists. The yardsticks can also FALL for a reason unrelated to the source -- a control is an ordinary
+## lineage cell and leaks its own markers into its neighbours -- so T's own interval is the primary read and
+## "T minus yardstick" is an upper-side contrast.
+V[, verdict := fifelse(lo_T > 0 & lo_T_minus_B > 0 & lo_T_minus_myeloid > 0, "T-marker share rises, yardsticks do not: T enrichment in contact, not leakage",
+               fifelse(lo_T > 0, "T-marker share rises, but no more than the yardsticks: not distinguishable from leakage",
+                       "T-marker excess not resolved at this number of pairs"))]
 wr(V, "labelfree_verdict.csv"); print(V[, .(tier, est_T = r3(est_T), est_B = r3(est_B), est_myeloid = r3(est_myeloid),
                                           T_minus_B = r3(est_T_minus_B), T_minus_myeloid = r3(est_T_minus_myeloid), verdict)])
 print(A[what %in% c("contacts", "Tpos", "Bpos", "Tpos3", "niche19"), .(tier, what, stat, est = r3(est), lo = r3(lo), hi = r3(hi), p_boot = signif(p_boot, 2))])
