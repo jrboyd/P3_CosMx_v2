@@ -90,6 +90,21 @@ build command and design rationale. What is easy to walk back into:
   nucleus present p = 0.79) -- it is the RNA of the polygon under the crosshair; **activation state**
   -- `d`-likeness and the step-39 signature each add only weakly (p 0.04-0.05) and leave depth at
   1.29-1.50, though within tier deep candidates lean HRS-like (rho 0.33-0.46 with hrs_score).
+- **Nuclear shape (step 44): no pre-listed measure carries the depth-score link; LOBATION is the
+  lead.** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
+  both slides), `bash scripts/sbatch/44_submit_nuclear.sh` from the data folder (~1 min). Polygons
+  from step 35's saved vertices (the vendor file is on netfiles), analytic transform, checked against
+  the step-43 fitted-affine centroids: median 1.07 um. 153 of 197 reviewed cells; 89 of 93 adequate
+  IB1 candidates. Rule (pre-declared): tracks depth |rho| >= 0.2, predicts score given depth q < 0.1,
+  and cuts depth's coefficient by >= 1/3 -- none passes. Closest: **n_maxima** (DNA maxima in the
+  dense nucleus = lobation): rho 0.35 with depth, 0.39 with score, p = 0.043 given depth (q = 0.30),
+  depth 1.59 -> 1.33 (-16%); score by lobes 0 / 1 / 2 / 3+: 2.87 / 3.67 / 4.29 / 5.00 (n 23/36/7/2),
+  depth 1330 / 1510 / 2620 / 2442 -- multilobed nuclei sit in the deepest cells. pale_area and
+  poly_area track depth (0.70 / 0.69) but not the score given depth. All four depth-tracking measures
+  together: depth 1.59 -> 1.45, R^2 0.29 -> 0.36 (n = 68). Limits: n_maxima exists only where a
+  DENSE nucleus is found (68 of 89; the Otsu cut is set by lymphocytes, so pale HRS-like nuclei drop
+  out -- step 34); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold. Round 2:
+  record lobation per tile and consider it as a stratum. `output/44_nuclear_mediator/`.
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
   from the data folder (~15 min: 24-task array, one full-res read per FOV, all 3.28M matched-tier
