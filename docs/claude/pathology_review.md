@@ -102,8 +102,8 @@ build command and design rationale. What is easy to walk back into:
   depth 1330 / 1510 / 2620 / 2442 -- multilobed nuclei sit in the deepest cells. pale_area and
   poly_area track depth (0.70 / 0.69) but not the score given depth. All four depth-tracking measures
   together: depth 1.59 -> 1.45, R^2 0.29 -> 0.36 (n = 68). Limits: n_maxima exists only where a
-  DENSE nucleus is found (68 of 89; the Otsu cut is set by lymphocytes, so pale HRS-like nuclei drop
-  out -- step 34); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold.
+  DENSE nucleus is found (68 of 89; the cut is the window's Otsu, so it moves with the field -- see
+  below for what the 21 dropped cells actually are); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold.
   **The lead is weaker than the table looks -- and LOOKED AT, it is not lobation.** The 21 "no dense
   nucleus" candidates are NOT pale nuclei: their window Otsu is 7,210 (display max 7,776) -- crowded
   bright fields push the cut above them -- and they score 3.57. "0 lobes" (23, score 2.87) is a polygon
