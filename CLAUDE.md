@@ -126,7 +126,8 @@ One line each; the detail file has the evidence and the claims that must not be 
   threshold. Detail:
   `docs/claude/chemokine_sources.md`.
 - **Pathology review (steps 38-42)**: round 1 done (IB1 candidates beat controls; the score
-  follows depth; neither z-plane geometry, step 40, nor image focus, step 43, explains that). **Never show step-29 ROI PNGs, the full step-38 report or anything from steps
+  follows depth; neither z-plane geometry, step 40, image focus, step 43, nor T contamination,
+  rosettes or edge spill-over, step 47, explains that: it is transcripts over the nucleus). **Never show step-29 ROI PNGs, the full step-38 report or anything from steps
   39-42 to the reviewer.** Open items before phase 2 are listed at the end of
   `docs/claude/pathology_review.md`.
 - **Images**: OME-TIFFs are on scratch; go through `scripts/lib/cosmx_tiff.R`. **Canvas px

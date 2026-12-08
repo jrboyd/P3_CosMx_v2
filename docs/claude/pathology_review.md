@@ -108,6 +108,34 @@ build command and design rationale. What is easy to walk back into:
   owning >= 2 nuclei (17) score 4.33 vs 3.33 (p 0.11 given depth) -- with step 45's split-nucleus
   result, the reader likes a big nucleus spread over polygons. Round 2: carry area and nuclei owned
   per tile; drop lobe counts. `output/46_nuclear_form/`; detail in `docs/claude/chemokine_sources.md`.
+- **Depth = transcripts OVER THE NUCLEUS (step 47); not T contamination, rosettes or spill-over.**
+  `47_script_depth_neighbours.R` (stage A: step-35 contacts, BPCells; ~1 min, 32G) and
+  `47_script_tx_boundary.R` (stage B: molecule positions; input from
+  `sbatch scripts/sbatch/47_submit_tx_extract.sh`, one 12-min pass over the netfiles tx file ->
+  `tx_cells.csv.gz`, 3.4M molecules of 3,466 cells). `output/47_depth_neighbours/`, `verdict.txt`.
+  89 adequate IB1 candidates; >= 50 sources vs step 45's paired dim controls (n 1,693) for power.
+  - **T contamination does not make depth.** 60% of candidates have ZERO CD3 counts (61 in all); the
+    CD3 rate's elasticity with depth is +0.24 [-0.33, 0.97] (candidates), -0.10 [-0.33, 0.13] (sources
+    given area). TRAP, hit here: a Spearman of depth vs a zero-inflated RATE rises with depth by
+    construction (it read rho 0.34 [0.16, 0.51], "confirmed") -- test a sparse rate with a count model
+    and depth as exposure. Subtracting a T-attributable depth (324 depth per CD3 count) lowers depth's
+    coefficient to 0.95 only by adding noise (R^2 0.25 -> 0.16).
+  - **Rosettes: sources sit a little more among T cells, the reader does not follow it.** Sources vs
+    paired dim controls: +0.55 touching neighbours, +0.24 T neighbours, T share of contact 13.8% vs
+    10.2% (all CI > 0). In candidates no measure carries or predicts the score given depth (q >= 0.48);
+    neighbour count predicts alone (p 0.0009) only through depth (rho 0.47).
+  - **No edge pile-up.** Transcripts sit INSIDE: the outer 1 um band (34% of the area) holds ~half its
+    share (edge excess 0.51-0.58). Deeper candidates are, if anything, LESS edge-weighted (-0.20
+    [-0.41, 0.02]); sources +0.09 given area. CD3 molecules are edge-enriched vs other genes (x1.16
+    sources, x1.30 dim controls, x1.63 candidates), so T spill-over exists, at a level too small to matter.
+  - **Size and density carry the score EQUALLY** (score ~ log area + log density: 1.47 [0.92, 2.10] /
+    1.46 [0.63, 2.17]). Vendor CellComp: 82% of molecules are Nuclear. **The score follows nuclear
+    depth (1.53 [1.10, 2.02]); cytoplasmic depth adds nothing (-0.10)**; candidates carry LESS
+    cytoplasmic RNA (8.4% vs 15.3% in sources). Nuclear depth = captured Cellpose nuclear area (+1.41) x
+    transcripts per um^2 of nucleus (+1.68, median 23.5), equal and anti-correlated (rho -0.37);
+    together R^2 0.29 vs depth 0.25. Reading: the reader follows nuclear RNA content -- a big nucleus
+    with a lot of its volume (thickness in the 5 um section, or RNA concentration; z planes are too coarse
+    to split them) inside the polygon. Round 2: record nuclear area and nuclear transcripts per tile.
 - **Nuclear shape (step 44): no pre-listed measure carries the depth-score link. Its LOBATION lead
   is dead (step 46: every candidate has one lobe on Cellpose nuclei; the maxima were texture).** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
   both slides), `bash scripts/sbatch/44_submit_nuclear.sh` from the data folder (~1 min). Polygons
