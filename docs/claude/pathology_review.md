@@ -103,7 +103,14 @@ build command and design rationale. What is easy to walk back into:
   poly_area track depth (0.70 / 0.69) but not the score given depth. All four depth-tracking measures
   together: depth 1.59 -> 1.45, R^2 0.29 -> 0.36 (n = 68). Limits: n_maxima exists only where a
   DENSE nucleus is found (68 of 89; the Otsu cut is set by lymphocytes, so pale HRS-like nuclei drop
-  out -- step 34); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold. Round 2:
+  out -- step 34); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold.
+  **The lead is weaker than the table looks.** The 21 unmeasured candidates are PALE (dna_rel 0.43,
+  nothing dense inside or within 2 um outside) yet score 3.57 -- the measure is blind to them. And
+  "0 lobes" (23, score 2.87) is mostly an ARTEFACT: a dense nucleus whose DNA peak lies outside the
+  polygon (nuc_area 36 vs 70 um^2, nuc_frac 0.46 vs 0.59), i.e. the polygon holds a nucleus EDGE. So
+  0 -> 1 is nucleus capture; only 1 -> 2+ (3.67 -> 4.29/5.00) is lobation, on 9 cells. Fix not yet
+  run: count maxima over the whole nuclear component overlapping the polygon, use the pale threshold
+  for pale nuclei, and record the share of that nucleus inside the polygon. Round 2:
   record lobation per tile and consider it as a stratum. `output/44_nuclear_mediator/`.
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
