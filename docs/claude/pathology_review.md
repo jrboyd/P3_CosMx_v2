@@ -99,8 +99,17 @@ build command and design rationale. What is easy to walk back into:
   vendor split across polygons are the high scorers. d-likeness adds a little (+4.95-5.38, p
   0.012-0.016, depth 1.47 -> 1.33). Nucleus area and solidity add nothing. Detail with step 45 in
   `docs/claude/chemokine_sources.md`.
-- **Nuclear shape (step 44): no pre-listed measure carries the depth-score link; LOBATION is the
-  lead.** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
+- **Nuclear form on whole cells (step 46, A): nothing carries the depth-score link.** 89 adequate IB1
+  candidates, B-unit main Cellpose nucleus, step 44's rule: no measure passes, none predicts the
+  score given depth (all q >= 0.58). Every candidate has ONE lobe (no waist-separated bodies), so
+  step 44's "lobation" lead is dead -- its maxima were texture. Area tracks depth (rho 0.52) and
+  takes 15% of depth's coefficient (1.47 -> 1.25, p 0.26); area + chromatin CV + nuclei owned
+  together: 1.47 -> 0.93, R^2 0.33 (descriptive, not the pre-declared single-measure rule). Units
+  owning >= 2 nuclei (17) score 4.33 vs 3.33 (p 0.11 given depth) -- with step 45's split-nucleus
+  result, the reader likes a big nucleus spread over polygons. Round 2: carry area and nuclei owned
+  per tile; drop lobe counts. `output/46_nuclear_form/`; detail in `docs/claude/chemokine_sources.md`.
+- **Nuclear shape (step 44): no pre-listed measure carries the depth-score link. Its LOBATION lead
+  is dead (step 46: every candidate has one lobe on Cellpose nuclei; the maxima were texture).** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
   both slides), `bash scripts/sbatch/44_submit_nuclear.sh` from the data folder (~1 min). Polygons
   from step 35's saved vertices (the vendor file is on netfiles), analytic transform, checked against
   the step-43 fitted-affine centroids: median 1.07 um. 153 of 197 reviewed cells; 89 of 93 adequate

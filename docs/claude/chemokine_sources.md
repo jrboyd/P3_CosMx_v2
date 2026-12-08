@@ -268,3 +268,40 @@ clusters and grouped sources; they miss most of the isolated ones (fact in step 
     far above dim controls' rings (0.70) -- spill-over and contact (39f/39h) remain.
   - Rule A (whole cloud) predicts the reader WORSE than the polygon (R^2 0.16 vs 0.25): the cloud
     over-merges; use B.
+  - **Dimmer sources (20-49 chemokine counts) replicate every test, more strongly.**
+    `bash scripts/sbatch/45_submit_hrs_units.sh dim` (build -> analyze only, ~25 min; reuses the
+    >= 50 run's Cellpose nuclei; `output/45_hrs_units_dim/`; no reviewed candidates, so no T1).
+    4,771 seeds in the same 294 FOVs; B merges 18% (856; 1,134 pieces, 2% outside the tier); seed
+    polygons without a nucleus 12.1% -> 4.4%. Real minus random: F1 +0.0127 [0.0110, 0.0142], F2
+    +0.41 [0.35, 0.46], F3 -0.21 [-0.28, -0.15]; G1 T 0.68 [0.58, 0.79]. Generic drift is the same
+    size (dim-seed random merge +0.038), so again only the contrast is evidence. Unlike >= 50, the
+    ring median RISES after the merge (1.47 -> 1.55) but less than after random merges (1.69).
+- **Nuclear form of the resegmented units (step 46): sources have larger, paler, irregular,
+  nucleolated nuclei than matched dim cells -- modestly; true lobation and multinucleation are
+  ABSENT.** `scripts/46_nuclear_form.py` (every Cellpose nucleus, 1.20M in 294 FOVs; Cellpose env)
+  + `46_script_nuclear_form.R` + `46_form_sheet.py`; `bash scripts/sbatch/46_submit_nuclear_form.sh`
+  from the data folder (~5 min). `output/46_nuclear_form/` (`B_sources_vs_controls.csv`,
+  `C_rna_vs_form.csv`, `A_reader.csv`, `unit_form.csv.gz`, `form_sheet.png` INTERNAL).
+  - Measures on the unit's main Cellpose nucleus: n_lobes (bodies separated by a waist, distance
+    transform), n_indent (convexity defects >= 1 um), form 4piA/P^2 (perimeter on a 1.5 px-simplified
+    outline: the 2x-upsampled masks' staircase otherwise reads a disk as 0.76), elongation, DNA
+    relative to the FOV's median nucleus, chromatin CV, clearing (interior < half the median), dark
+    holes >= 0.5 um^2 (nucleoli-like), and nuclei the unit owns. Gate L0 (dim controls: 98% one lobe,
+    median 42 um^2) passed.
+  - **Separated lobes essentially never occur** (>= 2 lobes: 0 of 1,715 >= 50 source units, 0.06%
+    of controls). Units owning >= 2 nuclei: ~15% of sources AND of controls -- no binucleate excess.
+    No Reed-Sternberg form is visible at this resolution in either measure.
+  - **Sources vs their paired dim control (B unit, FOV bootstrap, all q < 0.01), >= 50 band:** nucleus
+    area x1.31 (58 vs 47 um^2 medians), indented 21% vs 11%, form -0.018, DNA -10% relative to the
+    field (paler), chromatin CV +0.019, clearing x2.9, dark holes 10% vs 3%. The 20-49 band repeats
+    every one except DNA level, smaller where it is graded (indent, holes, clearing). Controls are
+    matched on POLYGON area, so part of the area difference is the merge.
+  - **Within sources, RNA HRS-likeness now tracks form (whole cells, within FOV, given depth):** >= 50
+    band d-likeness with area +0.12, DNA level +0.13 (raw +0.45), clearing +0.09, chromatin CV +0.07,
+    form -0.09 (more irregular); 20-49 band repeats form (-0.13) and CV (+0.11), not area. Small
+    (|rho| <= 0.13) but it softens "morphology-HRS-like and RNA-HRS-like are different cells": on
+    whole cells, size and irregularity lean WITH the RNA. DNA level still points the step-34 way
+    (RNA-HRS-like = brighter nuclei) while sources as a group are paler than controls.
+  - By eye (`form_sheet.png`): among candidates, most ">= 2 indentations" are Cellpose cut lines where
+    a nucleus is packed against a neighbour; unreviewed >= 50 sources include large (100-190 um^2),
+    pale, vesicular, kidney-shaped nuclei -- the most HRS-like forms on the sheet.
