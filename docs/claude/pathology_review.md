@@ -104,13 +104,20 @@ build command and design rationale. What is easy to walk back into:
   together: depth 1.59 -> 1.45, R^2 0.29 -> 0.36 (n = 68). Limits: n_maxima exists only where a
   DENSE nucleus is found (68 of 89; the Otsu cut is set by lymphocytes, so pale HRS-like nuclei drop
   out -- step 34); n_holes (nucleoli) is 0 in every cell, a dead measure at this threshold.
-  **The lead is weaker than the table looks.** The 21 unmeasured candidates are PALE (dna_rel 0.43,
-  nothing dense inside or within 2 um outside) yet score 3.57 -- the measure is blind to them. And
-  "0 lobes" (23, score 2.87) is mostly an ARTEFACT: a dense nucleus whose DNA peak lies outside the
-  polygon (nuc_area 36 vs 70 um^2, nuc_frac 0.46 vs 0.59), i.e. the polygon holds a nucleus EDGE. So
-  0 -> 1 is nucleus capture; only 1 -> 2+ (3.67 -> 4.29/5.00) is lobation, on 9 cells. Fix not yet
-  run: count maxima over the whole nuclear component overlapping the polygon, use the pale threshold
-  for pale nuclei, and record the share of that nucleus inside the polygon. Round 2:
+  **The lead is weaker than the table looks -- and LOOKED AT, it is not lobation.** The 21 "no dense
+  nucleus" candidates are NOT pale nuclei: their window Otsu is 7,210 (display max 7,776) -- crowded
+  bright fields push the cut above them -- and they score 3.57. "0 lobes" (23, score 2.87) is a polygon
+  that holds no nucleus of its own: on `output/44_nuclear_mediator/lobe_sheet.png`
+  (`scripts/44_lobe_sheet.py`; DNA through the reader's range, polygon / dense mask / counted maxima
+  drawn; INTERNAL, never to the reviewer) the mask is a sliver or ring in the gap between bright
+  neighbours. The >= 2 row (9) is large, pale, irregular nuclei (kidney, horseshoe, ring-with-clearing)
+  in sparser fields; the "lobes" are texture maxima inside ONE nucleus, no binucleate RS form. Lobes do
+  sit in dimmer windows (Otsu 1,910 vs ~2,750; rho -0.34) but field brightness predicts neither score
+  nor depth, and lobes survive it (0.52 per maximum, p = 0.015, given depth and log Otsu). Reading:
+  high score = one large irregular nucleus filling the polygon in an uncrowded field, i.e. a cell
+  caught whole -- which is also why it is deep. Next measure: nucleus CAPTURE (share of the
+  overlapping nuclear component inside the polygon), its area and outline irregularity, with a
+  field-independent threshold -- not maxima counts. Round 2:
   record lobation per tile and consider it as a stratum. `output/44_nuclear_mediator/`.
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
