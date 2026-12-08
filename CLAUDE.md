@@ -131,7 +131,11 @@ One line each; the detail file has the evidence and the claims that must not be 
   `docs/claude/colours_and_channels.md`.
 - **Flat-file trap**: `input/CosMx` points into `/netfiles/volaric_research`. During a netfiles
   outage (2026-12-07) every `*_exprMat_file.csv.gz` reader fails; the step-01 BPCells matrix
-  on gpfs1 holds the same counts (step 39h reads it).
+  on gpfs1 holds the same counts (step 39h reads it). The v1 project also keeps gpfs1 copies of
+  `*_exprMat_file`, `*_metadata_file` and `*-polygons` for both slides in
+  `/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx/data/flatFiles/` (March 2026; NOT yet checked to be the
+  same export as `input/CosMx/export1` -- compare md5s before relying on them). No copy of the
+  per-molecule `*_tx_file` exists off netfiles; only step 29's CCL17/CCL22 extract.
 
 ## Conventions
 
