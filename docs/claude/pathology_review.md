@@ -67,6 +67,17 @@ build command and design rationale. What is easy to walk back into:
   shallowest candidates span 7-8 planes -- not grazed. 8 planes over ~5 um is coarse. Run:
   `sbatch ~/repos/.../scripts/sbatch/40_submit_zplane.sh` from the data folder (~32 min, 24 GB: one awk
   pass per tx file, in parallel). `output/40_zplane/cell_z.csv.gz` has 58k cells' metrics.
+- **Depth is cell-intrinsic, not acquisition or setting (inline checks 2026-12-08, adequate IB1
+  candidates, n = 93; not scripted -- inputs `40_zplane/reviewed_cells_z.csv`, `16_regions`,
+  `39_source_clusters/fixation`, `29_bright_cells/source_cells`).** The FOV's own yield (median log
+  depth0 of its dim cells) explains only 7% of candidate depth and does not predict the score
+  (-0.19, p = 0.55); depth relative to the FOV carries the whole effect (1.61 with FOV yield in the
+  model). Unchanged by FOV defect share (1.58), local defect within 30 um (1.49; n = 80), edge
+  distance (1.48), cHL hotspot (1.47) or distance to a brighter >= 50 source (1.47; the 19% within
+  15 um of one are NOT shallower, median 1561 vs 1424, and score the same). Earlier: not area (step
+  38), z geometry (40), focus (43), DNA brightness under the crosshair (1.47). What remains is RNA
+  content per cell itself (biology: larger / more active cells; or segmentation completeness) -- or
+  this reader. The second reader separates the last from the rest.
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
   from the data folder (~15 min: 24-task array, one full-res read per FOV, all 3.28M matched-tier
