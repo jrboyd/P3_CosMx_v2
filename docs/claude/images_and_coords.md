@@ -66,3 +66,17 @@ them. Neither errored. If a tissue map looks upside down next to its image, this
 3. **A mm panel beside a px panel reads mirrored** unless the rule above is applied to each —
    which is the whole reason the rule exists.
 
+
+## H&E images (searched 2026-12-08, /netfiles/volaric_research)
+
+No file or folder there is named for H&E, and there are no .svs / .ndpi / .czi / .mrxs files. The only
+brightfield H&E scans are the two Visium tissue images, and **neither is shown to be this case**: their
+outlines match neither IB1 (two pieces) nor RB1 (three pieces) in the CosMx DNA overviews.
+- `DLBCL/10X_visium_run1/CL-1.tiff` -- 27,011 x 25,200 RGB, uncompressed (ImageJ; open with
+  `tifffile.memmap(path, mode="r")`, the default r+ is refused). Visium HD CytAssist run "AV_DLBCL"
+  (sample CL-1, 2024-06; the original is under `/netfiles/1_frietze/AV_DLBCL/`). One kite-shaped lymph
+  node section with follicle-like nodules.
+- `visium/CGSTYHY241210-1/images/V45F03-386-A1-CGSTYHY241210-1.tif` -- Aperio 20x, 13,948 x 14,733 RGB
+  (series 2 is the slide label: "CGSTYHY241210-1", "S2025002..."). One near-square lymph node block.
+Everything else large is Phenocycler / RNAscope fluorescence (`DLBCL_EBV_detection/image_files/`) or
+the CosMx morphology export (`DLBCL/CosMx/download/.../Morphology2D`, the source of our OME-TIFFs).
