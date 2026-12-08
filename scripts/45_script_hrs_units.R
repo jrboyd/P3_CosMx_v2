@@ -57,9 +57,16 @@
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(igraph) })
 args <- commandArgs(trailingOnly = TRUE); MODE <- args[1]; SMOKE <- "smoke" %in% args
-OUT <- if (SMOKE) "output/45_hrs_units_smoke" else "output/45_hrs_units"
+## DIM: the same units and tests on DIMMER sources, seeds with 20 <= chemo < 50 (added after the >= 50 run).
+##   Reuses the >= 50 run's Cellpose nuclei (same 294 FOVs); no reviewed candidates, so no T1.
+DIM <- "dim" %in% args
+OUT <- paste0("output/45_hrs_units", if (DIM) "_dim" else "", if (SMOKE) "_smoke" else "")
+NUC_DIR <- if (DIM) "output/45_hrs_units" else OUT
 dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
 S35 <- "output/35_giant_cells"; UM2 <- 0.120280945^2; NUC_MIN <- 8; MIN_CONTACT <- 3L; SEED_MIN <- 50
+SEED_LO <- if (DIM) 20 else SEED_MIN; SEED_HI <- if (DIM) SEED_MIN else Inf
+in_band <- function(x) x >= SEED_LO & x < SEED_HI
+BAND <- if (DIM) sprintf("%g-%g", SEED_LO, SEED_HI - 1) else sprintf(">= %g", SEED_LO)
 N_RAND <- if (SMOKE) 5L else 20L; N_BOOT <- if (SMOKE) 50L else 1000L; N_NEGPROBES <- 20
 HRS_G <- c("IL13", "BATF3", "TNFRSF8", "IRF4", "LTA")
 LIN_G <- list(T = c("CD3D", "CD3E", "CD3G"), B = c("CD79A", "MS4A1", "CD19"), M = c("LYZ", "CD68", "CD14", "CD163"))
@@ -79,10 +86,12 @@ if (MODE == "fovs") {
 
 ## ============================================================ build
 if (MODE == "build") {
-  fl <- fread(file.path(OUT, "fov_list.csv"))
+  fl <- fread(file.path(NUC_DIR, "fov_list.csv"))
+  if (DIM && SMOKE) fl <- fl[1:3]
   rv <- fread("output/40_zplane/reviewed_cells_z.csv")[samp == "IB1" & kind == "candidate"]
-  OV <- rbindlist(lapply(list.files(OUT, "^overlap_[0-9]+\\.csv$", full.names = TRUE), fread))
-  NUC <- rbindlist(lapply(list.files(OUT, "^nuclei_[0-9]+\\.csv$", full.names = TRUE), fread))
+  if (DIM) rv <- rv[0]
+  OV <- rbindlist(lapply(list.files(NUC_DIR, "^overlap_[0-9]+\\.csv$", full.names = TRUE), fread))
+  NUC <- rbindlist(lapply(list.files(NUC_DIR, "^nuclei_[0-9]+\\.csv$", full.names = TRUE), fread))
   stopifnot(nrow(OV) > 0, nrow(NUC) > 0)
   OV <- merge(OV, NUC[, .(fov, nuc, size = px)], by = c("fov", "nuc"))
   own <- OV[size * UM2 >= NUC_MIN & px / size >= 0.5, .(n_own = .N), by = .(fov, cell_ID)]
@@ -124,10 +133,10 @@ if (MODE == "build") {
       if (!length(fr)) break
       unit <- c(unit, fr[sample.int(length(fr), 1)]) }
     unit }
-  seeds <- d[(in_tier & is_defect == FALSE & chemo >= SEED_MIN) | cell_id %in% rv$cell_id,
+  seeds <- d[(in_tier & is_defect == FALSE & in_band(chemo)) | cell_id %in% rv$cell_id,
              .(seed = node, seed_id = cell_id, fov, seed_chemo = chemo, reviewed = cell_id %in% rv$cell_id)]
-  cat(sprintf("seeds: %d (>= %d: %d; reviewed candidates here: %d of %d)\n", nrow(seeds), SEED_MIN,
-              seeds[seed_chemo >= SEED_MIN, .N], seeds[reviewed == TRUE, .N], nrow(rv)))
+  cat(sprintf("seeds: %d (%s: %d; reviewed candidates here: %d of %d)\n", nrow(seeds), BAND,
+              seeds[in_band(seed_chemo), .N], seeds[reviewed == TRUE, .N], nrow(rv)))
   t0 <- Sys.time()
   U <- rbindlist(lapply(seq_len(nrow(seeds)), function(i) {
     s <- seeds$seed[i]; b <- grow_B(s); m <- length(b$members)
@@ -141,7 +150,7 @@ if (MODE == "build") {
   d[, area_dec := cut(poly_um2, unique(quantile(poly_um2, 0:10 / 10)), include.lowest = TRUE, labels = FALSE)]
   pool <- d[in_tier & is_defect == FALSE & chemo < 10]
   msz <- U[rule == "B", .(m = .N), by = seed]
-  sd50 <- merge(merge(seeds[seed_chemo >= SEED_MIN], d[, .(seed = node, area_dec)], by = "seed"), msz, by = "seed")
+  sd50 <- merge(merge(seeds[in_band(seed_chemo)], d[, .(seed = node, area_dec)], by = "seed"), msz, by = "seed")
   ctl <- sd50[, { p <- pool[fov == .BY$fov & area_dec == .BY$area_dec]
                   if (nrow(p)) .(seed = seed, m = m, ctl = p$node[sample.int(nrow(p), .N, replace = nrow(p) < .N)]) else NULL }, by = .(fov, area_dec)]
   CU <- rbindlist(lapply(seq_len(nrow(ctl)), function(i) {
@@ -170,8 +179,8 @@ suppressPackageStartupMessages({ library(BPCells); library(InSituType); library(
 U <- fread(file.path(OUT, "unit_members.csv.gz")); RG <- fread(file.path(OUT, "unit_rings.csv.gz"))
 P <- fread(file.path(OUT, "polygons.csv.gz")); seeds <- fread(file.path(OUT, "seeds.csv")); ctl <- fread(file.path(OUT, "controls.csv"))
 ## nucleus measures per unit, from the Cellpose polygon x nucleus overlap table (45_nuclei_cellpose.py)
-OV <- rbindlist(lapply(list.files(OUT, "^overlap_[0-9]+\\.csv$", full.names = TRUE), fread))
-NUC <- rbindlist(lapply(list.files(OUT, "^nuclei_[0-9]+\\.csv$", full.names = TRUE), fread))
+OV <- rbindlist(lapply(list.files(NUC_DIR, "^overlap_[0-9]+\\.csv$", full.names = TRUE), fread))
+NUC <- rbindlist(lapply(list.files(NUC_DIR, "^nuclei_[0-9]+\\.csv$", full.names = TRUE), fread))
 OV[, node := paste(fov, cell_ID, sep = ":")]
 UO <- merge(U[, .(unit, node)], OV[, .(node, fov, nuc, px)], by = "node", allow.cartesian = TRUE)[, .(inside = sum(px)), by = .(unit, fov, nuc)]
 UO <- merge(UO, NUC[, .(fov, nuc, size = px, solidity)], by = c("fov", "nuc"))[inside * UM2 >= 1]
@@ -239,7 +248,7 @@ US <- merge(US, seeds[, .(seed, seed_id, seed_chemo, reviewed)], by = "seed", al
 fwrite(sg(US), file.path(OUT, "units.csv.gz"))
 
 ## ---- merged >= 50 seeds and the per-seed comparisons
-S50 <- seeds[seed_chemo >= SEED_MIN, seed]
+S50 <- seeds[in_band(seed_chemo), seed]
 per <- function(v) {
   a <- US[seed %in% S50, .(poly = get(v)[rule == "poly"], B = get(v)[rule == "B"], rnd = mean(get(v)[base == "rand"], na.rm = TRUE),
                           nr = sum(base == "rand"), fov = fov[1]), by = seed][nr > 0]
@@ -258,7 +267,7 @@ FT <- rbindlist(lapply(list(c("F1 fit", "dlike_pt", "above"), c("F1 fit (raw log
              real_minus_rand = r[["est"]], lo = r[["lo"]], hi = r[["hi"]], p = r[["p"]],
              pass = if (t[3] == "above") r[["lo"]] > 0 else r[["hi"]] < 0,
              dim_seed_merge_delta = cd[["est"]], dim_lo = cd[["lo"]], dim_hi = cd[["hi"]], n_dim = nrow(cc)) }))
-fwrite(sg(FT), file.path(OUT, "fit_tests.csv")); cat("\nFIT TESTS (>= 50 seeds whose B unit merged; real B vs its own size-matched random merges):\n"); print(sg(FT))
+fwrite(sg(FT), file.path(OUT, "fit_tests.csv")); cat(sprintf("\nFIT TESTS (%s seeds whose B unit merged; real B vs its own size-matched random merges):\n", BAND)); print(sg(FT))
 pre_ring <- US[seed %in% S50 & rule == "poly", median(ring_rate, na.rm = TRUE)]; ctl_ring <- US[rule == "control", median(ring_rate, na.rm = TRUE)]
 cat(sprintf("ring HRS-leaning rate (per 1000 depth0), medians: around seed polygon %.2f; around B %.2f; around random merges %.2f; around dim controls %.2f\n",
             pre_ring, US[seed %in% S50 & rule == "B" & n_members > 1, median(ring_rate, na.rm = TRUE)],
@@ -273,7 +282,7 @@ desc <- US[(seed %in% S50 & rule %in% c("poly", "B", "A")) | rule == "control",
 CAP_OK <- isTRUE(desc[rule == "control", capture_med] >= 0.5)
 cat(sprintf("nucleus-capture calibration: dim-control median capture %.2f -> capture measures %s\n",
             desc[rule == "control", capture_med], if (CAP_OK) "USABLE" else "UNUSABLE (not interpreted)"))
-fwrite(sg(desc), file.path(OUT, "merge_summary.csv")); cat("\nmerge summary (>= 50 seeds; control = area-matched dim polygon):\n"); print(sg(desc))
+fwrite(sg(desc), file.path(OUT, "merge_summary.csv")); cat(sprintf("\nmerge summary (%s seeds; control = area-matched dim polygon):\n", BAND)); print(sg(desc))
 
 ## ---- G1 contamination
 B50 <- merge(U[rule == "B" & seed %in% S50], P[, .(node, depth0)], by = "node")[, is_seed := node == seed]
@@ -293,7 +302,9 @@ G1 <- rbindlist(lapply(names(LIN_G), function(L) {
 G1[, pass := lineage != "T" | (!is.na(hi) & hi < 1)]
 fwrite(sg(G1), file.path(OUT, "gate1_contamination.csv")); cat("\nG1 contamination (markers per 1000 depth0):\n"); print(sg(G1))
 
-## ---- T1 reader
+## ---- T1 reader (not in the dim run: no reviewed candidates among its seeds)
+T1 <- data.table(model = character(), absorbs = logical())
+if (!DIM) {
 rv <- fread("output/40_zplane/reviewed_cells_z.csv")[samp == "IB1" & adequate == "yes" & kind == "candidate"]
 R <- dcast(US[reviewed == TRUE & rule %in% c("poly", "B", "A")], seed_id ~ rule,
            value.var = c("depth0", "capture_main", "main_um2", "n_members", "solidity_main", "dlike_pt"))
@@ -319,9 +330,10 @@ T1[, drop_frac := 1 - depth_with / depth_alone][, absorbs := !is.na(drop_frac) &
 fwrite(sg(T1), file.path(OUT, "t1_reader.csv")); cat("\nT1 reader models:\n"); print(sg(T1[, .(model, n, r2, depth_alone, depth_with, drop_frac, absorbs)]))
 for (i in seq_len(nrow(T1))) cat(sprintf("  %-45s %s\n", T1$model[i], T1$terms[i]))
 fwrite(sg(R), file.path(OUT, "reviewed_units.csv"))
+}
 writeLines(c(sprintf("%s: %s", FT$test, ifelse(FT$pass, "PASS", "fail")),
              sprintf("F4 nucleus capture calibration: %s", if (CAP_OK) "usable" else "UNUSABLE"),
              sprintf("G1 contamination (T): %s", if (isTRUE(G1[lineage == "T", pass])) "PASS" else "FAIL"),
-             sprintf("T1 absorbs depth: %s", if (any(T1$absorbs)) paste(T1[absorbs == TRUE, model], collapse = "; ") else "none")),
+             if (DIM) "T1: not run (dim seeds)" else sprintf("T1 absorbs depth: %s", if (any(T1$absorbs)) paste(T1[absorbs == TRUE, model], collapse = "; ") else "none")),
            file.path(OUT, "verdict.txt"))
 cat("\n"); cat(readLines(file.path(OUT, "verdict.txt")), sep = "\n")

@@ -5,6 +5,8 @@
 #
 #   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
 #   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/45_submit_hrs_units.sh [smoke]
+#   ... 45_submit_hrs_units.sh dim [smoke]   dimmer seeds (20-49): build -> analyze only, reusing the
+#                                            >= 50 run's Cellpose nuclei (output/45_hrs_units_dim)
 # Needs the Cellpose env: scripts/setup_cellpose_env.sh (login node, once).
 set -euo pipefail
 REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
@@ -12,6 +14,14 @@ DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 [[ -x $CPY ]] || { echo "no Cellpose env: run scripts/setup_cellpose_env.sh on a login node" >&2; exit 1; }
 cd "$DATA"; mkdir -p logs
+if [[ "${1:-}" == "dim" ]]; then
+  SM="${2:-}"; RR="$REPO/scripts/sbatch/run_rscript.sh"; R45="$REPO/scripts/45_script_hrs_units.R"
+  ls output/45_hrs_units/overlap_[0-9]*.csv >/dev/null || { echo "run the >= 50 chain first (needs its Cellpose nuclei)" >&2; exit 1; }
+  J2=$(sbatch --parsable --mem=32G --time=3:00:00 --job-name=s45dbld --output=logs/45_dim_build_%j.out --error=logs/45_dim_build_%j.err "$RR" "$R45" build dim $SM)
+  J3=$(sbatch --parsable --dependency=afterok:$J2 --mem=64G --cpus-per-task=2 --time=3:00:00 --job-name=s45dana \
+    --output=logs/45_dim_analyze_%j.out --error=logs/45_dim_analyze_%j.err "$RR" "$R45" analyze dim $SM)
+  echo "dim: build $J2 -> analyze $J3"; exit 0
+fi
 SMOKE="${1:-}"
 OUT=output/45_hrs_units; NT=16
 [[ "$SMOKE" == "smoke" ]] && { OUT=output/45_hrs_units_smoke; NT=1; }
