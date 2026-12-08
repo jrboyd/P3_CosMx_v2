@@ -83,7 +83,13 @@ build command and design rationale. What is easy to walk back into:
   of the cell (true HRS cell, or a large cell caught whole) drives both the morphology the reader
   scores and the depth. The step-41 features are intensity/texture summaries; the untested mediator
   is nuclear SHAPE (area, outline, lobation, nucleoli) on the reviewed tiles. The second reader tests
-  whether the morphology->score mapping reproduces, not a "taste" for richness.
+  whether the morphology->score mapping reproduces, not a "taste" for richness. Two cell-level
+  readings also fail (inline, 2026-12-08): **segmentation completeness** -- depth summed over the
+  cell's step-35 thr-10 composite predicts WORSE than the polygon's own (R^2 0.11 vs 0.25; polygon
+  depth 1.47 -> 1.28 with it in; 2.01 in single-polygon candidates, 1.35 in multi-member ones; dense
+  nucleus present p = 0.79) -- it is the RNA of the polygon under the crosshair; **activation state**
+  -- `d`-likeness and the step-39 signature each add only weakly (p 0.04-0.05) and leave depth at
+  1.29-1.50, though within tier deep candidates lean HRS-like (rho 0.33-0.46 with hrs_score).
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
   from the data folder (~15 min: 24-task array, one full-res read per FOV, all 3.28M matched-tier
@@ -201,8 +207,11 @@ build command and design rationale. What is easy to walk back into:
 - **OPEN before review phase 2 (state at 2026-11-30; nothing running, all committed):**
   1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
      wider display range and judge by eye. The only new analysis the step-42 report asks for.
-  2. Second reader on the round-1 bundle (no build): separates "this reader prefers deep cells" from
-     "deep cells look different to anyone"; gives between-reader agreement.
+  2. Second reader on the round-1 bundle (no build): tests whether the morphology -> score mapping
+     REPRODUCES (a reader sees no transcripts, so "prefers deep cells" is not a mechanism -- see the
+     common-cause note above); gives between-reader agreement. If both readers' scores track depth,
+     the common cause is in the cell. Carry into round 2: depth strata, and the nuclear-shape measures
+     (step 44, if built) on every tile so a mediator can be tested on round-2 scores too.
   3. Write the phase-2 analysis plan BEFORE building: strata depth x `d`-likeness, random draws, primary
      question "does d-likeness predict the score?", IB1 adequacy filter with an audit sample, repeats,
      pass marks. Consider excluding (or labelling) low-information `g` sources: they are damage (39g).

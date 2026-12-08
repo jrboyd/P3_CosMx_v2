@@ -31,6 +31,8 @@ Per cell (40 um window around the centroid, polygon rasterised by the even-odd r
   pale_n_holes     dark components inside the pale mask (< 0.6 x its median, >= 0.3 um^2)
 
   python scripts/34_nuclear_in_polygon.py output/34_nuclear_size
+  python scripts/34_nuclear_in_polygon.py <out_dir> <cells.csv>     (step 44: any cell list; a `samp`
+      column picks the IB1 / RB1 image, else IB1; `group` is optional)
 """
 import csv
 import os
@@ -43,8 +45,8 @@ import tifffile
 import zarr
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "output/34_nuclear_size"
-CELLS = "output/31_radial_cd45/cells.csv"
-TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/IB1.ome.tiff"
+CELLS = sys.argv[2] if len(sys.argv) > 2 else "output/31_radial_cd45/cells.csv"
+TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"
 UM = 0.120280945
 WIN_UM, SIG_UM, LOBE_SIG_UM, RIM_UM = 40.0, 0.6, 1.5, 2.0
 MIN_NUC_UM2, HOLE_FRAC, MIN_HOLE_UM2 = 8.0, 0.6, 0.3
@@ -121,12 +123,13 @@ def main():
     R = int(round(WIN_UM / 2 / UM)); n = 2 * R + 1
     rim = int(round(RIM_UM / UM))
     rows = []
-    with tifffile.TiffFile(TIFF) as tf:
+    for samp in sorted({c.get("samp", "IB1") for c in cells}):
+      with tifffile.TiffFile(TIFF.format(samp)) as tf:
         store = tf.series[0].aszarr()
         z0 = zarr.open(store, mode="r")["0"]
         _, H, W = z0.shape
-        for i, c in enumerate(cells):
-            row = {"cell_id": c["cell_id"], "group": c["group"], "ok": False, "reason": ""}
+        for i, c in enumerate(c for c in cells if c.get("samp", "IB1") == samp):
+            row = {"cell_id": c["cell_id"], "group": c.get("group", ""), "ok": False, "reason": ""}
             if c["cell_id"] not in poly:
                 row["reason"] = "no_polygon"; rows.append(row); continue
             P = np.array(poly[c["cell_id"]])
