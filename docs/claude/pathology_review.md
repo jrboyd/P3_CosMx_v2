@@ -75,9 +75,15 @@ build command and design rationale. What is easy to walk back into:
   model). Unchanged by FOV defect share (1.58), local defect within 30 um (1.49; n = 80), edge
   distance (1.48), cHL hotspot (1.47) or distance to a brighter >= 50 source (1.47; the 19% within
   15 um of one are NOT shallower, median 1561 vs 1424, and score the same). Earlier: not area (step
-  38), z geometry (40), focus (43), DNA brightness under the crosshair (1.47). What remains is RNA
-  content per cell itself (biology: larger / more active cells; or segmentation completeness) -- or
-  this reader. The second reader separates the last from the rest.
+  38), z geometry (40), focus (43), DNA brightness under the crosshair (1.47). **Nor any visible
+  tile feature**: deep candidates are brighter at the centre in Membrane / PanCK / CD45 (rho 0.34-0.44
+  with depth) but none of the 40 step-41 features predicts the score given depth (p 0.13-0.86; depth
+  1.4-1.68 with them in), and all 40 explain little of depth (adj R^2 0.07). "The reader likes rich
+  cells" is NOT a mechanism -- the reader sees no transcripts. Read it as a COMMON CAUSE: a property
+  of the cell (true HRS cell, or a large cell caught whole) drives both the morphology the reader
+  scores and the depth. The step-41 features are intensity/texture summaries; the untested mediator
+  is nuclear SHAPE (area, outline, lobation, nucleoli) on the reviewed tiles. The second reader tests
+  whether the morphology->score mapping reproduces, not a "taste" for richness.
 - **Image focus (step 43): focus does NOT explain depth or the reader's preference.**
   `43_focus_measure.py` + `43_script_focus.R`, run by `bash scripts/sbatch/43_submit_focus.sh`
   from the data folder (~15 min: 24-task array, one full-res read per FOV, all 3.28M matched-tier
