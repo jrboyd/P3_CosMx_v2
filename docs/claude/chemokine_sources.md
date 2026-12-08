@@ -242,7 +242,7 @@ clusters and grouped sources; they miss most of the isolated ones (fact in step 
   then ~13 min R). Outputs `output/45_hrs_units/` (`fit_tests.csv`, `merge_summary.csv`,
   `gate1_contamination.csv`, `t1_reader.csv`, `units.csv.gz`, `masks/`, `overlap_*`/`nuclei_*`,
   `qa_nuclei_sheet.png`). Tier 1 = whole vendor polygons joined, counts summed; nothing reassigned
-  below the polygon (tier 2, pixel-level, waits on netfiles for the per-molecule file).
+  below the polygon (tier 2 = step 48, below).
   - **Rule B** (primary): from each defect-free tier >= 50 seed (1,693 in step 35's 294 IB1 FOVs) follow
     step-36 one-cloud edges into polygons that do NOT own a Cellpose nucleus; adopt one nucleated
     one-cloud neighbour only if the unit has none. Rule A = whole one-cloud component (sensitivity).
@@ -276,6 +276,34 @@ clusters and grouped sources; they miss most of the isolated ones (fact in step 
     +0.41 [0.35, 0.46], F3 -0.21 [-0.28, -0.15]; G1 T 0.68 [0.58, 0.79]. Generic drift is the same
     size (dim-seed random merge +0.038), so again only the contrast is evidence. Unlike >= 50, the
     ring median RISES after the merge (1.47 -> 1.55) but less than after random merges (1.69).
+- **Pixel-level units, tier 2 (step 48): drawing the boundary from the Membrane image instead of the
+  vendor polygon does NOT make seeds more HRS-like; the tier-1 multi-piece merge stays the best fit.**
+  `scripts/48_script_pixel_units.R` (prep / analyze) + `48_pixel_units.py` (segment; Cellpose env) +
+  `sbatch/48_extract_tx.sh` (one awk pass over the netfiles tx file, ~1 h, 73M molecules in 294 FOV
+  boxes -> `output/48_pixel_units/tx/`, 1.4 GB; rerun only if units change) + `48_qa_sheet.py`
+  (INTERNAL outline check, `QA48=<n>` env). `bash scripts/sbatch/48_submit_pixel_units.sh noextract`
+  from the data folder (~2 min). Outputs `output/48_pixel_units/` (`tests.csv`, `variants_summary.csv`,
+  `t1_reader.csv`, `unit_variants.csv.gz`, `verdict.txt`).
+  - Units per seed / dim control: **M** watershed on Membrane (ch 2) from every Cellpose nucleus, cap
+    10 um own / 4 um others, opened 0.5 um (watershed_ift spurs); **MC** = M where chemokine density
+    >= 25% of max (CIRCULAR: report only beside M); **N** nucleus grown isotropically to M's area; **P**
+    vendor polygon re-rasterised; **B** tier-1 rule-B merge. All molecules inside counted, whoever the
+    vendor gave them to. 8% of seeds share a nucleus with another seed: tests keep one per nucleus.
+  - **Frame check passes:** P depth reproduces the vendor depth's reader link (R^2 0.248 vs 0.251).
+  - **In packed tissue a cell is its nucleus plus a thin rim**: M median 93 um^2 vs P 104 (seeds),
+    and M, N, P mostly coincide by eye. The variants cannot differ much.
+  - Seed M - N (FOV bootstrap, n 1,641): d-likeness +0.0008 [0.0001, 0.0015] (passes, but ~1% of the
+    seed-vs-control gap of ~0.09); purity -0.013 [-0.040, 0.014] fail; ring +0.07 [0.01, 0.13] WRONG
+    way (M leaves more HRS transcripts outside than the disc). Controls M - N: 0 on fit.
+  - M vs P improves controls as much as seeds (purity +0.085 controls, -0.09 seeds): not HRS-specific.
+    **M vs B: B wins on every measure** (fit -0.0016, purity -0.067, ring +0.31 for M): the HRS signal
+    sits in pieces beyond the main nucleus's membrane basin, so a one-nucleus unit cannot hold it.
+  - On the QA sheet several chemokine clouds sit BESIDE the chosen nucleus, over a neighbour: either
+    the cloud's cell is the neighbour or the cytoplasm spans several basins. Unresolved.
+  - **Reader (T1, n 89): the score follows the vendor cell's depth, not the membrane unit's.** P depth
+    R^2 0.248; M depth 0.152, and adds nothing given P (0.08, p 0.84); transcripts over the Cellpose
+    nucleus 0.157. M's d-likeness adds weakly on top of P depth (p 0.054). Note step 47's "nuclear"
+    is the vendor's CellComp, not the Cellpose nucleus; the two do not say the same thing.
 - **Nuclear form of the resegmented units (step 46): sources have larger, paler, irregular,
   nucleolated nuclei than matched dim cells -- modestly; true lobation and multinucleation are
   ABSENT.** `scripts/46_nuclear_form.py` (every Cellpose nucleus, 1.20M in 294 FOVs; Cellpose env)
