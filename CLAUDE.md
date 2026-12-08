@@ -55,7 +55,7 @@ in the same commit.
 | `docs/claude/facts.md` | any cell typing, cross-sample contrast, regional analysis, or use of cp10k |
 | `docs/claude/closed_avenues.md` | proposing any new analysis (most ideas are already closed) |
 | `docs/claude/reports_and_figures.md` | touching a report, the manuscript review, or step-25 panels |
-| `docs/claude/chemokine_sources.md` | anything about CCL17/CCL22 sources, HRS candidates, CD45 / nuclear morphology, steps 27-37 |
+| `docs/claude/chemokine_sources.md` | anything about CCL17/CCL22 sources, HRS candidates, CD45 / nuclear morphology, resegmentation, steps 27-37 and 45 |
 | `docs/claude/pathology_review.md` | the review app, the reader's results, steps 38-42, review phase 2 |
 | `docs/claude/images_and_coords.md` | any image read, coordinate transform, or tissue map |
 | `docs/claude/colours_and_channels.md` | any figure: channel order and colours, disease and sample hues, scales |
@@ -118,7 +118,9 @@ One line each; the detail file has the evidence and the claims that must not be 
   as a hosted artifact. Detail: `docs/claude/reports_and_figures.md`.
 - **HRS candidates (steps 27-37)**: bright cells (>= 50 chemokine counts) are ~300x
   Hodgkin-specific and mostly outside the density hotspots; no cell is established as HRS;
-  morphology-HRS-like and RNA-HRS-like cells keep turning out to be different cells. Detail:
+  morphology-HRS-like and RNA-HRS-like cells keep turning out to be different cells. Step 45: rejoining
+  carved pieces onto bright seeds (Cellpose nuclei, one-cloud edges) fits HRS cells better than random
+  merges; nuclei here must come from Cellpose, never a DNA threshold. Detail:
   `docs/claude/chemokine_sources.md`.
 - **Pathology review (steps 38-42)**: round 1 done (IB1 candidates beat controls; the score
   follows depth; neither z-plane geometry, step 40, nor image focus, step 43, explains that). **Never show step-29 ROI PNGs, the full step-38 report or anything from steps

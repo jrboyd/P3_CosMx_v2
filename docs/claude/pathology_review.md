@@ -90,6 +90,15 @@ build command and design rationale. What is easy to walk back into:
   nucleus present p = 0.79) -- it is the RNA of the polygon under the crosshair; **activation state**
   -- `d`-likeness and the step-39 signature each add only weakly (p 0.04-0.05) and leave depth at
   1.29-1.50, though within tier deep candidates lean HRS-like (rho 0.33-0.46 with hrs_score).
+- **Whole-cell depth (step 45, T1): the reader follows the CELL's depth, and a split nucleus scores
+  higher.** On step 45's rule-B units (89 adequate IB1 candidates, 21 merged): unit depth alone R^2
+  0.29 vs polygon depth 0.25; together, unit depth takes the effect (1.02, p = 0.025) and polygon
+  depth drops to 0.47 (ns) -- by the pre-declared rule it "absorbs" depth, but it IS depth, measured
+  on the whole cell; it does not explain it. Given polygon depth, a LOWER Cellpose capture of the
+  polygon's own nucleus predicts a HIGHER score (-1.79, p = 0.01): candidates whose large nucleus the
+  vendor split across polygons are the high scorers. d-likeness adds a little (+4.95-5.38, p
+  0.012-0.016, depth 1.47 -> 1.33). Nucleus area and solidity add nothing. Detail with step 45 in
+  `docs/claude/chemokine_sources.md`.
 - **Nuclear shape (step 44): no pre-listed measure carries the depth-score link; LOBATION is the
   lead.** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
   both slides), `bash scripts/sbatch/44_submit_nuclear.sh` from the data folder (~1 min). Polygons

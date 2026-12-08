@@ -234,3 +234,37 @@ brightest source in its field, and the blind spot is specifically the ISOLATED b
 (the 112-count cell at the window's left edge is outside every bin). Density bins find
 clusters and grouped sources; they miss most of the isolated ones (fact in step 28 above).
 
+
+- **Seeded HRS resegmentation, tier 1 (step 45): merging carved pieces back onto bright seeds FITS
+  HRS cells better than a size-matched random merge, on every pre-declared test; it merges rarely.**
+  `scripts/45_script_hrs_units.R` (fovs / build / analyze) + `45_nuclei_cellpose.py` + `45_qa_nuclei_sheet.py`;
+  run `bash scripts/sbatch/45_submit_hrs_units.sh` from the data folder (~25 min: Cellpose on 16 GPUs,
+  then ~13 min R). Outputs `output/45_hrs_units/` (`fit_tests.csv`, `merge_summary.csv`,
+  `gate1_contamination.csv`, `t1_reader.csv`, `units.csv.gz`, `masks/`, `overlap_*`/`nuclei_*`,
+  `qa_nuclei_sheet.png`). Tier 1 = whole vendor polygons joined, counts summed; nothing reassigned
+  below the polygon (tier 2, pixel-level, waits on netfiles for the per-molecule file).
+  - **Rule B** (primary): from each defect-free tier >= 50 seed (1,693 in step 35's 294 IB1 FOVs) follow
+    step-36 one-cloud edges into polygons that do NOT own a Cellpose nucleus; adopt one nucleated
+    one-cloud neighbour only if the unit has none. Rule A = whole one-cloud component (sensitivity).
+  - **Nuclei MUST come from Cellpose here.** At the FOV Otsu, packed nuclei fuse into blobs up to
+    ~33,000 um^2 (erosion and higher cuts do not separate them), and step 35's dense threshold misses
+    pale nuclei -- B built on it visibly merged neighbours holding a whole nucleus (smoke QA sheet).
+    Cellpose (cpsam, 2x downsampled DNA) gives a nucleus to 93.0% of polygons vs 78.4% by threshold;
+    dim controls hold their own nucleus (median capture 1.00). Env: see ENVIRONMENTS.md (VACC).
+  - **What B does:** merges in 24% of >= 50 seeds (413; 554 pieces, 1% outside the matched tier);
+    seed polygons without a nucleus 9.3% -> 1.3%; nucleus held whole (capture >= 0.8) 86% -> 94%
+    (dim controls 95%). Typical merge = the other half of a nucleus the vendor split, or a sliver.
+  - **Fit vs 20 size-matched random connected merges per seed (FOV bootstrap, all p ~0.002-0.004):**
+    F1 per-transcript d-likeness (step-39b profiles, lldist) +0.0077 [0.0054, 0.0099] over random;
+    F2 HRS-leaning : lineage ratio (log) +0.39 [0.31, 0.47] -- real merges keep it (-0.04), random
+    ones dilute it (-0.43); F3 ring HRS-leaning rate -0.15 [-0.25, -0.06] per 1000 depth0 below the
+    random-merge ring. G1: added pieces carry FEWER lineage markers than the unit's neighbours
+    (T 0.70 [0.60, 0.82], B 0.61, myeloid 0.51).
+  - **Read the effect sizes with the generic drift:** random merging of DIM seeds raises their
+    d-likeness by +0.034 per transcript -- more than real merging moves a seed (+0.014) -- so "toward
+    d" is partly what any mixing does; only the real-vs-random contrast is evidence. And the ring
+    falls mostly because it moves outward (seed ring 1.84 -> B 1.95 / random 2.00 medians; mean
+    drops -0.71 vs -0.56): the real merge's extra depletion is modest. Source neighbourhoods stay
+    far above dim controls' rings (0.70) -- spill-over and contact (39f/39h) remain.
+  - Rule A (whole cloud) predicts the reader WORSE than the polygon (R^2 0.16 vs 0.25): the cloud
+    over-merges; use B.
