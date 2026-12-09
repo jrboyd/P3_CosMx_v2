@@ -136,6 +136,13 @@ build command and design rationale. What is easy to walk back into:
     together R^2 0.29 vs depth 0.25. Reading: the reader follows nuclear RNA content -- a big nucleus
     with a lot of its volume (thickness in the 5 um section, or RNA concentration; z planes are too coarse
     to split them) inside the polygon. Round 2: record nuclear area and nuclear transcripts per tile.
+- **Pixel-level units (step 48): the score follows the VENDOR cell's depth, not a membrane-traced
+  unit's.** 89 adequate candidates: vendor polygon re-rasterised R^2 0.248 (= vendor depth 0.251, frame
+  check); membrane-watershed unit depth 0.152 and adds nothing given the polygon (0.08, p 0.84);
+  transcripts over the Cellpose nucleus 0.157; the unit's d-likeness adds weakly (p 0.054). The polygon
+  is a better depth than any one-nucleus unit, consistent with step 45 (split nuclei score high): the
+  reader rewards RNA spread over the vendor's pieces of a big cell. Step 47's "nuclear depth" is the
+  vendor CellComp, not the Cellpose nucleus. Detail in `docs/claude/chemokine_sources.md`.
 - **Nuclear shape (step 44): no pre-listed measure carries the depth-score link. Its LOBATION lead
   is dead (step 46: every candidate has one lobe on Cellpose nuclei; the maxima were texture).** `44_script_nuclear_mediator.R` + `34_nuclear_in_polygon.py` (now takes any cell list and
   both slides), `bash scripts/sbatch/44_submit_nuclear.sh` from the data folder (~1 min). Polygons
@@ -279,7 +286,15 @@ build command and design rationale. What is easy to walk back into:
   phase-2 implications, a power table (round-1 score SD 1.42, 78% IB1 candidate tiles scoreable: a
   0.8-point effect needs ~51 scoreable / ~66 shown per arm) and the per-depth supply of `d` / non-`d`
   sources. Sections also cover steps 39d-39g (cluster anatomy, rosettes, fixation, rim vs core).
-- **OPEN before review phase 2 (state at 2026-11-30; nothing running, all committed):**
+- **Where the depth preference stands (2026-12-09).** Ruled out as its cause: acquisition/setting,
+  z-plane geometry (40), focus (43), every tile feature (41), nuclear shape and lobation (44, 46),
+  segmentation completeness (45, 48), T contamination, rosettes, edge spill-over (47). What it is:
+  nuclear RNA content of a big cell, size and density equally (47), spread over the vendor's pieces
+  (45, 48). Still UNDECIDED: common cause (deep bright cells are the real HRS cells, which look the
+  part) vs a generic reader bias toward big, RNA-rich cells. The data that separate them is the depth
+  slope in CONTROLS (0.20 vs 1.46 in candidates; interaction p 0.009, 0.055 without the five
+  shallowest) -- 39 controls cannot settle it. Phase 2 must add depth-matched controls (deep dim cells).
+- **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09; all committed):**
   1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
      wider display range and judge by eye. The only new analysis the step-42 report asks for.
   2. Second reader on the round-1 bundle (no build): tests whether the morphology -> score mapping
@@ -295,6 +310,13 @@ build command and design rationale. What is easy to walk back into:
      artefact unresolved -- the specimen's orientation/capsule would settle it).
   5. Optional: does low-information (`g`) status overlap the step-41 unscoreable tiles? Quick join on the
      reviewed cells (`output/39_source_clusters/fixation/cells_fixation_edge.csv.gz` x step-41 tables).
+  6. Powered control arm across depth: enough dim controls spread over the candidates' depth range
+     (candidates median 1,434 depth0, q90 2,718) to estimate the controls' own depth slope. Supply is
+     not the limit -- 112 of 1,693 paired dim controls (step 47) reach >= 1,500, and round-1's adequate
+     controls already sat at candidate depth (median 1,494, n 16 in step 47's table) -- the NUMBER is.
+     A flat slope in controls = common cause; the same slope = reader bias. The decisive design question.
+  7. Record per tile for round 2: vendor depth, nuclear area, nuclear transcripts, units owned by the
+     nucleus (45/46/47); drop lobe counts.
   The reader-facing summary (`pathology_review_round1_reader.html`) has NOT been sent; nothing from
   steps 39-42 may go into it (it would steer phase 2).
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
