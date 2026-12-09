@@ -84,5 +84,11 @@ understanding, confirm on arrival): the SAME section, stained after the CosMx ru
 <-> DNA) is the plan. Check on arrival: format, pixel size, tissue loss or folding after cycling. Planned use: an RNA-independent lymphocyte census to
 test where IB1's missing T cells went (`docs/claude/facts.md`, fact 10), calibrating the per-cell T call.
 H&E cannot tell T from B lymphocytes; only CD3 IHC on an adjacent section identifies T cells.
+**On hold until it arrives (Joe, 2026-12-09): no further interpretation of step 49 and no edits to the
+T-dependent results listed in `docs/claude/facts.md` (fact 10 audit).** First jobs for the H&E: register
+hematoxylin to the CosMx DNA channel per FOV (step-49 Cellpose masks are in `output/49_t_census/masks/`);
+classify IB1's defect-cell (cluster `i`) nuclei as small lymphocyte / large cell / histiocyte / other, against
+the same classes in clean-tier confident T, B and non-lymphoid cells (as in `nuclei_sheet.png`); rerun step 49's
+mixture inversion with the H&E classes in place of the DNA-only classifier. Then decide on the audit list.
 Everything else large is Phenocycler / RNAscope fluorescence (`DLBCL_EBV_detection/image_files/`) or
 the CosMx morphology export (`DLBCL/CosMx/download/.../Morphology2D`, the source of our OME-TIFFs).
