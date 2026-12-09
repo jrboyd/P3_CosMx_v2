@@ -213,3 +213,17 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
      count model with depth as exposure (47). A single cell's CD3 >= 2 is as weak a call as argmax
      (60% of reviewed candidates have zero CD3). Where IB1's missing T cells went (QC-dropped, defect
      cluster `i`, untyped low-count cells, or B-labelled) has NOT been measured.
+   - **Results that rest on a per-cell T call (audit 2026-12-09; none carried a T-sensitivity caveat).**
+     All use step-16 argmax unless noted. MOST EXPOSED -- absolute T shares, IB1-vs-RB1 T contrasts and
+     Tfh/subsets: step 16's "IB1 B-poor tissue is T-depleted (0.53x) vs RB1's T-zone (2.07x)"
+     (`16_summary_report.Rmd:171`) is the unequal-detection confound itself; Tfh results R10 (Tfh tracks FL
+     B, 0.465/0.416), Tfh self-aggregation 2.74x / Tfh-B 1.62x (Fig 6a/6c), "Tfh is the PD-1 source",
+     Tfh validation -- subsets reach only 10-23% of T-labelled cells, so they sample a floor; the
+     cross-sample co-occurrence (R9 / G1, both callers; T pairs differ in power AND purity). MODERATE --
+     IB1-vs-RB1 expression "in T cells" (step 16 LAG3/CXCL13/CTLA4 within T; step 17 reference ORs CXCL13
+     5.33, LAG3 3.20; CD274 DiD in T): the label only selects cells, but 32% of argmax-T are step-19 B and
+     that contamination may differ by slide. LESS EXPOSED -- within-sample, within-label contrasts (R8
+     RB1 PDCD1 in T OR 1.82, the sturdiest; R11/R15 "zero genes within T" nulls, weaker than stated since a
+     floor cuts power; G5 9p24.1 score in T): unbiased only if T purity does not vary by region, unchecked,
+     and fact 9 says the defect tracks region. Also step 32's "CD45-dim zone is T-rich (19-26% vs 11%)".
+     Step 49 (label-free accounting + DNA census) is the measurement these wait on.
