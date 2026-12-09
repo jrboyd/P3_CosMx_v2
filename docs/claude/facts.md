@@ -211,8 +211,24 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
      shares) are sensitivity FLOORS, not measurements; test T presence label-free (CD3D/E/G+TRAC
      summed over polygons, over their summed depth, with a non-T lineage as yardstick -- 39h) or as a
      count model with depth as exposure (47). A single cell's CD3 >= 2 is as weak a call as argmax
-     (60% of reviewed candidates have zero CD3). Where IB1's missing T cells went (QC-dropped, defect
-     cluster `i`, untyped low-count cells, or B-labelled) has NOT been measured.
+     (60% of reviewed candidates have zero CD3).
+   - **Label-free T accounting (step 49, `output/49_t_census/t_accounting.csv`; 2026-12-09): the T
+     cells are not hidden in dropped or damaged cells -- IB1 simply has little T-cell RNA.** Every cell
+     of both slides (2.54M / 1.87M), CD3D/E/G+TRAC pooled over depth, scaled 0 (confident-B background)
+     to 1 (confident T = step-19 T AND argmax T). IB1's T-marker rate per 1000 transcripts EQUALS RB1's
+     (0.71 vs 0.73). T share: IB1 6.2% [5.9, 6.5] vs RB1 9.2% [8.9, 9.4] of transcripts; ~157k vs ~171k
+     T-equivalent cells. **The absolute level is a FLOOR**: confident T cells are partly selected for
+     having T counts (3.0 T molecules/cell vs 1.4-1.5 for step-19 T); with step-19 T's yield the shares
+     become ~14% vs ~19%. IB1 ~0.7x RB1 either way. **Spread evenly, not sunk**: in IB1 the T share is
+     the same in defect (6.1%), clean tier (6.3%) and FOV-edge-dropped cells (6.2%); defect cells hold
+     52% of IB1's T molecules only because they are 44% of cells and deeper. Labels miss T cells because
+     a T cell yields ~1-3 T molecules, not because the cells were dropped: step-19 T holds 12% of IB1's
+     T-equivalents slide-wide (39% of the clean tier's); B19 holds 9k (B-labelled cells are ~5% T by RNA).
+     **Asymmetry, matters for any cross-sample T contrast that drops defect cells**: RB1's cluster `i` is
+     T-ENRICHED (T share 0.26, B ~0) and holds 17% of RB1's T-equivalents, while IB1's is average. B
+     markers: IB1 4.5% vs RB1 48% label-free (labels: IB1 B19 22% of the clean tier) -- IB1's lymphoid
+     marker RNA is low overall. Whether IB1 has few lymphocytes or poor lymphocyte RNA capture is the
+     census's question (nuclei, then H&E).
    - **Results that rest on a per-cell T call (audit 2026-12-09; none carried a T-sensitivity caveat).**
      All use step-16 argmax unless noted. MOST EXPOSED -- absolute T shares, IB1-vs-RB1 T contrasts and
      Tfh/subsets: step 16's "IB1 B-poor tissue is T-depleted (0.53x) vs RB1's T-zone (2.07x)"
