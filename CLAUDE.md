@@ -86,6 +86,7 @@ in the same commit.
    covariate. IB1 "tissue pieces" are coverage, not anatomy.
 10. **The callers agree on only 70.2% of cells** (PC 37.5%, NK 32.1%). Step 16's "RB1 is
     spatially homogeneous" is WRONG: step-19 labels see real structure in RB1 at matched n.
+    No per-cell T call is reliable (IB1 reads ~5% T): count T label-free, never by contacts.
 
 ## Closed avenues -- do not redo (detail: `docs/claude/closed_avenues.md`)
 

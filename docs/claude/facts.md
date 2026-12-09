@@ -201,3 +201,15 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
      has no Tfh label by design, so Tfh self-aggregation (2.74x) and the Tfh composition
      result can only ever come from per-cell argmax subsets.
 
+   - **No per-cell T call is reliable, under either caller (established 2026-12-07, step 39h).**
+     IB1 reads ~5% T (step-19 FOV median 3.1%, `output/25_figures/composition_fov_summary.csv`) --
+     implausibly low for cHL. Sensitivity: of IB1 step-19 T cells CD3D is detected in 24%, CD3E 22%,
+     TRAC 29%; 35% are argmax T and 48% get no marker call. Purity: only 44.7% of argmax-T cells are
+     step-19 T, 32% are step-19 B (`output/24_arch_relabel/matched/label_agreement.csv`). In a
+     source's neighbour pool 53% of cells are untyped. Step 19 also files the T cells nearest a
+     source as "Hodgkin chemokine niche". Consequences: per-cell T counts (contacts, rosettes, T
+     shares) are sensitivity FLOORS, not measurements; test T presence label-free (CD3D/E/G+TRAC
+     summed over polygons, over their summed depth, with a non-T lineage as yardstick -- 39h) or as a
+     count model with depth as exposure (47). A single cell's CD3 >= 2 is as weak a call as argmax
+     (60% of reviewed candidates have zero CD3). Where IB1's missing T cells went (QC-dropped, defect
+     cluster `i`, untyped low-count cells, or B-labelled) has NOT been measured.
