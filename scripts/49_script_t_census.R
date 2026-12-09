@@ -199,3 +199,61 @@ S <- F[, .(fovs = .N, nuclei = sum(nuclei), cells = sum(cells), lymph_like = sum
            B_equiv = sum(B_equiv), T_equiv = sum(T_equiv), implied_T_from_nuclei = sum(lymph_like) - sum(B_equiv),
            rho_lymph_T = cor(lymph_like / nuclei, T_equiv / cells, method = "spearman")), by = samp]
 fwrite(sg(S), file.path(OUT, "census_summary.csv")); cat("\nSUMMARY per slide:\n"); print(sg(S))
+
+## ============================================================ census v2 (added after the first full run)
+## WHY. The pooled 5-95% rule above passes 33-60% of non-lymphoid nuclei, and nucleus size differs by slide
+## and imaging region (IB1 clean B19 nuclei median 24 um^2 vs RB1 43; IB1 defect 37), so absolute cutoffs
+## calibrated mostly on RB1's B cells sort IB1's categories partly by WHERE they sit. v2:
+##   size relative to the FOV's median nucleus (area_rel) beside absolute size; a logistic classifier per
+##   slide (confident lymphocytes vs confident non-lymphoid, classes weighted equally), CROSS-FITTED by FOV
+##   parity (each nucleus is scored by the model trained on the other half of the FOVs);
+##   each category's lymphocyte FRACTION by mixture inversion L = (p - f) / (s - f), with s = call rate in
+##   confident lymphocytes and f = call rate in confident non-lymphoid of the SAME slide (self-calibrating
+##   per slide, which is what makes IB1 and RB1 comparable). Bounds: f from the least and most
+##   lymphocyte-like non-lymphoid type. FOV cluster bootstrap on p.
+##   ASSUMPTION: a category's lymphocytes and non-lymphocytes look like the clean-tier references. Defect
+##   nuclei may image differently; area_rel absorbs region-level size shifts, not cell-level damage.
+suppressWarnings({
+nuc[, area_rel := area_um2 / median(area_um2[area_um2 >= 5]), by = .(samp, fov)]
+nuc[, `:=`(la = log(pmax(area_um2, 0.5)), lar = log(pmax(area_rel, 0.01)), el = pmin(elong, 5))]
+nuc[, fold := match(fov, sort(unique(fov))) %% 2L, by = samp]   # alternate FOVs within a slide (never an empty fold)
+nuc[, p_lymph := NA_real_]
+for (s in names(SLIDE)) for (k in 0:1) {
+  R <- nuc[samp == s & ref != "" & fold != k]
+  R[, y := as.integer(ref == "lymphocyte")]
+  R[, w := fifelse(y == 1L, 0.5 / mean(y), 0.5 / mean(1 - y))]
+  fit <- glm(y ~ lar + I(lar^2) + la + solidity + el + dna_rel + I(dna_rel^2), family = binomial, data = R, weights = w)
+  idx <- nuc[, which(samp == s & fold == k)]
+  set(nuc, i = idx, j = "p_lymph", value = predict(fit, newdata = nuc[idx], type = "response"))
+}
+})
+nuc[, call := p_lymph >= 0.5]
+SF <- nuc[ref != "", .(n = .N, call_rate = mean(call)), by = .(samp, ref, type = fifelse(ref == "lymphocyte", conf, celltype_cluster))]
+SF <- rbind(SF, nuc[ref != "", .(type = "ALL", n = .N, call_rate = mean(call)), by = .(samp, ref)])
+fwrite(sg(SF), file.path(OUT, "census2_classifier_rates.csv")); cat("\nv2 classifier, cross-fitted call rates:\n"); print(sg(SF[order(samp, ref, type)]))
+sf <- SF[type == "ALL", .(samp, ref, call_rate)]
+s_ <- function(s) sf[samp == s & ref == "lymphocyte"]$call_rate
+f_ <- function(s) sf[samp == s & ref == "non_lymphoid"]$call_rate
+fr <- SF[ref == "non_lymphoid" & type != "ALL", .(f_min = min(call_rate), f_max = max(call_rate)), by = samp]
+inv <- function(p, s, f) (p - f) / (s - f)
+nf2 <- nuc[cat %in% c("B19", "T19", "defect", "dropped_fov", "niche19", "other19"), .(n = .N, k = sum(call)), by = .(samp, cat, fov)]
+nf2 <- rbind(nf2, nf2[, .(cat = "SLIDE (polygon nuclei)", n = sum(n), k = sum(k)), by = .(samp, fov)])
+L2 <- nf2[, {
+  s <- samp[1]; p <- sum(k) / sum(n); nfv <- .N
+  bt <- replicate(B_BOOT, { i <- sample.int(nfv, nfv, replace = TRUE); sum(k[i]) / sum(n[i]) })
+  .(nuclei = sum(n), call_rate = p, L = inv(p, s_(s), f_(s)), L_lo = inv(quantile(bt, .025), s_(s), f_(s)), L_hi = inv(quantile(bt, .975), s_(s), f_(s)),
+    L_fmin = inv(p, s_(s), fr[samp == s]$f_min), L_fmax = inv(p, s_(s), fr[samp == s]$f_max))
+}, by = .(samp, cat)]
+## beside the RNA label-free shares of the same category (step-49 accounting, all cells)
+A <- fread(file.path(OUT, "t_accounting.csv"))[, .(samp, cat = fifelse(cat == "SLIDE (all)", "SLIDE (polygon nuclei)", cat), rna_T = fT, rna_B = fB, rna_TB = fT + fB)]
+L2 <- merge(L2, A, by = c("samp", "cat"), all.x = TRUE)
+L2[, dna_over_rna := L / rna_TB]
+setorder(L2, samp, cat)
+fwrite(sg(L2), file.path(OUT, "census2_lymph_fraction.csv")); cat("\nv2 LYMPHOCYTE FRACTION by category (DNA) beside RNA T+B shares:\n"); print(sg(L2))
+## per FOV: DNA lymphocyte fraction vs RNA T+B share
+FV <- fread(file.path(OUT, "fov_category.csv.gz"))
+rna <- FV[, .(rna_TB = sum((fT + fB) * n, na.rm = TRUE) / sum(n)), by = .(samp, fov)]
+dna <- nuc[!is.na(cell_id), .(p = mean(call)), by = .(samp, fov)][, L := inv(p, s_(samp[1]), f_(samp[1])), by = samp]
+PF <- merge(dna, rna, by = c("samp", "fov"))
+fwrite(sg(PF), file.path(OUT, "census2_by_fov.csv"))
+print(PF[, .(fovs = .N, rho_dna_rna = cor(L, rna_TB, method = "spearman"), L_med = median(L), rna_TB_med = median(rna_TB)), by = samp])

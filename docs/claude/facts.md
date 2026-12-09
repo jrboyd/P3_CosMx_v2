@@ -212,23 +212,35 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
      summed over polygons, over their summed depth, with a non-T lineage as yardstick -- 39h) or as a
      count model with depth as exposure (47). A single cell's CD3 >= 2 is as weak a call as argmax
      (60% of reviewed candidates have zero CD3).
-   - **Label-free T accounting (step 49, `output/49_t_census/t_accounting.csv`; 2026-12-09): the T
-     cells are not hidden in dropped or damaged cells -- IB1 simply has little T-cell RNA.** Every cell
-     of both slides (2.54M / 1.87M), CD3D/E/G+TRAC pooled over depth, scaled 0 (confident-B background)
-     to 1 (confident T = step-19 T AND argmax T). IB1's T-marker rate per 1000 transcripts EQUALS RB1's
-     (0.71 vs 0.73). T share: IB1 6.2% [5.9, 6.5] vs RB1 9.2% [8.9, 9.4] of transcripts; ~157k vs ~171k
-     T-equivalent cells. **The absolute level is a FLOOR**: confident T cells are partly selected for
-     having T counts (3.0 T molecules/cell vs 1.4-1.5 for step-19 T); with step-19 T's yield the shares
-     become ~14% vs ~19%. IB1 ~0.7x RB1 either way. **Spread evenly, not sunk**: in IB1 the T share is
-     the same in defect (6.1%), clean tier (6.3%) and FOV-edge-dropped cells (6.2%); defect cells hold
-     52% of IB1's T molecules only because they are 44% of cells and deeper. Labels miss T cells because
-     a T cell yields ~1-3 T molecules, not because the cells were dropped: step-19 T holds 12% of IB1's
-     T-equivalents slide-wide (39% of the clean tier's); B19 holds 9k (B-labelled cells are ~5% T by RNA).
-     **Asymmetry, matters for any cross-sample T contrast that drops defect cells**: RB1's cluster `i` is
-     T-ENRICHED (T share 0.26, B ~0) and holds 17% of RB1's T-equivalents, while IB1's is average. B
-     markers: IB1 4.5% vs RB1 48% label-free (labels: IB1 B19 22% of the clean tier) -- IB1's lymphoid
-     marker RNA is low overall. Whether IB1 has few lymphocytes or poor lymphocyte RNA capture is the
-     census's question (nuclei, then H&E).
+   - **Where IB1's T cells went (step 49, 2026-12-09): into the over-fixation defect cells, as
+     lymphocyte NUCLEI whose lineage RNA is gone.** `output/49_t_census/` (`t_accounting.csv`,
+     `census2_lymph_fraction.csv`, `census2_classifier_rates.csv`); every cell and every Cellpose nucleus
+     of both slides (2.54M / 1.87M cells, 2.76M / 2.00M nuclei, all 758 / 443 FOVs).
+     - RNA, label-free (CD3D/E/G+TRAC pooled over depth, 0 = confident-B background, 1 = confident T):
+       IB1's T-marker rate per 1000 transcripts EQUALS RB1's (0.71 vs 0.73); T share 6.2% [5.9, 6.5] vs
+       9.2% (a FLOOR: confident T are selected for T counts, 3.0 molecules/cell vs 1.4-1.5 for step-19 T;
+       ~14% vs ~19% on that yield). B 4.5% vs 48%. The RNA T share is the same in IB1's defect (6.1%),
+       clean (6.3%) and FOV-edge-dropped (6.2%) cells -- RNA alone cannot see where lymphocytes are.
+     - DNA, RNA-independent (Cellpose nuclei; logistic classifier per slide on FOV-relative and absolute
+       size, solidity, elongation, DNA density, cross-fitted over alternating FOVs; call rate in confident
+       lymphocytes s ~0.75, in confident non-lymphoid f ~0.36; lymphocyte fraction by mixture inversion
+       L = (p - f)/(s - f), self-calibrating within each slide). **Control passes: RB1 DNA 0.59 [0.56,
+       0.63] vs RNA T+B 0.58**, and roughly by category. **IB1: DNA 0.48 [0.46, 0.50] vs RNA 0.11 (4.5x)**;
+       the gap is in DEFECT cells (DNA 0.71 lymphocyte-like vs RNA 0.09, 7.7x) and FOV-edge drops (3.3x);
+       clean B19/T19 agree as in RB1 (1.2-1.3x). RB1's defect cells show the same pattern (0.76 vs 0.24).
+     - Reading: cluster `i` cells are largely lymphocytes whose lineage transcripts the over-fixation
+       removed; per-cell drops of defect cells (the project's standard, fact 9) therefore remove most of
+       IB1's lymphocytes, and every RNA composition of IB1 under-counts them. Their T:B split is unknown;
+       the defect cells' residual markers lean T (T 6.1% : B 3.2% of transcripts vs 6.3 : 6.8 in clean
+       IB1), so IF loss is non-selective they are mostly T -- an inference, not a measurement.
+     - Limits: the nuclear classifier is weak (s - f ~0.39, bounds from the least/most lymphocyte-like
+       non-lymphoid type in the CSV); it assumes defect nuclei look like clean-tier references (FOV-relative
+       size absorbs region-level shifts, not cell-level damage). Pyknosis (shrunken, dense nuclei of any
+       type) would mimic lymphocytes, but IB1's defect nuclei are LARGER (median 37 um^2) than its clean
+       ones (24-28). The same-section H&E (pending) tests this directly; CD3 IHC would settle T vs B.
+     - **RB1's cluster `i` is T-ENRICHED by RNA (T share 0.26, B ~0; 17% of RB1's T-equivalents)**, so
+       dropping defect cells removes T cells from RB1 preferentially -- another bias in any IB1-vs-RB1 T
+       contrast.
    - **Results that rest on a per-cell T call (audit 2026-12-09; none carried a T-sensitivity caveat).**
      All use step-16 argmax unless noted. MOST EXPOSED -- absolute T shares, IB1-vs-RB1 T contrasts and
      Tfh/subsets: step 16's "IB1 B-poor tissue is T-depleted (0.53x) vs RB1's T-zone (2.07x)"
