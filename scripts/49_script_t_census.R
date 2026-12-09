@@ -257,3 +257,14 @@ dna <- nuc[!is.na(cell_id), .(p = mean(call)), by = .(samp, fov)][, L := inv(p, 
 PF <- merge(dna, rna, by = c("samp", "fov"))
 fwrite(sg(PF), file.path(OUT, "census2_by_fov.csv"))
 print(PF[, .(fovs = .N, rho_dna_rna = cor(L, rna_TB, method = "spearman"), L_med = median(L), rna_TB_med = median(rna_TB)), by = samp])
+
+## sample for the nucleus sheet (49_nuclei_sheet.py): per slide, 12 random nuclei per reference group and 24
+## random defect nuclei (NOT stratified by the classifier's call, so the sheet is unbiased; the call is shown)
+set.seed(4949)
+grpS <- nuc[!is.na(cell_id) & main == TRUE & cover >= 0.8, .(samp, fov, nuc, cell_id, cat, x_local, y_local, area_um2, p_lymph, call,
+          grp = fcase(conf == "T" & ref == "lymphocyte", "confident T", conf == "B" & ref == "lymphocyte", "confident B",
+                      ref == "non_lymphoid" & celltype_cluster == "Myeloid", "myeloid",
+                      ref == "non_lymphoid" & celltype_cluster == "Stromal/FDC", "stromal/FDC",
+                      cat == "defect", "defect (random)", default = ""))][grp != ""]
+SS <- grpS[, .SD[sample(.N, min(.N, if (grp[1] == "defect (random)") 24L else 12L))], by = .(samp, grp)]
+fwrite(SS, file.path(OUT, "sheet_sample.csv")); cat(sprintf("\nsheet sample: %d nuclei\n", nrow(SS)))

@@ -87,7 +87,8 @@ in the same commit.
 10. **The callers agree on only 70.2% of cells** (PC 37.5%, NK 32.1%). Step 16's "RB1 is
     spatially homogeneous" is WRONG: step-19 labels see real structure in RB1 at matched n.
     No per-cell T call is reliable (IB1 reads ~5% T): count T label-free, never by contacts. Step 49:
-    IB1's defect cells are ~71% lymphocyte NUCLEI with lineage RNA lost; RNA composition under-counts them.
+    IB1's defect cells are ~71% round, intact, lymphocyte-like nuclei with lineage RNA lost (lymphocyte
+    identity unproven until the H&E); RNA composition under-counts them.
 
 ## Closed avenues -- do not redo (detail: `docs/claude/closed_avenues.md`)
 

@@ -238,6 +238,14 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
        size absorbs region-level shifts, not cell-level damage). Pyknosis (shrunken, dense nuclei of any
        type) would mimic lymphocytes, but IB1's defect nuclei are LARGER (median 37 um^2) than its clean
        ones (24-28). The same-section H&E (pending) tests this directly; CD3 IHC would settle T vs B.
+       **The nucleus sheet (`output/49_t_census/nuclei_sheet.png`, `scripts/49_nuclei_sheet.py`; INTERNAL)
+       downgrades "lymphocyte" to "consistent with"**: on the DNA channel confident T, B, myeloid and stromal
+       nuclei mostly look alike (round-oval, 20-60 um^2, textured); only spindle stroma, some irregular
+       myeloid and small dense lymphocytes stand out. The classifier in effect separates round intact nuclei
+       from spindle/irregular ones, so a histiocyte, activated lymphocyte or centroblast also passes. IB1's
+       defect nuclei are intact and round (not pyknotic), textured like its confident lymphocytes, median
+       37 um^2 vs 34-35. Supported: the defect compartment is intact round-nucleus cells whose lineage RNA
+       is missing. Not shown: that they are lymphocytes -- the H&E decides.
      - **RB1's cluster `i` is T-ENRICHED by RNA (T share 0.26, B ~0; 17% of RB1's T-equivalents)**, so
        dropping defect cells removes T cells from RB1 preferentially -- another bias in any IB1-vs-RB1 T
        contrast.
