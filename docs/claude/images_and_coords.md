@@ -78,5 +78,10 @@ outlines match neither IB1 (two pieces) nor RB1 (three pieces) in the CosMx DNA 
   node section with follicle-like nodules.
 - `visium/CGSTYHY241210-1/images/V45F03-386-A1-CGSTYHY241210-1.tif` -- Aperio 20x, 13,948 x 14,733 RGB
   (series 2 is the slide label: "CGSTYHY241210-1", "S2025002..."). One near-square lymph node block.
+**H&E of the CosMx slides themselves is out for imaging (Joe, 2026-12-09).** Not yet known: same
+section after the CosMx run (per-cell registration to the DNA channel possible) or a serial section
+(region-level only); scan magnification and format. Planned use: an RNA-independent lymphocyte census to
+test where IB1's missing T cells went (`docs/claude/facts.md`, fact 10), calibrating the per-cell T call.
+H&E cannot tell T from B lymphocytes; only CD3 IHC on an adjacent section identifies T cells.
 Everything else large is Phenocycler / RNAscope fluorescence (`DLBCL_EBV_detection/image_files/`) or
 the CosMx morphology export (`DLBCL/CosMx/download/.../Morphology2D`, the source of our OME-TIFFs).
