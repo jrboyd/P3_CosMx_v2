@@ -1,0 +1,177 @@
+item_id,seq,repeat_of,cell_id,samp,kind,stratum_kind,stratum,celltype_argmax,celltype_cluster,cluster_status,halo_suspect,pc_tx,IGKC,IGLC,IGHG,IGHA1,IGHM,JCHAIN,MZB1,Area.um2,nCount_RNA,matched_to,match_dist,fov_id,X_px,Y_px,x0,y0,cx_win,cy_win,blank_frac
+3HCN,1,,c_1_7_4256,RB1,control,control,RB1_control,all_markers_0,B cell,confident,FALSE,9,7,0,0,0,2,0,0,27.6040009330175,527,c_1_146_2706,1.1,7,73409,7733,72994,7318,415.0,415.0,0.0
+DH93,2,,c_2_605_1352,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,273,0,108,156,0,0,6,3,94.9357726008704,904,,,605,45256,70146,44841,69731,415.0,415.0,0.0
+6YHF,3,,c_2_459_1759,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Endothelial,confident,FALSE,0,0,0,0,0,0,0,0,31.8719151233949,301,,,459,78674,36096,78259,35681,415.0,415.0,0.0
+MYFG,4,,c_1_31_2859,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,16,6,0,1,0,7,2,0,62.673234822763,931,,,31,56728,15297,56313,14882,415.0,415.0,0.0
+H6GR,5,,c_1_431_625,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,1,0,0,0,0,1,0,0,21.6867910894094,123,,,431,89082,123187,88667,122772,415.0,415.0,0.0
+PGJA,6,,c_2_613_1430,IB1,control,control,IB1_control,fibro,Endothelial,confident,FALSE,2,1,0,0,0,1,0,0,129.976071479156,912,c_2_613_703,0.71,613,78611,70019,78196,69604,415.0,415.0,0.0
+GNLV,7,,c_2_554_1043,IB1,plasma_call,cluster_only,IB1_cluster_only,Macrophage,Plasma cell,confident,TRUE,134,56,0,72,0,0,6,0,99.840257043372,1129,,,554,46232,56484,45817,56069,415.0,415.0,0.0
+66RA,8,,c_1_237_3203,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,179,0,85,80,1,0,8,5,34.6062737063825,866,,,237,9676,121873,9261,121458,415.0,415.0,0.0
+77WK,9,,c_2_6_542,IB1,control,control,IB1_control,ambiguous,Myeloid,confident,FALSE,0,0,0,0,0,0,0,0,59.0708258959698,190,c_2_6_1861,1.01,6,102953,166866,102538,166451,415.0,415.0,0.0
+C6ML,10,,c_2_303_297,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,55,0,31,23,1,0,0,0,115.928123415235,870,,,303,52003,107274,51588,106859,415.0,415.0,0.0
+RUJV,11,,c_1_201_3614,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,8,0,1,0,0,5,1,1,58.2606455750846,930,,,201,33346,143559,32931,143144,415.0,415.0,0.0
+VAAM,12,,c_1_100_1206,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,3,2,0,0,0,1,0,0,21.5421160321085,108,,,100,66794,35090,66379,34675,415.0,415.0,0.0
+C7WM,13,,c_2_550_773,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Stromal/FDC,weak_support,FALSE,0,0,0,0,0,0,0,0,70.297610342522,287,,,550,62180,56256,61765,55841,415.0,415.0,0.0
+EKGC,14,,c_2_136_1281,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,25,0,0,25,0,0,0,0,45.0952153607,249,,,136,34485,137894,34070,137479,415.0,415.0,0.0
+GUQA,15,,c_1_101_1425,RB1,control,control,RB1_control,ambiguous,Stromal/FDC,weak_support,FALSE,2,0,0,0,0,0,0,2,48.5384817244621,390,c_1_244_1605,1.01,101,73411,35403,72996,34988,415.0,415.0,0.0
+JHKU,16,,c_1_40_4800,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,23,7,0,13,0,2,0,1,32.3782778239482,481,,,40,78960,20956,78545,20541,415.0,415.0,0.0
+DHFP,17,,c_2_325_2846,IB1,control,control,IB1_control,all_markers_0,B cell,confident,FALSE,1,0,0,1,0,0,0,0,53.5297712013442,165,c_2_6_1861,0.42,325,44401,3603,43986,3188,415.0,415.0,0.0
+37NT,18,,c_1_253_3601,RB1,control,control,RB1_control,B,B cell,confident,FALSE,11,2,0,0,1,6,2,0,55.2224693717651,569,c_1_318_1203,0.91,253,8309,113829,7894,113414,415.0,415.0,0.0
+P4RF,19,,c_1_176_2402,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,1,0,0,0,0,1,0,0,25.6798226709151,130,,,176,92634,15561,92219,15146,415.0,415.0,0.0
+TEGM,20,,c_1_288_3278,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,23,12,0,11,0,0,0,0,75.7663275084972,115,,,288,31779,101481,31364,101066,415.0,415.0,0.0
+RM3U,21,,c_2_129_3685,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,7,3,0,4,0,0,0,0,34.8088187866038,81,,,129,50584,144213,50169,143798,415.0,415.0,0.0
+PVAF,22,,c_1_411_793,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,32,1,9,9,0,2,11,0,35.6045316017589,381,,,411,92711,110508,92296,110093,415.0,415.0,0.0
+VRW4,23,,c_2_734_2991,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,277,1,93,167,0,2,5,9,80.1933842619056,1221,,,734,11931,54607,11516,54192,415.0,415.0,0.0
+TMLC,24,,c_2_557_2538,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,20.2400405164001,111,,,557,31234,58129,30819,57714,415.0,415.0,0.0
+DKQY,25,,c_1_38_2721,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,17,8,1,0,0,8,0,0,51.4464503762108,1049,,,38,73703,19316,73288,18901,415.0,415.0,0.0
+J9EP,26,,c_1_387_2943,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,9,5,0,0,0,3,1,0,40.0026533437072,360,,,387,84732,103955,84317,103540,415.0,415.0,0.0
+WFH6,27,,c_1_146_2706,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,33,30,0,0,0,2,0,1,30.2949569988148,482,,,146,73157,49259,72742,48844,415.0,415.0,0.0
+4U7Y,28,,c_2_159_605,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,385,181,1,200,0,0,0,3,118.720352021143,1270,,,159,116038,135035,115623,134620,415.0,415.0,0.0
+4DC4,29,,c_2_737_1664,IB1,plasma_call,cluster_only,IB1_cluster_only,endo,Plasma cell,confident,TRUE,27,6,1,15,0,5,0,0,54.42675655661,688,,,737,12287,48595,11872,48180,415.0,415.0,0.0
+JVML,30,,c_2_670_1567,IB1,control,control,IB1_control,fibro,Stromal/FDC,confident,FALSE,1,1,0,0,0,0,0,0,18.9234974949617,100,c_2_557_2538,0.97,670,55191,87006,54776,86591,415.0,415.0,0.0
+FXTE,31,,c_2_372_1818,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Hodgkin chemokine niche,module_call,FALSE,2,0,0,0,0,0,0,2,100.968722490319,775,,,372,33921,14574,33506,14159,415.0,415.0,0.0
+AF4G,32,,c_1_436_2343,RB1,control,control,RB1_control,ambiguous,B cell,confident,FALSE,8,4,0,0,0,4,0,0,67.7223943225655,1236,c_1_389_3091,0.13,436,84390,116219,83975,115804,415.0,415.0,0.0
+9L49,33,,c_2_623_761,IB1,plasma_call,cluster_only,IB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,119,0,14,105,0,0,0,0,99.9270620777525,1523,,,623,57225,73241,56810,72826,415.0,415.0,0.0
+QCCL,34,,c_1_353_3491,RB1,control,control,RB1_control,ambiguous,B cell,confident,FALSE,2,0,2,0,0,0,0,0,133.838895509091,1214,c_1_209_1915,0.91,353,103331,83655,102916,83240,415.0,415.0,0.0
+C79Y,35,,c_1_40_4803,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,89,42,0,2,0,27,15,3,36.0964267965821,1156,,,40,81472,20962,81057,20547,415.0,415.0,0.0
+TAH6,36,,c_2_188_1482,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,39.1346029999016,123,,,188,68950,129582,68535,129167,415.0,415.0,0.0
+VXDP,37,,c_2_70_825,IB1,control,control,IB1_control,endo,Endothelial,confident,FALSE,0,0,0,0,0,0,0,0,110.546211283641,685,c_2_204_64,1.03,70,121405,150282,120990,149867,415.0,415.0,0.0
+3UNF,38,,c_1_90_3633,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,8,1,0,0,0,4,1,2,107.464632563131,1219,,,90,34173,33473,33758,33058,415.0,415.0,0.0
+RC7J,39,,c_1_120_2038,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,0,0,0,0,0,0,0,0,29.8030618039916,155,,,120,41180,40229,40765,39814,415.0,415.0,0.0
+P9QG,40,,c_2_37_1504,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,39,15,0,23,0,0,0,1,78.9057762519274,767,,,37,108442,159316,108027,158901,415.0,415.0,0.0
+JYKN,41,,c_1_78_1347,RB1,control,control,RB1_control,fibro,Stromal/FDC,weak_support,FALSE,2,2,0,0,0,0,0,0,36.8487370945469,473,c_1_149_3892,1.01,78,85802,30962,85387,30547,415.0,415.0,0.0
+3XTT,42,,c_2_321_530,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,167,89,0,77,0,0,0,1,78.384946045644,698,,,321,61481,751,61066,336,415.0,415.0,0.0
+FRVJ,43,,c_1_30_2353,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,329,154,0,2,0,111,56,6,76.518637806462,1332,,,30,58311,14989,57896,14574,415.0,415.0,0.0
+RUHD,44,,c_1_276_480,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,8,3,0,0,0,3,2,0,30.4106970446555,249,,,276,17515,102628,17100,102213,415.0,415.0,0.0
+DXCQ,45,,c_2_457_2723,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Hodgkin chemokine niche,module_call,FALSE,3,1,1,1,0,0,0,0,72.6992162937174,878,,,457,88361,36897,87946,36482,415.0,415.0,0.0
+JGAX,46,,c_2_501_2137,IB1,control,control,IB1_control,Monocyte,Myeloid,confident,FALSE,2,0,1,1,0,0,0,0,121.498113121321,1386,c_2_461_2059,0.42,501,50920,45242,50505,44827,415.0,415.0,0.0
+679X,47,,c_1_318_1203,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,9,4,0,0,0,2,0,3,54.5714316139109,497,,,318,46124,86261,45709,85846,415.0,415.0,0.0
+9TKX,48,,c_2_395_382,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,54,26,0,28,0,0,0,0,58.1449055292439,193,,,395,44103,17464,43688,17049,415.0,415.0,0.0
+6A94,49,,c_2_6_1552,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,8,0,2,6,0,0,0,0,58.7091382527175,99,,,6,101571,167837,101156,167422,415.0,415.0,0.0
+MEKW,50,,c_1_209_1915,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,82,9,24,0,30,2,14,3,126.098779943491,1347,,,209,26828,142222,26413,141807,415.0,415.0,0.0
+T76R,51,,c_1_321_1843,RB1,control,control,RB1_control,endo,Endothelial,confident,FALSE,2,0,0,1,0,1,0,0,78.6164261373255,831,c_1_6_740,0.44,321,37277,82626,36862,82211,415.0,415.0,0.0
+AT9Q,52,,c_2_613_1452,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,47,23,1,22,0,0,0,1,94.6174874748084,704,,,613,80627,70048,80212,69633,415.0,415.0,0.0
+W7UF,53,,c_1_394_357,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,6,1,0,0,0,3,0,2,97.3807810692561,528,,,394,116045,93220,115630,92805,415.0,415.0,0.0
+CYCG,54,,c_2_461_2059,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Stromal/FDC,confident,FALSE,0,0,0,0,0,0,0,0,122.88699367141,1305,,,461,71705,36395,71290,35980,415.0,415.0,0.0
+VQ9Q,55,,c_1_214_639,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,10,7,0,0,0,2,1,0,88.7002776312003,691,,,214,18817,136841,18402,136426,415.0,415.0,0.0
+RWN7,56,,c_2_452_2441,IB1,control,control,IB1_control,T_unresolved,T cell,confident,FALSE,0,0,0,0,0,0,0,0,24.262007109366,52,c_2_369_3588,0.42,452,70538,32112,70123,31697,415.0,415.0,0.0
+FXLR,57,,c_2_127_2624,IB1,control,control,IB1_control,below_background,B cell,confident,FALSE,0,0,0,0,0,0,0,0,23.1480091681488,56,c_2_369_3588,1.07,127,57186,144290,56771,143875,415.0,415.0,0.0
+9PT3,58,,c_1_278_1634,RB1,control,control,RB1_control,B,Endothelial,confident,FALSE,2,2,0,0,0,0,0,0,39.2214080342822,102,c_1_221_1945,0.11,278,28071,103763,27656,103348,415.0,415.0,0.0
+7KHX,59,,c_1_244_1605,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,49.2907920224269,336,,,244,42089,120809,41674,120394,415.0,415.0,0.0
+CTAC,60,,c_1_315_2930,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,241,112,0,0,0,91,37,1,44.7479952231777,558,,,315,31009,88067,30594,87652,415.0,415.0,0.0
+PG4D,61,,c_2_376_2686,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,33.0727180989927,181,,,376,50104,15649,49689,15234,415.0,415.0,0.0
+GPTU,62,,c_2_7_1774,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,108,41,0,61,0,0,2,4,98.1041563557608,594,,,7,96080,168237,95665,167822,415.0,415.0,0.0
+R3RN,63,,c_2_84_2270,IB1,plasma_call,cluster_only,IB1_cluster_only,endo,Plasma cell,confident,TRUE,1,0,0,0,1,0,0,0,83.3328330053358,262,,,84,63067,152703,62652,152288,415.0,415.0,0.0
+U6R6,64,,c_1_17_3822,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,17,10,0,1,0,5,1,0,89.3368478833244,1127,,,17,66820,11771,66405,11356,415.0,415.0,0.0
+JD33,65,,c_2_505_2624,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,pDC,module_call,FALSE,11,0,0,0,1,6,3,1,105.149831646316,1831,,,505,68761,46093,68346,45678,415.0,415.0,0.0
+UWA6,66,,c_2_647_1280,IB1,control,control,IB1_control,NK,Hodgkin chemokine niche,module_call,FALSE,0,0,0,0,0,0,0,0,114.032880164593,833,c_2_99_2014,1.13,647,88784,78330,88369,77915,415.0,415.0,0.0
+KVRW,67,,c_2_677_856,IB1,plasma_call,cluster_only,IB1_cluster_only,B,Plasma cell,confident,TRUE,22,1,3,6,12,0,0,0,65.3786583942904,714,,,677,91090,81910,90675,81495,415.0,415.0,0.0
+Q7PX,68,,c_1_329_3191,RB1,control,control,RB1_control,B,B cell,confident,FALSE,2,2,0,0,0,0,0,0,54.4990940852604,434,c_1_139_2256,0.43,329,33150,79771,32735,79356,415.0,415.0,0.0
+N7KJ,69,,c_2_573_1377,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,319,138,0,4,138,0,34,5,45.3266954523815,1217,,,573,62189,61345,61774,60930,415.0,415.0,0.0
+H3UA,70,,c_1_17_1769,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,198,0,88,0,1,79,29,1,52.7919284091095,943,,,17,68839,10019,68424,9604,415.0,415.0,0.0
+P6GM,71,,c_1_406_3513,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,4,2,0,0,0,2,0,0,66.5071238412376,610,,,406,116009,113532,115594,113117,415.0,415.0,0.0
+YK64,72,,c_1_147_3086,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,6,0,0,0,1,5,0,0,14.5253757530134,210,,,147,66271,49463,65856,49048,415.0,415.0,0.0
+JPQ3,73,,c_2_583_2877,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Endothelial,confident,FALSE,1,0,0,0,0,0,0,1,70.3410128597123,429,,,583,73637,67228,73222,66813,415.0,415.0,0.0
+KYF9,74,,c_1_210_3478,RB1,control,control,RB1_control,B,B cell,confident,FALSE,9,2,0,0,0,6,1,0,59.7942011824745,367,c_1_139_2256,1.08,210,24695,144086,24280,143671,415.0,415.0,0.0
+QP3T,75,,c_1_84_3058,RB1,plasma_call,cluster_only,RB1_cluster_only,below_background,Plasma cell,confident,TRUE,9,4,0,0,0,4,0,1,69.7333776190484,517,,,84,57767,32400,57352,31985,415.0,415.0,0.0
+UGUH,76,,c_2_376_1933,IB1,plasma_call,cluster_only,IB1_cluster_only,NK,Plasma cell,confident,TRUE,28,0,13,0,0,15,0,0,95.4710703128839,773,,,376,48946,14810,48531,14395,415.0,415.0,0.0
+3TKK,77,,c_2_662_961,IB1,control,control,IB1_control,ambiguous,Myeloid,confident,FALSE,0,0,0,0,0,0,0,0,79.2963989066399,723,c_2_37_1504,0.4,662,86553,86402,86138,85987,415.0,415.0,0.0
+PJPE,78,,c_1_298_506,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,5,1,1,2,0,1,0,0,81.018032088521,766,,,298,35439,94186,35024,93771,415.0,415.0,0.0
+TXLJ,79,,c_1_134_773,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,204,81,0,69,0,0,54,0,95.4276677956936,1024,,,134,76669,43272,76254,42857,415.0,415.0,0.0
+FXRU,80,TMLC,c_2_557_2538,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,20.2400405164001,111,,,557,31234,58129,30819,57714,415.0,415.0,0.0
+PCAF,81,,c_2_99_2014,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,86,39,0,45,0,0,0,2,107.681645149082,720,,,99,65912,148393,65497,147978,415.0,415.0,0.0
+TUE4,82,,c_2_684_2115,IB1,control,control,IB1_control,fibro,Stromal/FDC,confident,FALSE,0,0,0,0,0,0,0,0,58.3474506094652,572,c_2_345_1440,0.53,684,90775,75778,90360,75363,415.0,415.0,0.0
+LGJ3,83,,c_1_385_3770,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,3,3,0,0,0,0,0,0,25.8389652339461,100,,,385,75217,104990,74802,104575,415.0,415.0,0.0
+ECLK,84,,c_2_668_1790,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,76.1280151517495,351,,,668,62356,87412,61941,86997,415.0,415.0,0.0
+VFHK,85,,c_1_66_521,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,28,23,0,2,0,3,0,0,88.0926423905364,1338,,,66,53996,26019,53581,25604,415.0,415.0,0.0
+73HN,86,,c_2_369_3588,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,1,1,0,0,0,0,0,0,25.2602650047424,51,,,369,19240,16789,18825,16374,415.0,415.0,0.0
+9GGA,87,,c_2_511_771,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,138,6,51,81,0,0,0,0,110.329198697689,1411,,,511,79930,47875,79515,47460,415.0,415.0,0.0
+GGXH,88,,c_1_346_1352,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,1,0,0,0,0,0,1,0,59.7652661710143,54,,,346,81384,86339,80969,85924,415.0,415.0,0.0
+VXVM,89,,c_1_73_1942,RB1,control,control,RB1_control,B,B cell,confident,FALSE,15,4,1,3,1,5,1,0,38.252085150366,1080,c_1_40_4803,0.74,73,85210,27220,84795,26805,415.0,415.0,0.0
+YCUK,90,,c_2_656_2447,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,146,3,50,0,1,82,8,2,71.6720233868808,828,,,656,61955,83765,61540,83350,415.0,415.0,0.0
+YPKX,91,,c_2_262_1867,IB1,control,control,IB1_control,fibro,Hodgkin chemokine niche,module_call,FALSE,3,1,0,0,0,1,0,1,73.4515265916823,692,c_2_259_2442,1.24,262,74995,112814,74580,112399,415.0,415.0,0.0
+GGPM,92,,c_1_117_2723,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,222,154,0,2,0,65,1,0,102.545680614899,1392,,,117,53150,40735,52735,40320,415.0,415.0,0.0
+GLCP,93,,c_1_26_1468,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,T cell,confident,FALSE,1,0,0,1,0,0,0,0,61.1686142268333,716,,,26,74357,14109,73942,13694,415.0,415.0,0.0
+K39U,94,,c_1_96_1208,RB1,control,control,RB1_control,ambiguous,NK cell,confident,FALSE,0,0,0,0,0,0,0,0,62.9336499259047,742,c_1_26_1468,0.37,96,51466,35120,51051,34705,415.0,415.0,0.0
+UAVP,95,,c_2_328_1003,IB1,plasma_call,cluster_only,IB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,122,63,1,56,0,0,1,1,65.8126835661932,801,,,328,32920,1044,32505,629,415.0,415.0,0.0
+4FNY,96,,c_2_447_2507,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Myeloid,confident,FALSE,5,0,0,1,0,2,0,2,85.387218819009,571,,,447,49132,32999,48717,32584,415.0,415.0,0.0
+DDUD,97,,c_1_21_3966,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,95,66,0,0,0,25,4,0,36.9210746231974,426,,,21,75001,11837,74586,11422,415.0,415.0,0.0
+UWC9,98,,c_1_298_2785,RB1,plasma_call,cluster_only,RB1_cluster_only,Monocyte,Plasma cell,confident,TRUE,4,1,0,1,0,2,0,0,79.6870215613524,621,,,298,36908,96781,36493,96366,415.0,415.0,0.0
+AHNT,99,,c_1_35_3675,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,123,72,0,0,0,38,9,4,32.349342812488,431,,,35,60408,19969,59993,19554,415.0,415.0,0.0
+L39W,100,,c_1_6_740,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,T cell,confident,FALSE,4,1,0,0,0,0,0,3,75.6505874626564,857,,,6,60914,4914,60499,4499,415.0,415.0,0.0
+DGGX,101,,c_2_198_806,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Stromal/FDC,confident,FALSE,2,0,0,2,0,0,0,0,105.612791829679,404,,,198,114692,131120,114277,130705,415.0,415.0,0.0
+3RU4,102,,c_1_321_3753,RB1,control,control,RB1_control,B,T cell,confident,FALSE,1,0,0,0,0,1,0,0,22.0484787326618,129,c_1_431_625,0.36,321,35639,84384,35224,83969,415.0,415.0,0.0
+3WXN,103,AF4G,c_1_436_2343,RB1,control,control,RB1_control,ambiguous,B cell,confident,FALSE,8,4,0,0,0,4,0,0,67.7223943225655,1236,c_1_389_3091,0.13,436,84390,116219,83975,115804,415.0,415.0,0.0
+XHKE,104,,c_2_352_656,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,77,32,0,43,0,0,2,0,79.8316966186533,1173,,,352,77299,9257,76884,8842,415.0,415.0,0.0
+VFFT,105,,c_2_582_702,IB1,control,control,IB1_control,ambiguous,Endothelial,confident,FALSE,0,0,0,0,0,0,0,0,95.8327579561362,992,c_2_482_591,0.71,582,80203,64797,79788,64382,415.0,415.0,0.0
+QGWL,106,,c_2_271_3455,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,22,9,0,13,0,0,0,0,37.485307346671,74,,,271,71141,105938,70726,105523,415.0,415.0,0.0
+KQA4,107,,c_2_538_1307,IB1,plasma_call,cluster_only,IB1_cluster_only,B,Plasma cell,confident,TRUE,14,0,7,7,0,0,0,0,58.8682808157485,214,,,538,65519,52911,65104,52496,415.0,415.0,0.0
+XMAY,108,,c_2_376_3523,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,129,56,3,68,0,2,0,0,73.9434217865055,1134,,,376,49453,16550,49038,16135,415.0,415.0,0.0
+9VNK,109,,c_1_312_3033,RB1,control,control,RB1_control,B,B cell,confident,FALSE,26,9,0,3,0,13,1,0,62.9191824201746,1138,c_1_389_3091,1,312,21039,88251,20624,87836,415.0,415.0,0.0
+TPPT,110,,c_1_105_1821,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,9,8,0,0,0,1,0,0,88.497732550979,1226,,,105,90030,35823,89615,35408,415.0,415.0,0.0
+KEVX,111,,c_2_290_1342,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Hodgkin chemokine niche,module_call,FALSE,3,2,0,0,1,0,0,0,69.7912476419688,805,,,290,59992,112414,59577,111999,415.0,415.0,0.0
+RLHC,112,,c_2_743_3659,IB1,control,control,IB1_control,CD8_T,Hodgkin chemokine niche,module_call,FALSE,0,0,0,0,0,0,0,0,95.1672526925519,910,c_2_637_380,0.97,743,8260,42203,7845,41788,415.0,415.0,0.0
+NVRX,113,JHKU,c_1_40_4800,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,23,7,0,13,0,2,0,1,32.3782778239482,481,,,40,78960,20956,78545,20541,415.0,415.0,0.0
+JLLU,114,,c_1_282_1606,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,0,0,0,0,0,0,0,0,21.2382984117766,61,,,282,6259,99250,5844,98835,415.0,415.0,0.0
+DEXF,115,,c_1_48_2404,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,184,62,0,0,9,75,37,1,37.8180599784632,827,,,48,71347,23361,70932,22946,415.0,415.0,0.0
+RYFP,116,,c_2_552_863,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,218,117,1,95,0,0,2,3,120.022427536852,1330,,,552,52075,56430,51660,56015,415.0,415.0,0.0
+JWLH,117,,c_1_389_3091,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,31,15,0,1,1,13,1,0,67.6789918053752,1261,,,389,91985,104309,91570,103894,415.0,415.0,0.0
+397G,118,,c_1_244_3028,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,7,3,0,0,0,3,0,1,109.750498468486,1232,,,244,39498,122684,39083,122269,415.0,415.0,0.0
+J63Y,119,QCCL,c_1_353_3491,RB1,control,control,RB1_control,ambiguous,B cell,confident,FALSE,2,0,2,0,0,0,0,0,133.838895509091,1214,c_1_209_1915,0.91,353,103331,83655,102916,83240,415.0,415.0,0.0
+MY37,120,,c_2_426_1071,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,pDC,module_call,FALSE,7,0,2,0,0,0,5,0,84.446830946553,819,,,426,67628,26835,67213,26420,415.0,415.0,0.0
+AFYX,121,,c_1_288_2166,RB1,control,control,RB1_control,B,B cell,confident,FALSE,8,6,0,0,0,2,0,0,84.3600259121724,648,c_1_298_2785,0.64,288,33496,100307,33081,99892,415.0,415.0,0.0
+XWL9,122,,c_2_611_2426,IB1,control,control,IB1_control,B,Stromal/FDC,confident,FALSE,2,0,0,0,1,1,0,0,92.2448165350731,890,c_2_482_591,0.11,611,69258,71332,68843,70917,415.0,415.0,0.0
+ETL6,123,CTAC,c_1_315_2930,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,241,112,0,0,0,91,37,1,44.7479952231777,558,,,315,31009,88067,30594,87652,415.0,415.0,0.0
+KC9F,124,,c_2_204_64,IB1,plasma_call,cluster_only,IB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,137,76,0,53,8,0,0,0,101.214670087731,632,,,204,109168,124164,108753,123749,415.0,415.0,0.0
+M97F,125,,c_1_425_3671,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,7,1,1,0,0,5,0,0,53.6021087299947,859,,,425,88159,121761,87744,121346,415.0,415.0,0.0
+CR7G,126,,c_1_237_501,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,27,17,0,0,10,0,0,0,67.6211217824548,694,,,237,11494,119579,11079,119164,415.0,415.0,0.0
+EKJE,127,,c_1_134_3289,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,0,0,0,0,0,0,0,0,25.7666277052957,142,,,134,75430,45524,75015,45109,415.0,415.0,0.0
+FUFD,128,,c_2_613_703,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,147,0,22,0,0,107,16,2,138.728912445862,874,,,613,80348,69017,79933,68602,415.0,415.0,0.0
+76YE,129,,c_2_345_1440,IB1,plasma_call,cluster_only,IB1_cluster_only,below_background,Plasma cell,confident,TRUE,40,13,0,27,0,0,0,0,58.5789307011467,619,,,345,26345,5723,25930,5308,415.0,415.0,0.0
+HH67,130,AT9Q,c_2_613_1452,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,47,23,1,22,0,0,0,1,94.6174874748084,704,,,613,80627,70048,80212,69633,415.0,415.0,0.0
+N33E,131,,c_2_382_717,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Hodgkin chemokine niche,module_call,FALSE,0,0,0,0,0,0,0,0,109.519018376804,1026,,,382,73373,13802,72958,13387,415.0,415.0,0.0
+LEFE,132,,c_1_211_2478,RB1,control,control,RB1_control,Monocyte,Myeloid,confident,FALSE,6,2,1,0,1,1,1,0,83.2170929594951,1943,c_1_35_4157,1.02,211,27648,138463,27233,138048,415.0,415.0,0.0
+C39V,133,,c_1_235_649,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,3,0,0,0,0,2,0,1,55.0054567858137,375,,,235,6767,119721,6352,119306,415.0,415.0,0.0
+LFVV,134,,c_2_41_3495,IB1,control,control,IB1_control,fibro,Stromal/FDC,confident,FALSE,1,0,1,0,0,0,0,0,108.89691563041,356,c_2_198_806,0.9,41,91885,161817,91470,161402,415.0,415.0,0.0
+E7QP,135,,c_2_399_640,IB1,control,control,IB1_control,ambiguous,Myeloid,confident,FALSE,0,0,0,0,0,0,0,0,58.5065931724962,376,c_2_21_3894,1.15,399,28193,17808,27778,17393,415.0,415.0,0.0
+6QET,136,,c_1_136_3701,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,6,2,0,0,0,4,0,0,67.8960043913266,1034,,,136,85015,45773,84600,45358,415.0,415.0,0.0
+LMFA,137,,c_2_515_872,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Stromal/FDC,weak_support,FALSE,2,0,0,0,0,1,0,1,81.4231222489635,1271,,,515,61633,47741,61218,47326,415.0,415.0,0.0
+JGRT,138,,c_2_259_2442,IB1,plasma_call,cluster_only,IB1_cluster_only,NK,Plasma cell,confident,TRUE,58,8,22,27,1,0,0,0,80.4972018822376,785,,,259,74636,105441,74221,105026,415.0,415.0,0.0
+X6Q6,139,,c_1_393_480,RB1,control,control,RB1_control,all_markers_0,B cell,confident,FALSE,1,0,0,0,0,1,0,0,44.6033201658768,306,c_1_244_1605,1.18,393,110777,93218,110362,92803,415.0,415.0,0.0
+CKCH,140,TXLJ,c_1_134_773,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,204,81,0,69,0,0,54,0,95.4276677956936,1024,,,134,76669,43272,76254,42857,415.0,415.0,0.0
+6FM9,141,,c_1_149_3892,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,59,31,0,0,0,15,11,2,35.9372842335511,548,,,149,58044,50287,57629,49872,415.0,415.0,0.0
+DWEC,142,,c_1_403_2090,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,16,7,0,0,0,6,3,0,73.9144867750453,584,,,403,99285,107638,98870,107223,415.0,415.0,0.0
+4H7T,143,,c_2_698_2574,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,215,108,0,105,0,0,1,1,43.5616597533101,492,,,698,89846,58641,89431,58226,415.0,415.0,0.0
+QT9P,144,,c_1_158_3445,RB1,control,control,RB1_control,B,B cell,confident,FALSE,9,6,0,1,0,1,1,0,76.5475728179222,883,c_1_387_2884,0.36,158,43865,54369,43450,53954,415.0,415.0,0.0
+4EDF,145,JGAX,c_2_501_2137,IB1,control,control,IB1_control,Monocyte,Myeloid,confident,FALSE,2,0,1,1,0,0,0,0,121.498113121321,1386,c_2_461_2059,0.42,501,50920,45242,50505,44827,415.0,415.0,0.0
+RJEF,146,,c_2_87_1009,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,0,0,0,0,0,0,0,0,48.4516766900816,175,,,87,51560,150286,51145,149871,415.0,415.0,0.0
+J63U,147,,c_1_423_1459,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,7,2,0,2,0,2,1,0,59.0129558730495,889,,,423,97689,119682,97274,119267,415.0,415.0,0.0
+VY7F,148,9L49,c_2_623_761,IB1,plasma_call,cluster_only,IB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,119,0,14,105,0,0,0,0,99.9270620777525,1523,,,623,57225,73241,56810,72826,415.0,415.0,0.0
+AGRD,149,,c_2_21_3894,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,7,0,0,0,0,6,0,1,64.6408156020556,345,,,21,70484,165769,70069,165354,415.0,415.0,0.0
+H3NP,150,,c_1_161_3797,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,128,59,0,0,0,51,17,1,28.8771414372657,683,,,161,59534,54576,59119,54161,415.0,415.0,0.0
+CKVQ,151,,c_1_228_3495,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,8,3,0,0,0,5,0,0,52.3434357314766,757,,,228,14672,126733,14257,126318,415.0,415.0,0.0
+DTJ6,152,,c_2_739_2665,IB1,control,control,IB1_control,ambiguous,Myeloid,confident,FALSE,0,0,0,0,0,0,0,0,72.323061144735,664,c_2_37_1504,1.3,739,4913,45314,4498,44899,415.0,415.0,0.0
+DT9H,153,,c_2_54_1538,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,65,19,3,40,3,0,0,0,73.9868243036957,345,,,54,52984,155112,52569,154697,415.0,415.0,0.0
+MHA3,154,YK64,c_1_147_3086,RB1,plasma_call,cluster_only,RB1_cluster_only,B,Plasma cell,confident,TRUE,6,0,0,0,1,5,0,0,14.5253757530134,210,,,147,66271,49463,65856,49048,415.0,415.0,0.0
+6N4T,155,RUJV,c_1_201_3614,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,8,0,1,0,0,5,1,1,58.2606455750846,930,,,201,33346,143559,32931,143144,415.0,415.0,0.0
+9TDK,156,,c_1_136_2887,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,B cell,confident,FALSE,11,1,1,0,0,6,1,2,65.5233334515913,786,,,136,83840,45030,83425,44615,415.0,415.0,0.0
+UEPC,157,,c_2_6_1861,IB1,plasma_call,cluster_only,IB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,0,0,0,0,0,0,0,0,55.7288320723183,168,,,6,103024,168158,102609,167743,415.0,415.0,0.0
+VCMT,158,,c_2_200_1750,IB1,control,control,IB1_control,T_unresolved,Myeloid,confident,FALSE,0,0,0,0,0,0,0,0,60.8792641122315,223,c_2_538_1307,0.43,200,123951,130553,123536,130138,415.0,415.0,0.0
+3FGP,159,,c_1_37_613,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,31,1,6,16,0,1,5,2,34.5484036834621,201,,,37,66710,17600,66295,17185,415.0,415.0,0.0
+LCRK,160,YCUK,c_2_656_2447,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,146,3,50,0,1,82,8,2,71.6720233868808,828,,,656,61955,83765,61540,83350,415.0,415.0,0.0
+HKU4,161,,c_1_318_1014,RB1,control,control,RB1_control,B,Hodgkin chemokine niche,module_call,FALSE,4,3,0,1,0,0,0,0,37.3116972779099,367,c_1_411_793,0.53,318,44656,86063,44241,85648,415.0,415.0,0.0
+KUEP,162,,c_2_482_591,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,143,0,16,112,0,0,12,3,92.7222442241662,903,,,482,56575,39133,56160,38718,415.0,415.0,0.0
+KNPJ,163,,c_1_221_1945,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,6,5,0,0,0,1,0,0,38.8886554024901,101,,,221,26792,129855,26377,129440,415.0,415.0,0.0
+WGKU,164,,c_2_400_3401,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,B cell,confident,FALSE,0,0,0,0,0,0,0,0,35.8215441877103,256,,,400,22287,20626,21872,20211,415.0,415.0,0.0
+RFYE,165,,c_1_36_4374,RB1,plasma_call,both_ig,RB1_both_ig,PC,Plasma cell,confident,TRUE,460,210,0,236,2,0,0,12,78.4862185857547,1345,,,36,65328,20824,64913,20409,415.0,415.0,0.0
+RQTM,166,,c_2_329_1161,IB1,plasma_call,cluster_only,IB1_cluster_only,NK,Plasma cell,confident,TRUE,114,81,1,32,0,0,0,0,58.5355281839564,893,,,329,26200,1276,25785,861,415.0,415.0,0.0
+9QED,167,,c_2_642_3092,IB1,plasma_call,argmax_only,IB1_argmax_only,PC,Endothelial,confident,FALSE,1,0,0,0,1,0,0,0,53.7757187987558,703,,,642,66788,80138,66373,79723,415.0,415.0,0.0
+LA4C,168,,c_2_740_1706,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,44,0,19,25,0,0,0,0,43.5616597533101,397,,,740,2995,45903,2580,45488,415.0,415.0,0.0
+JYFE,169,GPTU,c_2_7_1774,IB1,plasma_call,both_ig,IB1_both_ig,PC,Plasma cell,confident,TRUE,108,41,0,61,0,0,2,4,98.1041563557608,594,,,7,96080,168237,95665,167822,415.0,415.0,0.0
+4QNN,170,GGXH,c_1_346_1352,RB1,plasma_call,cluster_only,RB1_cluster_only,all_markers_0,Plasma cell,confident,TRUE,1,0,0,0,0,0,1,0,59.7652661710143,54,,,346,81384,86339,80969,85924,415.0,415.0,0.0
+9P3T,171,KYF9,c_1_210_3478,RB1,control,control,RB1_control,B,B cell,confident,FALSE,9,2,0,0,0,6,1,0,59.7942011824745,367,c_1_139_2256,1.08,210,24695,144086,24280,143671,415.0,415.0,0.0
+X6JG,172,TUE4,c_2_684_2115,IB1,control,control,IB1_control,fibro,Stromal/FDC,confident,FALSE,0,0,0,0,0,0,0,0,58.3474506094652,572,c_2_345_1440,0.53,684,90775,75778,90360,75363,415.0,415.0,0.0
+MJ6V,173,,c_1_212_1590,RB1,plasma_call,cluster_only,RB1_cluster_only,ambiguous,Plasma cell,confident,TRUE,9,3,2,0,0,3,1,0,42.462129317823,274,,,212,22521,137677,22106,137262,415.0,415.0,0.0
+EPQ4,174,,c_1_355_1358,RB1,control,control,RB1_control,B,B cell,confident,FALSE,5,2,0,3,0,0,0,0,33.275263179214,547,c_1_149_3892,0.77,355,100439,85536,100024,85121,415.0,415.0,0.0
+AX4H,175,,c_2_540_286,IB1,control,control,IB1_control,fibro,pDC,module_call,FALSE,0,0,0,0,0,0,0,0,46.5130309222491,185,c_2_87_1009,0.55,540,76255,51443,75840,51028,415.0,415.0,0.0
+DUHC,176,,c_1_314_807,RB1,plasma_call,argmax_only,RB1_argmax_only,PC,pDC,module_call,FALSE,2,1,0,0,0,1,0,0,52.3000332142863,560,,,314,28350,86286,27935,85871,415.0,415.0,0.0
