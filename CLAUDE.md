@@ -134,6 +134,10 @@ One line each; the detail file has the evidence and the claims that must not be 
   rosettes or edge spill-over, step 47, explains that: it is transcripts over the nucleus). **Never show step-29 ROI PNGs, the full step-38 report or anything from steps
   39-42 to the reviewer.** Open items before phase 2 are listed at the end of
   `docs/claude/pathology_review.md`.
+- **Plasma-cell review (`plasma_review_app/`)**: blinded 1-5 plasma-morphology score for Ben Lee,
+  forked from the HRS app; strata = both callers + Ig >= 20 / argmax-only / cluster-only / matched
+  non-PC controls, both slides. Code and keys in the repo, tiles and bundles in the data folder;
+  its README has the build command. Argmax-only cells carry almost no own Ig (median 1 IB1, 5 RB1).
 - **Images**: OME-TIFFs are on scratch; go through `scripts/lib/cosmx_tiff.R`. **Canvas px
   reverses BOTH axes; slide mm reverses NEITHER.** Detail: `docs/claude/images_and_coords.md`.
 - **Figures**: FL orange `#eb6834`, Hodgkin blue `#0b3d7a`; `SAMP_COLS = c(IB1 = "#2a78d6",

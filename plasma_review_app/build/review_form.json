@@ -1,0 +1,25 @@
+{
+  "form_version": "pc-1",
+  "gate": {
+    "key": "adequate",
+    "label": "Image adequate to judge this cell",
+    "help": "In focus, tissue present, no staining or fixation artefact over the cell. If No, the score is skipped and only notes are kept."
+  },
+  "checklist": [],
+  "answers": [
+    {"value": "yes", "label": "Yes", "key": "y"},
+    {"value": "no", "label": "No", "key": "n"}
+  ],
+  "confidence": {
+    "key": "pc_score",
+    "label": "Morphology consistent with a plasma cell",
+    "levels": [
+      {"value": 1, "label": "Not a plasma cell"},
+      {"value": 2, "label": "Probably not"},
+      {"value": 3, "label": "Indeterminate"},
+      {"value": 4, "label": "Probably"},
+      {"value": 5, "label": "Definitely plasma-cell-like"}
+    ],
+    "help": "Morphology only: no plasma-cell protein stain (CD138, MUM1/IRF4, light chains) is on this slide, so 5 means 'as plasma-cell-like as these four stains can show'. Use the adequacy question, not 3, for images you cannot read."
+  }
+}
