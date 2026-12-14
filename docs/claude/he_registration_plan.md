@@ -28,7 +28,7 @@ per-cell match the step-49 question needs. Edit it as stages land; delete stages
   from where the others put it; pieces 1 and 3 differ by 4.3 deg / 0.3 mm and 0.6 deg / 0.06 mm. Pieces of one section stuck to
   one slide cannot move like that, so **RB1's H&E is very likely a serial section**, not the CosMx section
   stained afterwards. Together with the label date (cut 2025-12-12; the run started 2025-12-18) the default
-  assumption for BOTH slides is now "serial, unproven either way" until stage 3's test.
+  assumption for BOTH slides became "serial"; step 52 confirmed it (below).
 - **The 2024 clinical slides are other levels of the block** and their tissue is LARGER: best scale 0.85-0.90
   (IB1's A1, all 17 slides at 78-98 deg, Dice 0.91-0.95) and 0.8-0.9 (RB1 candidates). Useful for orientation
   and region-level reading, never for cell matching.
@@ -36,60 +36,36 @@ per-cell match the step-49 question needs. Edit it as stages land; delete stages
   A2's 0.82), but A2 carries the two features the RB1 CosMx section has (a ragged piece with debris at one
   edge, and a tailed piece) and A3 has neither. Smooth ovals fit any smooth mask, so Dice cannot decide this.
 
-## Status 2026-12-13 (step 52 smoke, IB1 piece 1): read before continuing
+## Stages 2-3 (done: step 52, 2026-12-14) -- RESULT: both CosMx-section H&Es are SERIAL sections
 
-- **The per-piece affine (stage 2) leaves 40-130 um LOCAL error**, varying in direction within one piece (seen
-  on 1.5 mm side-by-side crops: the sclerotic band, the capsule and vessels all correspond, each displaced
-  differently). One affine per piece cannot follow it, and the hoped-for ~2-5 um is out of reach this way.
-- **CosMx DNA vs H&E hematoxylin correlate weakly.** Raw NCC surfaces are broad ridges set by large-scale
-  density gradients (no usable peak); band-passed (blur 4-8 um minus blur 40 um) they give weak (r 0.04-0.09)
-  but scale-consistent peaks over 2 mm windows: FOV 723 (-8, +58) um, FOV 733 (+115, +66) um. Use band-pass,
-  2 mm windows, and judge a shift by agreement across levels, not by peak height.
-- **Serial section is now the working assumption for BOTH slides**: local non-rigid offsets of ~100 um inside
-  one piece cannot happen between a section and its own post-run stain, but are what floating a neighbouring
-  section produces. With RB1's 2.6 mm piece displacement and the label date (cut before the run), the
-  evidence is consistent. Not yet shown at nucleus level: the two smoke FOVs matched at chance, but their
-  alignment was still tens of um off, so that is not evidence.
-- **Next (needed in BOTH branches):** a dense displacement field per piece: band-passed NCC of 2 mm DNA
-  windows on a ~500 um grid (levels 5 then 4), outlier rejection by agreement across levels and with
-  neighbours, smoothed and interpolated; then the FOV fit starts from the field. Region-level use (100 um
-  bins) needs this too, since 60-130 um errors exceed a bin. Then rerun the nucleus test on 20 FOVs/slide.
-- `scripts/52_he_fine_register.py` is work in progress: its pieces, nuclei and match stages work; its fovs
-  stage still uses un-band-passed NCC (ambiguous) and should take its start from the field above.
+`scripts/52_he_fine_register.py` (stages pieces -> field -> fovs -> nuclei -> match; submit with
+`scripts/sbatch/52_submit.sh`, ~45 min CPU + ~5 min GPU). Outputs in `output/52_he_fine_registration/`.
 
-## Stage 2 -- per piece, intensity-based (~2-5 um)
+- **Stage 2, piece affine:** ECC of CosMx DNA vs H&E hematoxylin (`rgb2hed`), levels 5 then 4. It leaves
+  40-150 um of local, non-rigid error inside each piece.
+- **Stage 2b, displacement field per piece** (`field_nodes.csv`, `field_fit.csv`, `qa_field_*`): band-passed
+  NCC on a 500 um node grid, pass 1 at level 5 (25-200 um band, 3 mm templates, +-250 um), pass 2 at level 4
+  (15-120 um, 1.5 mm, +-50 um around pass 1), outliers rejected (ambiguous peak, search edge, > 40 um off the
+  neighbours' median), thin-plate spline with smoothing by 5-fold CV. Cross-validated node error: IB1 9-17 um,
+  RB1 3-6 um (one affine: 15-55 um). Band-passed correlation, piece fit -> field: IB1 0.21-0.23 -> 0.32,
+  RB1 0.19-0.54 -> 0.52-0.70. Displacements median 40-140 um, p90 up to 200 um. **This field is the H&E ->
+  CosMx registration to use for region-level work**; `load_fields()` rebuilds it.
+- **Stage 3, same-section test, 20 FOVs per slide:** Cellpose nuclei on the warped H&E vs step-49 DNA nuclei.
+  - Alignment-free scan (`dot_scan`): cross-correlation of the two nucleus-centroid maps over +-50 um of
+    shift. **No FOV shows a peak: z 2.7-4.7 in all 40** (the noise maximum over ~170k shifts), peak r ~0.05.
+  - Positive control (synthetic: the DNA nuclei with 40% dropped, 1 um jitter, 40% random extras, at a planted
+    12 um shift): **z 16-23 in all 40, shift recovered exactly**. A same-section H&E would have been seen.
+  - Nearest-neighbour rates sit at chance at every radius (1.5 um: IB1 0.115 vs 0.108, RB1 0.161 vs 0.149);
+    size correlation of "matched" pairs ~0.
+  - With the label date (2025-12-12, run started 2025-12-18) and RB1's 2.6 mm piece displacement: the H&Es
+    are neighbouring sections cut before the run, not the CosMx sections stained after it.
+- **Band trap:** serial sections share tissue structure (follicles, vessels, fibrous bands, 25-200 um), not
+  nuclei. On a 4-40 um band the NCC has no signal at all (peaks 0.03-0.05); 25-200 um gives 0.38.
+- **IB1 registers worse than RB1** (lower correlation, 3x the field error) -- consistent with its weaker
+  DNA signal (over-fixation, `facts.md` fact 9) and a more homogeneous lymphoid field; treat IB1 as ~15-20 um.
 
-Per CosMx piece, starting from the stage-1 piece fit:
-- **Signals:** CosMx DNA (channel 5) at pyramid level 3 (0.96 um/px) vs H&E hematoxylin optical density at
-  the matching NDPI level (0.23 um/px x 4 = 0.92 um/px, resampled to 0.96). Both are bright where nuclei are,
-  so a correlation-based method works (ECC); no mutual information needed.
-- **Hematoxylin:** colour deconvolution (Ruifrok-Johnston). scikit-image (`rgb2hed`) is NOT installed; the
-  red-channel optical density step 51 uses is a usable proxy, or the deconvolution is a 3x3 matrix inverse.
-  **Decision for Joe** (Missing software rule): install scikit-image into the cellpose env, or use the matrix
-  inline.
-- **Model:** ECC `MOTION_AFFINE` (allows the few-% shrinkage that H&E processing causes), multi-scale (level 5 ->
-  4 -> 3). Accept only if the correlation rises and the affine's scale stays within 0.9-1.1 and shear < 2%.
-- **Output:** one 2x3 affine per (slide, piece), H&E level-0 px -> CosMx canvas level-0 px, plus its
-  correlation. Cheap: one CPU job, minutes.
-
-## Stage 3 -- per FOV, and the same-section test (~1 um, if same section)
-
-- **Tiles:** each CosMx FOV (4,256 px, 512 um at 0.120 um/px; 758 IB1, 443 RB1 in `input/fov_positions.csv`),
-  mapped into the H&E by the stage-2 piece affine, cut with a ~50 um margin. Register CosMx DNA at level 1
-  (0.24 um/px) to H&E hematoxylin at NDPI level 0 (0.23 um/px, resampled): phase correlation for the
-  translation, then ECC affine. Per-FOV transforms absorb FOV stitching offsets and local warping.
-- **Regularise:** a FOV whose fit disagrees with its neighbours by > ~5 um, or has low correlation (blank
-  FOVs, folds, tissue lost after cycling), takes the median of its neighbours' transforms; flag it.
-- **The same-section test (decides everything after it):** segment H&E nuclei with Cellpose (cpsam takes RGB
-  H&E; the env and weights are installed, GPU partition `nvgpu`), and match them to the step-49 Cellpose DNA
-  nuclei (`output/49_t_census/masks/`) by nearest neighbour within 4 um after the per-FOV fit.
-  - **Same section:** most DNA nuclei (say > 60%) find a partner, median offset < ~1.5 um, and big shapes
-    (large cells, vessels) coincide nucleus for nucleus.
-  - **Serial section (~4-5 um apart):** a match rate near what random placement at the same density gives
-    (compute that null by shifting the H&E nuclei by 20-50 um), and only large structures coincide.
-  Run the test on ~20 well-registered FOVs per slide first: a smoke test before any full run.
-- **Compute:** per-FOV registration is CPU (array job over FOVs, one task per ~50 FOVs); H&E Cellpose is GPU,
-  as in step 49. Write per-FOV results into one table per slide, not one file per FOV (gpfs1 file quota).
+**Per-cell use of the H&E is closed** (step 49's lymphocyte-identity question and H&E at HRS-candidate
+positions cannot be answered cell by cell). Stage 4's serial branch applies.
 
 ## Stage 4 -- products (only what the test allows)
 
@@ -106,8 +82,8 @@ in the step-49 write-up; it changes what the H&E can settle.
 ## Tooling (checked 2026-12-13)
 
 Present in the cellpose env (`/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose`): OpenCV 5.1 (ECC, phase
-correlation, ORB/SIFT, `estimateAffine2D`), scipy, tifffile, zarr, PIL, Cellpose 4 + torch (GPU). Missing:
-scikit-image, SimpleITK / elastix (B-spline non-rigid), VALIS (whole-slide registration; heavy: libvips,
+correlation, ORB/SIFT, `estimateAffine2D`), scipy, tifffile, zarr, PIL, Cellpose 4 + torch (GPU). scikit-image 0.26 added 2026-12-13. Missing:
+SimpleITK / elastix (B-spline non-rigid), VALIS (whole-slide registration; heavy: libvips,
 Bio-Formats/Java). The plan above needs none of them; non-rigid per-FOV warping would need SimpleITK. Ask
 before installing anything.
 

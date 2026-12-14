@@ -89,7 +89,8 @@ in the same commit.
     spatially homogeneous" is WRONG: step-19 labels see real structure in RB1 at matched n.
     No per-cell T call is reliable (IB1 reads ~5% T): count T label-free, never by contacts. Step 49:
     IB1's defect cells are ~71% round, intact, lymphocyte-like nuclei with lineage RNA lost (lymphocyte
-    identity unproven until the H&E); RNA composition under-counts them.
+    identity unproven; the H&Es are SERIAL sections (step 52), so no per-cell H&E check); RNA
+    composition under-counts them.
 
 ## Closed avenues -- do not redo (detail: `docs/claude/closed_avenues.md`)
 
@@ -143,7 +144,10 @@ One line each; the detail file has the evidence and the claims that must not be 
   reverses BOTH axes; slide mm reverses NEITHER.** H&E/IHC scans (CosMx-section H&Es plus the 2024
   clinical slides, IB1 = `excision_IB1` block A1, RB1 = `recurrence_RB1` probably A2) are on netfiles, inventoried by step
   50; **their slide-photo page shows the patient's name: never use it, and never write a case accession
-  into git** (aliases only; the mapping is in the data folder). Detail: `docs/claude/images_and_coords.md`.
+  into git** (aliases only; the mapping is in the data folder). **The CosMx-section H&Es are SERIAL sections
+  (step 52: no nucleus correspondence in 40 FOVs vs a z~20 positive control): no per-cell H&E use.** Register
+  through step 52's per-piece displacement field (non-rigid, 40-200 um; ~5 um RB1, ~15 um IB1), never an affine.
+  Detail: `docs/claude/images_and_coords.md`, `docs/claude/he_registration_plan.md`.
 - **Figures**: FL orange `#eb6834`, Hodgkin blue `#0b3d7a`; `SAMP_COLS = c(IB1 = "#2a78d6",
   RB1 = "#eb6834")`; diverging scales red = high; channel G is unknown, not CD68. Detail:
   `docs/claude/colours_and_channels.md`.

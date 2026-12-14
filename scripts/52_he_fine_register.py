@@ -1,8 +1,10 @@
 """Step 52: H&E -> CosMx registration, stages 2 and 3 of docs/claude/he_registration_plan.md, and the
 same-section test: is each CosMx-section H&E the CosMx section itself, or a serial one?
 
-WORK IN PROGRESS (2026-12-13): only smoke-tested. The piece affine leaves 40-130 um local error and the fovs
-stage's un-band-passed NCC cannot recover it; see "Status" in the plan before running or extending this.
+RESULT (2026-12-14, full run): SERIAL sections on both slides. The piece affine leaves 40-150 um non-rigid
+error; the stage-2b field removes it (CV node error RB1 3-6 um, IB1 9-17 um). After it, the alignment-free
+nucleus scan shows no peak in any of 40 FOVs (z <= 4.7) while its synthetic same-section control gives z 16-23.
+See "Stages 2-3" in docs/claude/he_registration_plan.md.
 
 STAGES (argv[2]); run from the data folder, OUT = output/52_he_fine_registration[_smoke]:
   pieces  (CPU) per slide: step-51 coarse fit of the CosMx-section H&E, then per CosMx piece an intensity
@@ -11,18 +13,21 @@ STAGES (argv[2]); run from the data folder, OUT = output/52_he_fine_registration
           nuclei, so correlation (ECC) is the right criterion. An update is refused if its scale leaves
           0.9-1.1, its shear exceeds 3%, or the correlation does not rise.
           -> piece_transforms.csv, pieces_canvas_l6.npz, qa_piece_<samp>_<k>.png
-  fovs    (CPU) 20 FOVs per slide (3 in smoke), wholly inside tissue, spread by farthest-point sampling
-          (seeded), each fitted at two scales from the piece fit: (1) structure: exhaustive NCC of the FOV's
-          DNA against the H&E, coarse to fine: 2 mm window at level 5 (+-300 um), 1 mm at level 4 (+-60 um), the
-          FOV at level 3 (+-20 um), then ECC affine at level 3 (<= 15 um); (2) nucleus: level 1 (0.2406 um/px, step 49's grid) vs H&E level 0,
-          ECC affine (<= 8 um). The piece fit leaves 40-120 um local error (smoke run), which phase correlation
-          and ECC do not capture: one affine cannot follow a whole piece.
+  field   (CPU) per piece, a non-rigid displacement field: band-passed NCC on a 500 um node grid, pass 1 at
+          level 5 (25-200 um band, 3 mm templates, +-250 um), pass 2 at level 4 (15-120 um, 1.5 mm, +-50 um around
+          pass 1); outlier rejection; thin-plate spline, smoothing by 5-fold CV; the better-correlating pass kept.
+          -> field_nodes.csv, field_fit.csv, qa_field_<samp>_<k>_{quiver,before,after}.png
+  fovs    (CPU) 20 FOVs per slide (2-3 in smoke), wholly inside tissue, spread by farthest-point sampling
+          (seeded), each started from a local affine through the field, then band-passed NCC at level 3
+          (+-20 um), ECC affine at level 3 (<= 15 um) and at level 1 (0.2406 um/px, step 49's grid; <= 8 um).
           -> fov_transforms.csv, fovs/<samp>_<fov>.npz (DNA, H&E RGB and validity on the level-1 grid)
   nuclei  (GPU) Cellpose (default cpsam, as steps 45/49) on each warped H&E FOV -> labels into the npz.
   match   (CPU) the same-section test, per FOV: step-49 DNA nuclei (output/49_t_census/masks, taken onto
           the level-1 grid) vs H&E nuclei, mutual nearest neighbours within 1.5 / 2.5 / 4 um, each against
           chance (the H&E nuclei shifted 25-40 um: ~0.55-0.6 at 4 um, since lymph-node nuclei sit ~8 um apart),
-          plus the best 2-um rate over shifts within +-6 um and the size correlation of the matched pairs.
+          plus the best 2-um rate over shifts within +-6 um and the size correlation of the matched pairs, and
+          an alignment-free scan (nucleus-centroid maps cross-correlated over +-50 um) with a synthetic
+          same-section positive control.
           Same section: tight-radius rate far above chance and matched sizes correlate. Serial: near chance,
           sizes uncorrelated.
           -> match_fov.csv, match_summary.csv, qa_match_<samp>.png

@@ -99,14 +99,16 @@ the two CosMx sections:
   one with debris, as RB1 has; A3's three pieces are smooth ovals. Step 51's outline fit cannot decide (A3
   marginally higher Dice, which smooth ovals get anyway). Confirm with whoever cut the CosMx sections before any
   analysis that leans on the block.
-- **Same section or serial? OPEN.** The labels say 2025-12-12 and the CosMx run folder starts 2025-12-18
-  (`20251218_234107_S1`), so these may be serial sections cut the same day rather than the CosMx section stained
-  after cycling, as expected below. Registration to the DNA channel decides: a same-section fit holds per nucleus,
-  a serial one only per tissue structure.
+- **Same section or serial? SERIAL, both slides (step 52, 2026-12-14).** After a non-rigid field brought the
+  H&E to within ~5 um (RB1) / ~15 um (IB1), H&E nuclei and CosMx DNA nuclei show no correspondence in any of 40
+  FOVs (alignment-free scan z <= 4.7; a synthetic same-section control gives z 16-23). Consistent with the label
+  date (2025-12-12, before the 2025-12-18 run). Per-cell H&E use is closed; region-level use goes through the
+  step-52 displacement field. Detail: `docs/claude/he_registration_plan.md`.
 - **Registration (step 51, coarse) and the plan for the rest: `docs/claude/he_registration_plan.md`.** Viewer:
   `output/51_he_registration/he_cosmx_viewer.html` (every scan in slide-mm orientation, over the CosMx DNA).
   The H&E scans are the MIRROR of slide-mm orientation on both slides. IB1's CosMx H&E fits one rigid transform
-  (Dice 0.976); RB1's does not (one piece sits ~2.6 mm off), which points to a serial section for RB1. All 17
+  (Dice 0.976); RB1's does not (one piece sits ~2.6 mm off). Fine registration (step 52) is a per-piece
+  displacement field, not an affine: serial sections deform 40-200 um non-rigidly. All 17
   slides of `excision_IB1` A1 fit IB1 at one orientation (Dice 0.91-0.95), confirming the IB1 block.
 - **CD3 IHC exists on both source blocks** (`excision_IB1` A1; `recurrence_RB1` A1 and A3). They are 2024 levels, not
   neighbours of the CosMx sections, so they give T-cell density per region at block level, not per cell.
@@ -123,9 +125,9 @@ pieces) in the CosMx DNA overviews.
 - `visium/CGSTYHY241210-1/images/V45F03-386-A1-CGSTYHY241210-1.tif` -- Aperio 20x, 13,948 x 14,733 RGB
   (series 2 is the slide label: "CGSTYHY241210-1", "S2025002..."). One near-square lymph node block.
 **H&E of the CosMx slides: arrived (see the section above).** Expected before arrival (Joe, 2026-12-09):
-the SAME section, stained after the CosMx run -- now open, see "Same section or serial?" above. Format and pixel
-size are checked (NDPI, 0.23 um/px); tissue loss or folding is not yet. Per-cell registration to the CosMx DNA
-channel (hematoxylin <-> DNA) stays the plan if the section is the same. Planned use: an RNA-independent lymphocyte census to
+the SAME section, stained after the CosMx run -- it is NOT: serial sections (step 52), see above. Format and pixel
+size are checked (NDPI, 0.23 um/px); tissue loss or folding is not yet. Per-cell registration is therefore closed;
+the remaining use is region-level: an RNA-independent lymphocyte census per bin to
 test where IB1's missing T cells went (`docs/claude/facts.md`, fact 10), calibrating the per-cell T call.
 H&E cannot tell T from B lymphocytes; only CD3 IHC on an adjacent section identifies T cells.
 **On hold until it arrives (Joe, 2026-12-09): no further interpretation of step 49 and no edits to the
