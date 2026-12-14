@@ -58,8 +58,7 @@ from scipy import ndimage
 from scipy.signal import fftconvolve
 
 cv2.setNumThreads(1)
-OUT = sys.argv[1]
-SMOKE = len(sys.argv) > 2 and sys.argv[2] == "smoke"
+OUT, SMOKE = None, False   # set by main(); the module is also imported by step 52 for its fitting functions
 DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
 INV = DATA + "/output/50_he_inventory/he_scan_inventory.csv"
 SCANS = "/netfiles/volaric_research/DLBCL_EBV_detection/image_files/HE_and_other_scans"
@@ -290,9 +289,57 @@ def to_canvas_l0(A, mir, scan_w_thumb, um0, tgt_w, full_w):
     Sc_in = np.diag([s, s, 1.0])                                       # H&E L0 -> thumb
     F = np.array([[-1, 0, scan_w_thumb - 1], [0, 1, 0], [0, 0, 1]]) if mir else np.eye(3)
     Mm = np.array([[-1, 0, tgt_w - 1], [0, 1, 0], [0, 0, 1]])          # mm-oriented L6 -> canvas L6
-    up = full_w / tgt_w
-    Up = np.diag([up, up, 1.0])                                        # canvas L6 -> canvas L0
+    up = 2.0 ** LEVEL                                                  # pyramid levels halve exactly (floor)
+    Up = np.array([[up, 0, (up - 1) / 2], [0, up, (up - 1) / 2], [0, 0, 1]])  # canvas L6 px centre -> L0
     return Up @ Mm @ A @ F @ Sc_in
+
+
+def fit_pieces(T, Tdens, Mm, Md, A):
+    """Per CosMx piece (components >= 3% of the tissue): the best of {global fit A, ECC from it inside the
+    piece, the piece's own rotation placements + ECC}; see the selection rule below. Returns dict(fits
+    {piece: 3x3 on the level-6 mm-oriented grid, applied to the mirrored scan}, zone_lab (target pixels
+    labelled by nearest piece), dice_pp (Dice of the per-piece composite), rows)."""
+    lab, n = ndimage.label(T)
+    areas = ndimage.sum(T, lab, range(1, n + 1))
+    keep = np.flatnonzero(areas >= 0.03 * areas.sum()) + 1
+    big = np.where(np.isin(lab, keep), lab, 0)
+    _, (iy, ix) = ndimage.distance_transform_edt(big == 0, return_indices=True)
+    zone_lab = big[iy, ix]
+    rows, fits = [], {}
+    for k in keep:
+        piece = lab == k
+        reg = ndimage.binary_dilation(piece, iterations=15)
+        cands = [("global", A)]
+        Ae = ecc(T, Mm, A, reg)
+        if Ae is not None:
+            cands.append(("ecc_from_global", Ae))
+        for j, As in enumerate(piece_search(T, piece, Mm)):
+            Ase = ecc(T, Mm, As, reg)
+            cands.append(("piece_search%d" % j, As if Ase is None else Ase))
+        scored = [(dice(piece, warp_mask(Mm, Ac, T.shape), reg), ncc(T, Tdens, Md, Ac, reg), nm, Ac)
+                  for nm, Ac in cands]
+        # Stay with the global fit (or its in-piece ECC) unless another placement clearly wins: on outline by
+        # > 0.03 Dice, or on internal structure (density r) by > 0.15 without losing > 0.03 Dice. The density
+        # r is weak (~0.1-0.4 even when right), so it may break a tie, never overrule a good outline.
+        base = max(scored[:2] if len(cands) > 1 and cands[1][0] == "ecc_from_global" else scored[:1],
+                   key=lambda x: x[0])
+        better = [x for x in scored if x[0] > base[0] + 0.03]
+        if not better:
+            better = [x for x in scored if x[0] >= base[0] - 0.03 and x[1] > base[1] + 0.15]
+        dk, ck, how_k, Ak = max(better, key=lambda x: (x[0], x[1])) if better else base
+        fits[int(k)] = Ak
+        cy, cx = ndimage.center_of_mass(piece)
+        p_g = np.linalg.inv(A) @ [cx, cy, 1]             # the scan point that the global fit puts at the centroid
+        p_k = Ak @ p_g
+        rows.append(dict(piece=int(k), piece_area_mm2=round(areas[k - 1] * T_UM ** 2 / 1e6, 2),
+                         dice_global=round(scored[0][0], 3), dice_piece=round(dk, 3),
+                         ncc_global=round(scored[0][1], 3), ncc_piece=round(ck, 3), piece_fit=how_k,
+                         rot_vs_global_deg=round((angle_of(Ak) - angle_of(A) + 180) % 360 - 180, 2),
+                         shift_vs_global_um=round(float(np.hypot(p_k[0] - cx, p_k[1] - cy)) * T_UM, 1)))
+    Wp = np.zeros(T.shape, bool)
+    for k, Ak in fits.items():
+        Wp |= warp_mask(Mm, Ak, T.shape) & (zone_lab == k)
+    return dict(fits=fits, zone_lab=zone_lab, dice_pp=dice(T, Wp), rows=rows, lab=lab)
 
 
 def jpg_uri(img, h=DISPLAY_H, q=82):
@@ -302,22 +349,6 @@ def jpg_uri(img, h=DISPLAY_H, q=82):
     return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
 
 
-# ------------------------------------------------------------------------------------------------ run
-os.makedirs(OUT, exist_ok=True)
-inv = list(csv.DictReader(open(INV)))
-targets = {s: load_cosmx(s) for s in ("IB1", "RB1")}
-trows, prows, view = [], [], {"IB1": [], "RB1": [], "core": []}
-PARITY = {}
-for s, t in targets.items():
-    view[s].append(dict(id=s + "_cosmx", label="CosMx %s DNA" % s, kind="CosMx", img=jpg_uri(t["disp"]),
-                         um_per_px=T_UM * t["shape"][0] / DISPLAY_H))
-
-todo = [r for r in inv if not r["kind"].startswith("smear")]
-todo.sort(key=lambda r: r["accession"] != "CosMx")   # CosMx-section H&Es first: they fix each slide's mirror
-if SMOKE:
-    todo = [r for r in todo if r["accession"] == "CosMx"] + \
-           [r for r in todo if r["kind"] == "H&E" and r["block"] in REGISTER_BLOCKS.get(r["alias"], ())][:2] + \
-           [r for r in todo if not r["cosmx_sample"]][:1]
 def process(r):
     """One scan -> dict(trow, prows, key, item, log). Runs in a worker; reads PARITY, never writes it
     except for the CosMx-section H&Es, which run first in the parent."""
@@ -360,51 +391,13 @@ def process(r):
         how = "ecc"
     W = warp_mask(Mm, A, T.shape)
     dsc = dice(T, W)
-    # per CosMx piece: best of {global fit, ECC from global, own rotation search + ECC}, judged by Dice in
-    # the piece's zone. zone = the target pixels nearer to this piece than to any other (for the composite).
-    lab, n = ndimage.label(T)
-    areas = ndimage.sum(T, lab, range(1, n + 1))
-    keep = np.flatnonzero(areas >= 0.03 * areas.sum()) + 1
-    big = np.where(np.isin(lab, keep), lab, 0)
-    _, (iy, ix) = ndimage.distance_transform_edt(big == 0, return_indices=True)
-    zone_lab = big[iy, ix]
-    pieces, fits = [], {}
-    for k in keep:
-        piece = lab == k
-        reg = ndimage.binary_dilation(piece, iterations=15)
-        cands = [("global", A)]
-        Ae = ecc(T, Mm, A, reg)
-        if Ae is not None:
-            cands.append(("ecc_from_global", Ae))
-        for j, As in enumerate(piece_search(T, piece, Mm)):
-            Ase = ecc(T, Mm, As, reg)
-            cands.append(("piece_search%d" % j, As if Ase is None else Ase))
-        scored = [(dice(piece, warp_mask(Mm, Ac, T.shape), reg), ncc(T, t["dens"], Md, Ac, reg), nm, Ac)
-                  for nm, Ac in cands]
-        # Stay with the global fit (or its in-piece ECC) unless another placement clearly wins: on outline by
-        # > 0.03 Dice, or on internal structure (density r) by > 0.15 without losing > 0.03 Dice. The density
-        # r is weak (~0.1-0.4 even when right), so it may break a tie, never overrule a good outline.
-        base = max(scored[:2] if len(cands) > 1 and cands[1][0] == "ecc_from_global" else scored[:1],
-                   key=lambda x: x[0])
-        better = [x for x in scored if x[0] > base[0] + 0.03]
-        if not better:
-            better = [x for x in scored if x[0] >= base[0] - 0.03 and x[1] > base[1] + 0.15]
-        dk, ck, how_k, Ak = max(better, key=lambda x: (x[0], x[1])) if better else base
-        fits[k] = Ak
-        cy, cx = ndimage.center_of_mass(piece)
-        p_g = np.linalg.inv(A) @ [cx, cy, 1]             # the scan point that the global fit puts at the centroid
-        p_k = Ak @ p_g
-        row = dict(file=r["file"], alias=r["alias"], target=samp, piece=int(k),
-                   piece_area_mm2=round(areas[k - 1] * T_UM ** 2 / 1e6, 2),
-                   dice_global=round(scored[0][0], 3), dice_piece=round(dk, 3),
-                   ncc_global=round(scored[0][1], 3), ncc_piece=round(ck, 3), piece_fit=how_k,
-                   rot_vs_global_deg=round((angle_of(Ak) - angle_of(A) + 180) % 360 - 180, 2),
-                   shift_vs_global_um=round(float(np.hypot(p_k[0] - cx, p_k[1] - cy)) * T_UM, 1))
-        pieces.append(row)
-    Wp = np.zeros(T.shape, bool)
-    for k, Ak in fits.items():
-        Wp |= warp_mask(Mm, Ak, T.shape) & (zone_lab == k)
-    dsc_pp = dice(T, Wp)
+    pf = fit_pieces(T, t["dens"], Mm, Md, A)
+    fits, zone_lab, dsc_pp = pf["fits"], pf["zone_lab"], pf["dice_pp"]
+    pieces = []
+    for row in pf["rows"]:
+        Ck = to_canvas_l0(fits[row["piece"]], mir, rgb.shape[1], um0, T.shape[1], t["full_w"])
+        pieces.append(dict(file=r["file"], alias=r["alias"], target=samp, **row,
+                           he_l0_to_canvas_l0=json.dumps([[round(v, 6) for v in Ck[0]], [round(v, 6) for v in Ck[1]]])))
     C = to_canvas_l0(A, mir, rgb.shape[1], um0, T.shape[1], t["full_w"])
     out["prows"] = pieces
     out["trow"] = (dict(file=r["file"], alias=r["alias"], block=r["block"], level=r["level"], kind=r["kind"],
@@ -443,33 +436,57 @@ def collect(o):
     view[o["key"]].append(o["item"])
 
 
-# CosMx-section H&Es first, in this process: they set PARITY. Then the rest in a fork pool (one scan per
-# worker, ~1.3 GB each); SLURM_CPUS_PER_TASK sets the pool size.
-for r in [r for r in todo if r["accession"] == "CosMx"]:
-    collect(process(r))
-rest = [r for r in todo if r["accession"] != "CosMx"]
-NCPU = int(os.environ.get("SLURM_CPUS_PER_TASK", "1"))
-if NCPU > 1:
-    import multiprocessing as mp
-    with mp.get_context("fork").Pool(NCPU) as pool:
-        for o in pool.imap_unordered(process, rest):
-            collect(o)
-else:
-    for r in rest:
+# ------------------------------------------------------------------------------------------------ run
+def main():
+    global OUT, SMOKE, targets, PARITY, trows, prows, view
+    OUT = sys.argv[1]
+    SMOKE = len(sys.argv) > 2 and sys.argv[2] == "smoke"
+    os.makedirs(OUT, exist_ok=True)
+    inv = list(csv.DictReader(open(INV)))
+    targets = {s: load_cosmx(s) for s in ("IB1", "RB1")}
+    trows, prows, view = [], [], {"IB1": [], "RB1": [], "core": []}
+    PARITY = {}
+    for s, t in targets.items():
+        view[s].append(dict(id=s + "_cosmx", label="CosMx %s DNA" % s, kind="CosMx", img=jpg_uri(t["disp"]),
+                             um_per_px=T_UM * t["shape"][0] / DISPLAY_H))
+
+    todo = [r for r in inv if not r["kind"].startswith("smear")]
+    todo.sort(key=lambda r: r["accession"] != "CosMx")   # CosMx-section H&Es first: they fix each slide's mirror
+    if SMOKE:
+        todo = [r for r in todo if r["accession"] == "CosMx"] + \
+               [r for r in todo if r["kind"] == "H&E" and r["block"] in REGISTER_BLOCKS.get(r["alias"], ())][:2] + \
+               [r for r in todo if not r["cosmx_sample"]][:1]
+    # CosMx-section H&Es first, in this process: they set PARITY. Then the rest in a fork pool (one scan per
+    # worker, ~1.3 GB each); SLURM_CPUS_PER_TASK sets the pool size.
+    for r in [r for r in todo if r["accession"] == "CosMx"]:
         collect(process(r))
-trows.sort(key=lambda d: (d["target"], d["file"])); prows.sort(key=lambda d: (d["target"], d["file"], d["piece"]))
-view["core"].sort(key=lambda v: v["label"])
+    rest = [r for r in todo if r["accession"] != "CosMx"]
+    NCPU = int(os.environ.get("SLURM_CPUS_PER_TASK", "1"))
+    if NCPU > 1:
+        import multiprocessing as mp
+        with mp.get_context("fork").Pool(NCPU) as pool:
+            for o in pool.imap_unordered(process, rest):
+                collect(o)
+    else:
+        for r in rest:
+            collect(process(r))
+    trows.sort(key=lambda d: (d["target"], d["file"])); prows.sort(key=lambda d: (d["target"], d["file"], d["piece"]))
+    view["core"].sort(key=lambda v: v["label"])
 
-with open(os.path.join(OUT, "he_cosmx_transforms.csv"), "w", newline="") as fh:
-    w = csv.DictWriter(fh, list(trows[0])); w.writeheader(); w.writerows(trows)
-with open(os.path.join(OUT, "he_cosmx_pieces.csv"), "w", newline="") as fh:
-    w = csv.DictWriter(fh, list(prows[0])); w.writeheader(); w.writerows(prows)
+    with open(os.path.join(OUT, "he_cosmx_transforms.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(trows[0])); w.writeheader(); w.writerows(trows)
+    with open(os.path.join(OUT, "he_cosmx_pieces.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(prows[0])); w.writeheader(); w.writerows(prows)
 
-# ------------------------------------------------------------------------------------------------ viewer
-for s in ("IB1", "RB1"):   # CosMx-section H&E first, then H&E, then the rest by stain
-    view[s][1:] = sorted(view[s][1:], key=lambda v: (v["kind"] != "H&E (CosMx section)", not v["kind"].startswith("H&E"),
-                                                     v["label"]))
-tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib", "he_viewer_template.html")).read()
-html = tpl.replace("/*DATA*/null", json.dumps(view)).replace("{{T_UM}}", "%.3f" % T_UM)
-open(os.path.join(OUT, "he_cosmx_viewer.html"), "w").write(html)
-print("wrote", len(trows), "registered,", len(view["core"]), "gallery-only")
+    # ------------------------------------------------------------------------------------------------ viewer
+    for s in ("IB1", "RB1"):   # CosMx-section H&E first, then H&E, then the rest by stain
+        view[s][1:] = sorted(view[s][1:], key=lambda v: (v["kind"] != "H&E (CosMx section)", not v["kind"].startswith("H&E"),
+                                                         v["label"]))
+    tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib", "he_viewer_template.html")).read()
+    html = tpl.replace("/*DATA*/null", json.dumps(view)).replace("{{T_UM}}", "%.3f" % T_UM)
+    open(os.path.join(OUT, "he_cosmx_viewer.html"), "w").write(html)
+    print("wrote", len(trows), "registered,", len(view["core"]), "gallery-only")
+
+
+if __name__ == "__main__":
+    main()

@@ -36,6 +36,27 @@ per-cell match the step-49 question needs. Edit it as stages land; delete stages
   A2's 0.82), but A2 carries the two features the RB1 CosMx section has (a ragged piece with debris at one
   edge, and a tailed piece) and A3 has neither. Smooth ovals fit any smooth mask, so Dice cannot decide this.
 
+## Status 2026-12-13 (step 52 smoke, IB1 piece 1): read before continuing
+
+- **The per-piece affine (stage 2) leaves 40-130 um LOCAL error**, varying in direction within one piece (seen
+  on 1.5 mm side-by-side crops: the sclerotic band, the capsule and vessels all correspond, each displaced
+  differently). One affine per piece cannot follow it, and the hoped-for ~2-5 um is out of reach this way.
+- **CosMx DNA vs H&E hematoxylin correlate weakly.** Raw NCC surfaces are broad ridges set by large-scale
+  density gradients (no usable peak); band-passed (blur 4-8 um minus blur 40 um) they give weak (r 0.04-0.09)
+  but scale-consistent peaks over 2 mm windows: FOV 723 (-8, +58) um, FOV 733 (+115, +66) um. Use band-pass,
+  2 mm windows, and judge a shift by agreement across levels, not by peak height.
+- **Serial section is now the working assumption for BOTH slides**: local non-rigid offsets of ~100 um inside
+  one piece cannot happen between a section and its own post-run stain, but are what floating a neighbouring
+  section produces. With RB1's 2.6 mm piece displacement and the label date (cut before the run), the
+  evidence is consistent. Not yet shown at nucleus level: the two smoke FOVs matched at chance, but their
+  alignment was still tens of um off, so that is not evidence.
+- **Next (needed in BOTH branches):** a dense displacement field per piece: band-passed NCC of 2 mm DNA
+  windows on a ~500 um grid (levels 5 then 4), outlier rejection by agreement across levels and with
+  neighbours, smoothed and interpolated; then the FOV fit starts from the field. Region-level use (100 um
+  bins) needs this too, since 60-130 um errors exceed a bin. Then rerun the nucleus test on 20 FOVs/slide.
+- `scripts/52_he_fine_register.py` is work in progress: its pieces, nuclei and match stages work; its fovs
+  stage still uses un-band-passed NCC (ambiguous) and should take its start from the field above.
+
 ## Stage 2 -- per piece, intensity-based (~2-5 um)
 
 Per CosMx piece, starting from the stage-1 piece fit:
@@ -92,8 +113,9 @@ before installing anything.
 
 ## Traps already met
 
-- **Mirror:** the H&E is the mirror of slide-mm orientation (stage 1). Slide-mm orientation = canvas array
-  mirrored left-right; the transforms table maps to the TRUE canvas, not the mirrored view.
+- **Mirror:** the H&E is the mirror of slide-mm orientation (stage 1), and so is the canvas ARRAY (slide-mm =
+  canvas mirrored left-right). So H&E -> canvas has NO mirror (det > 0); only H&E -> slide-mm views does. The
+  transforms tables map to the true canvas.
 - **ECC's mask is the moving image's**, not the template's (OpenCV `inputMask`); passing a template-grid mask
   fails with an assertion inside `setTo`.
 - **Round pieces cannot be oriented by outline alone**; step 51 breaks ties with a cell-density correlation,
