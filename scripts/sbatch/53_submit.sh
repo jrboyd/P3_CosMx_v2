@@ -1,7 +1,8 @@
 #!/bin/bash
 # Step 53: IHC pilot (53_ihc_pilot.py). register (CPU, 5 slides in parallel) -> cells (Cellpose, GPU) -> bins (CPU).
 # Registration always goes to output/53_ihc_pilot/reg; with "smoke", cells + bins use 6 FOVs per slide and write
-# output/53_ihc_pilot_smoke. "skipreg" reuses an existing registration.
+# output/53_ihc_pilot_smoke. "skipreg" reuses an existing registration. "chain" re-registers the 2024 slides to
+# their sister level A1 H&E L21 (chain stage), then re-runs cells for those three slides only, then bins.
 #
 #   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
 #   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/53_submit.sh [smoke] [skipreg]
@@ -12,7 +13,9 @@ CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 S=$REPO/scripts/53_ihc_pilot.py
 cd "$DATA"; mkdir -p logs
 SMOKE=""; SKIPREG=""
-for a in "$@"; do [[ $a == smoke ]] && SMOKE=smoke; [[ $a == skipreg ]] && SKIPREG=1; done
+CHAIN=""
+for a in "$@"; do [[ $a == smoke ]] && SMOKE=smoke; [[ $a == skipreg ]] && SKIPREG=1; [[ $a == chain ]] && CHAIN=1 && SKIPREG=1; done
+SLIDES="cosmx_HE_IB1 A1_HE_L1 A1_HE_L21 A1_CD3 A1_CD30"
 OUT=output/53_ihc_pilot; [[ -n $SMOKE ]] && OUT=output/53_ihc_pilot_smoke
 DEP=""
 if [[ -z $SKIPREG ]]; then
@@ -20,9 +23,14 @@ if [[ -z $SKIPREG ]]; then
     --output=logs/53_reg_%j.out --error=logs/53_reg_%j.err --wrap="$CPY -I $S output/53_ihc_pilot register")
   DEP="--dependency=afterok:$J0"; echo "register $J0"
 fi
+if [[ -n $CHAIN ]]; then
+  J0=$(sbatch --parsable --cpus-per-task=3 --mem=60G --time=2:00:00 --job-name=s53chain \
+    --output=logs/53_chain_%j.out --error=logs/53_chain_%j.err --wrap="$CPY -I $S output/53_ihc_pilot chain")
+  DEP="--dependency=afterok:$J0"; echo "chain $J0"; SLIDES="A1_HE_L1 A1_CD3 A1_CD30"
+fi
 T=3:00:00; [[ -n $SMOKE ]] && T=0:30:00
 JOBS=""
-for SL in cosmx_HE_IB1 A1_HE_L1 A1_HE_L21 A1_CD3 A1_CD30; do      # one GPU job per slide (~7 s/FOV x 758 FOVs)
+for SL in $SLIDES; do      # one GPU job per slide (~7 s/FOV x 758 FOVs)
   J=$(sbatch --parsable $DEP --partition=nvgpu --gres=gpu:1 --constraint=GPU_ANY --cpus-per-task=4 --mem=48G --time=$T \
     --job-name=s53_$SL --output=logs/53_gpu_${SL}_%j.out --error=logs/53_gpu_${SL}_%j.err \
     --wrap="export CELLPOSE_LOCAL_MODELS_PATH=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose_models S53_SLIDES=$SL; $CPY -I $S $OUT cells $SMOKE" 2>/dev/null)
