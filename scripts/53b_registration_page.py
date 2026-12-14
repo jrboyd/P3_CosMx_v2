@@ -5,7 +5,8 @@ Per slide x CosMx piece, three panels side by side on the CosMx canvas grid (lev
   1. CosMx DNA (log, grey), the imaged pixels of the piece
   2. the slide in its own colours, warped onto CosMx by the transform the counts used (piece affine C, then the
      displacement field where the register stage kept one)
-  3. overlay: magenta = CosMx DNA, green = the slide's hematoxylin; aligned structure comes out white/grey
+  3. overlay: magenta = CosMx DNA over the piece's imaged pixels, green = the slide's hematoxylin over the slide's
+     tissue (not trimmed to CosMx, so overhangs show green); aligned structure comes out white/grey
 plus the calibration (nucleus density vs CosMx DNA nuclei, Spearman, shift-null p) from output/53_ihc_pilot/cor.csv.
 
 PHI: tissue pyramid pages only (step 53's loader); slides named by alias / block / stain.
@@ -23,6 +24,7 @@ import io
 import os
 import sys
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -36,6 +38,7 @@ s52 = s53.s52
 L = 5
 PANEL_PX = 760
 INSET_UM = 2000
+PAD_UM = 1500                   # crop = CosMx piece bounding box + this, so slide overhangs stay in frame
 LABEL = {"cosmx_HE_IB1": "CosMx-section H&E (serial section; the positive control)",
          "A1_HE_L21": "2024 block A1, H&E level 21",
          "A1_HE_L1": "2024 block A1, H&E level 1",
@@ -63,7 +66,7 @@ def shrink(a, px=PANEL_PX):
 
 def panels(sid, k, C, field, lab_c, zc):
     tf, zh, um0h = s53.open_scan(sid)
-    P = s52.piece_images(zc, zh, um0h, C, lab_c, k, L, 300)
+    P = s52.piece_images(zc, zh, um0h, C, lab_c, k, L, PAD_UM)
     tf.close()
     rgb, dna = P["hem_raw"], P["dna"]
     valid = rgb.sum(2) > 0
@@ -74,9 +77,12 @@ def panels(sid, k, C, field, lab_c, zc):
     g = np.log1p(dna.astype(np.float32))
     dna8 = stretch(g, m); dna8[~(dna > 0)] = 0
     hem = s52.hematoxylin(rgb, valid)
-    show = m & valid
-    a, b = stretch(g, show), stretch(hem, show)
-    a[~show] = 0; b[~show] = 0
+    # each channel over its own footprint, so mismatched outlines show: magenta only = CosMx imaged, no slide
+    # tissue; green only = slide tissue CosMx did not image (overhang, or the slide's other piece)
+    grey_s = cv2.GaussianBlur(rgb.mean(2).astype(np.float32), (0, 0), 3)
+    tissue = valid & (grey_s < 215)
+    a, b = stretch(g, m), stretch(hem, tissue)
+    a[~m] = 0; b[~tissue] = 0
     over = np.dstack([a, b, a])
     slide = rgb.copy(); slide[~valid] = 255
     grey = np.dstack([dna8] * 3)
@@ -146,7 +152,11 @@ table.cal{border-collapse:collapse;font-size:13px}table.cal td,table.cal th{bord
 <h1>Step 53: registrations of the IB1 slides onto the CosMx section</h1>
 <div class=note>Each slide is shown on the CosMx canvas grid (level 5, 3.85 um/px) by the transform its counts used.
 Left: CosMx DNA. Middle: the slide in its own colours. Right: overlay, magenta = CosMx DNA, green = the slide's
-hematoxylin; where structure lines up it turns white/grey. The yellow box marks the 2 mm inset below each row.
+hematoxylin, each drawn over its own footprint (CosMx: the imaged pixels of this piece; slide: wherever it has
+tissue), so outline mismatch is visible: pure magenta = CosMx imaged but no slide tissue there, pure green = slide
+tissue outside the CosMx piece (overhang, or the slide's other piece within the 1.5 mm margin). Where structure
+lines up it turns white/grey. At full-panel size a pixel is ~13 um, so only follicle-scale texture is visible:
+judge alignment on the insets. The yellow box marks the 2 mm inset below each row.
 The calibration table is the test: nucleus density per bin on the slide against CosMx DNA nuclei (Spearman rho,
 p from a 1.5-4 mm shift null). Every glass slide is its own section: the CosMx-section H&E is a serial section, the
 2024 slides are other levels of the block. Only the CosMx-section H&E and level 21 calibrate (level 21 at ~800 um);
