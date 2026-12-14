@@ -59,8 +59,10 @@ _spec = importlib.util.spec_from_file_location("s51", os.path.join(HERE, "51_he_
 s51 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(s51)
 
-OUT, STAGE = sys.argv[1], sys.argv[2]
-SMOKE = len(sys.argv) > 3 and sys.argv[3] == "smoke"
+# Importable (step 53 reuses refine_piece / field_piece): argv is read only when run as a script.
+_MAIN = __name__ == "__main__"
+OUT, STAGE = (sys.argv[1], sys.argv[2]) if _MAIN else (None, None)
+SMOKE = _MAIN and len(sys.argv) > 3 and sys.argv[3] == "smoke"
 DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
 TIFF = s51.TIFF
 UM, DNA_CH, FOV_PX = s51.COSMX_UM, s51.DNA_CH, 4256
@@ -192,6 +194,52 @@ def overlay_png(dna, hema, m, path, size=1400):
 
 
 # ------------------------------------------------------------------------------------------------ stage 2
+def refine_piece(zc, zh, um0h, C, lab_c, k, qa_path, samp=""):
+    """Stage 2 for one piece: ECC affine of CosMx DNA vs hematoxylin at levels 5 and 4 from transform C.
+    Returns (C, diagnostics)."""
+    info = {}
+    ys, xs = np.nonzero(lab_c == k)
+    pad = 300 / (UM * 64)                                      # 300 um, in level-6 px
+    for L in (5, 4):
+        step = 2 ** L
+        f6 = 64 / step
+        x0c, x1c = int((xs.min() - pad) * f6), int((xs.max() + 1 + pad) * f6)
+        y0c, y1c = int((ys.min() - pad) * f6), int((ys.max() + 1 + pad) * f6)
+        zL = zc[str(L)]
+        _, HL, WL = zL.shape
+        x0c, y0c, x1c, y1c = max(x0c, 0), max(y0c, 0), min(x1c, WL), min(y1c, HL)
+        dna = np.asarray(zL[DNA_CH, y0c:y1c, x0c:x1c]).astype(np.float32)
+        X0, Y0 = x0c * step, y0c * step
+        # piece region on this grid (dilated 100 um), from the level-6 labels
+        reg6 = ndimage.binary_dilation(lab_c == k, iterations=int(np.ceil(100 / (UM * 64)))).astype(np.uint8)
+        M6 = np.array([[f6, 0, -x0c + (f6 - 1) / 2], [0, f6, -y0c + (f6 - 1) / 2]], np.float32)
+        regL = cv2.warpAffine(reg6, M6, (dna.shape[1], dna.shape[0]), flags=cv2.INTER_NEAREST) > 0
+        tmask = regL & (dna > 0)
+        tpl = zs(np.log1p(dna), tmask)
+        rgb, valid, G = he_to_crop(zh, um0h, C, X0, Y0, step, dna.shape)
+        hem = hematoxylin(rgb, valid)
+        inp = zs(hem, valid)
+        W, rho0, rho = ecc_affine(tpl, inp, tmask, valid)
+        ok = False
+        if W is not None:
+            ok, sx, sy, shear = affine_ok(W, max_shift_px=150 / (UM * step))
+            ok = ok and rho > rho0
+        if ok:
+            C = update_C(C, G, W, np.linalg.inv(crop_scale(X0, Y0, step)))
+        info.update({"rho_L%d_before" % L: round(rho0, 3), "rho_L%d_after" % L: round(rho, 3),
+                    "accepted_L%d" % L: ok})
+        if W is not None:
+            info.update({"scale_x_L%d" % L: round(sx, 4), "scale_y_L%d" % L: round(sy, 4),
+                        "shear_L%d" % L: round(shear, 4),
+                        "shift_um_L%d" % L: round(float(np.hypot(*W[:, 2])) * UM * step, 1)})
+        if L == 4:
+            rgb2, valid2, _ = he_to_crop(zh, um0h, C, X0, Y0, step, dna.shape)
+            overlay_png(tpl, zs(hematoxylin(rgb2, valid2), valid2), tmask & valid2,
+                        qa_path)
+        print("%s piece %d L%d: rho %.3f -> %.3f accepted=%s" % (samp, k, L, rho0, rho, ok), flush=True)
+    return C, info
+
+
 def stage_pieces():
     rows, pieces_npz = [], {}
     for samp in SAMPLES:
@@ -214,45 +262,8 @@ def stage_pieces():
                 continue
             C = s51.to_canvas_l0(Ak, mir, rgb6.shape[1], um0, T.shape[1], t["full_w"])
             row = dict(samp=samp, piece=k, mirrored=mir, C_coarse=mat_json(C))
-            ys, xs = np.nonzero(lab_c == k)
-            pad = 300 / (UM * 64)                                      # 300 um, in level-6 px
-            for L in (5, 4):
-                step = 2 ** L
-                f6 = 64 / step
-                x0c, x1c = int((xs.min() - pad) * f6), int((xs.max() + 1 + pad) * f6)
-                y0c, y1c = int((ys.min() - pad) * f6), int((ys.max() + 1 + pad) * f6)
-                zL = zc[str(L)]
-                _, HL, WL = zL.shape
-                x0c, y0c, x1c, y1c = max(x0c, 0), max(y0c, 0), min(x1c, WL), min(y1c, HL)
-                dna = np.asarray(zL[DNA_CH, y0c:y1c, x0c:x1c]).astype(np.float32)
-                X0, Y0 = x0c * step, y0c * step
-                # piece region on this grid (dilated 100 um), from the level-6 labels
-                reg6 = ndimage.binary_dilation(lab_c == k, iterations=int(np.ceil(100 / (UM * 64)))).astype(np.uint8)
-                M6 = np.array([[f6, 0, -x0c + (f6 - 1) / 2], [0, f6, -y0c + (f6 - 1) / 2]], np.float32)
-                regL = cv2.warpAffine(reg6, M6, (dna.shape[1], dna.shape[0]), flags=cv2.INTER_NEAREST) > 0
-                tmask = regL & (dna > 0)
-                tpl = zs(np.log1p(dna), tmask)
-                rgb, valid, G = he_to_crop(zh, um0h, C, X0, Y0, step, dna.shape)
-                hem = hematoxylin(rgb, valid)
-                inp = zs(hem, valid)
-                W, rho0, rho = ecc_affine(tpl, inp, tmask, valid)
-                ok = False
-                if W is not None:
-                    ok, sx, sy, shear = affine_ok(W, max_shift_px=150 / (UM * step))
-                    ok = ok and rho > rho0
-                if ok:
-                    C = update_C(C, G, W, np.linalg.inv(crop_scale(X0, Y0, step)))
-                row.update({"rho_L%d_before" % L: round(rho0, 3), "rho_L%d_after" % L: round(rho, 3),
-                            "accepted_L%d" % L: ok})
-                if W is not None:
-                    row.update({"scale_x_L%d" % L: round(sx, 4), "scale_y_L%d" % L: round(sy, 4),
-                                "shear_L%d" % L: round(shear, 4),
-                                "shift_um_L%d" % L: round(float(np.hypot(*W[:, 2])) * UM * step, 1)})
-                if L == 4:
-                    rgb2, valid2, _ = he_to_crop(zh, um0h, C, X0, Y0, step, dna.shape)
-                    overlay_png(tpl, zs(hematoxylin(rgb2, valid2), valid2), tmask & valid2,
-                                os.path.join(OUT, "qa_piece_%s_%d.png" % (samp, k)))
-                print("%s piece %d L%d: rho %.3f -> %.3f accepted=%s" % (samp, k, L, rho0, rho, ok), flush=True)
+            C, info = refine_piece(zc, zh, um0h, C, lab_c, k, os.path.join(OUT, "qa_piece_%s_%d.png" % (samp, k)), samp)
+            row.update(info)
             row["C"] = mat_json(C)
             rows.append(row)
         tfc.close(); tfh.close()
@@ -521,6 +532,49 @@ def rho_bp(P, field):
     return round(float(np.corrcoef(P["t"][m], h[m])[0, 1]), 3), h, m
 
 
+def field_piece(zc, zh, um0h, C, lab_c, k, samp, qa_prefix):
+    """Stage 2b for one piece: the two-pass field for scan zh (H&E or IHC; hematoxylin is matched to the
+    CosMx DNA) under its piece transform C. Returns (fit row, pass-1 nodes, pass-2 nodes, field or None)."""
+    P5 = piece_images(zc, zh, um0h, C, lab_c, k, 5, P1_WIN_UM / 2 + P1_MARGIN_UM + 100)
+    P4 = piece_images(zc, zh, um0h, C, lab_c, k, 4, P2_WIN_UM / 2 + P2_MARGIN_UM + 400)
+    ys, xs = np.nonzero(lab_c == k)
+    g = NODE_UM / UM
+    gx = np.arange(np.floor(xs.min() * 64 / g) * g, (xs.max() + 1) * 64, g)
+    gy = np.arange(np.floor(ys.min() * 64 / g) * g, (ys.max() + 1) * 64, g)
+    xy0 = [(round(cx, 1), round(cy, 1)) for cy in gy for cx in gx
+           if 0 <= int(cy // 64) < lab_c.shape[0] and 0 <= int(cx // 64) < lab_c.shape[1]
+           and lab_c[int(cy // 64), int(cx // 64)] == k]
+    fr = dict(samp=samp, piece=k, n_nodes=len(xy0), use_field=False)
+    n1 = find_nodes(P5, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P1_WIN_UM, P1_MARGIN_UM, 100, P1_GAP)
+    f1 = fit_pass(n1, "p1", fr)
+    f2, n2 = None, []
+    if f1 is not None:
+        n2 = find_nodes(P4, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P2_WIN_UM, P2_MARGIN_UM, 25, P2_GAP, prior=f1)
+        f2 = fit_pass(n2, "p2", fr)
+    field, final = None, n1
+    if f1 is not None:
+        # the final field is the pass that correlates better (band-passed, level 4, piece mask)
+        fr["use_field"] = True
+        fr["rho_bp_L4_piece_fit"], h0, m0 = rho_bp(P4, None)
+        fr["rho_bp_L4_p1"], h1, m1 = rho_bp(P4, f1)
+        field, hf, mf, fr["final_pass"] = f1, h1, m1, "p1"
+        if f2 is not None:
+            fr["rho_bp_L4_p2"], h2, m2 = rho_bp(P4, f2)
+            if fr["rho_bp_L4_p2"] > fr["rho_bp_L4_p1"]:
+                field, hf, mf, fr["final_pass"], final = f2, h2, m2, "p2", n2
+        fr["rho_bp_L4_final"] = fr["rho_bp_L4_" + fr["final_pass"]]
+        overlay_png(P4["t"], h0, m0, qa_prefix + "_before.png")
+        overlay_png(P4["t"], hf, mf, qa_prefix + "_after.png")
+    quiver_png(P5, final, field, qa_prefix + "_quiver.png")
+    for n in n1:
+        n["pass"] = "p1"
+    for n in n2:
+        n["pass"] = "p2"
+    for n in final:
+        n["final"] = True
+    return fr, n1, n2, field
+
+
 def stage_field():
     """Stage 2b. Pass 1: level 5, 25-200 um band, 3 mm templates searched +-250 um around the piece fit.
     Pass 2: level 4, 15-120 um band, 1.5 mm templates searched +-50 um around pass 1's smoothed field.
@@ -536,43 +590,7 @@ def stage_field():
         for (s, k), C in sorted(pt.items()):
             if s != samp:
                 continue
-            P5 = piece_images(zc, zh, um0h, C, lab_c, k, 5, P1_WIN_UM / 2 + P1_MARGIN_UM + 100)
-            P4 = piece_images(zc, zh, um0h, C, lab_c, k, 4, P2_WIN_UM / 2 + P2_MARGIN_UM + 400)
-            ys, xs = np.nonzero(lab_c == k)
-            g = NODE_UM / UM
-            gx = np.arange(np.floor(xs.min() * 64 / g) * g, (xs.max() + 1) * 64, g)
-            gy = np.arange(np.floor(ys.min() * 64 / g) * g, (ys.max() + 1) * 64, g)
-            xy0 = [(round(cx, 1), round(cy, 1)) for cy in gy for cx in gx
-                   if 0 <= int(cy // 64) < lab_c.shape[0] and 0 <= int(cx // 64) < lab_c.shape[1]
-                   and lab_c[int(cy // 64), int(cx // 64)] == k]
-            fr = dict(samp=samp, piece=k, n_nodes=len(xy0), use_field=False)
-            n1 = find_nodes(P5, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P1_WIN_UM, P1_MARGIN_UM, 100, P1_GAP)
-            f1 = fit_pass(n1, "p1", fr)
-            f2, n2 = None, []
-            if f1 is not None:
-                n2 = find_nodes(P4, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P2_WIN_UM, P2_MARGIN_UM, 25, P2_GAP, prior=f1)
-                f2 = fit_pass(n2, "p2", fr)
-            field, final = None, n1
-            if f1 is not None:
-                # the final field is the pass that correlates better (band-passed, level 4, piece mask)
-                fr["use_field"] = True
-                fr["rho_bp_L4_piece_fit"], h0, m0 = rho_bp(P4, None)
-                fr["rho_bp_L4_p1"], h1, m1 = rho_bp(P4, f1)
-                field, hf, mf, fr["final_pass"] = f1, h1, m1, "p1"
-                if f2 is not None:
-                    fr["rho_bp_L4_p2"], h2, m2 = rho_bp(P4, f2)
-                    if fr["rho_bp_L4_p2"] > fr["rho_bp_L4_p1"]:
-                        field, hf, mf, fr["final_pass"], final = f2, h2, m2, "p2", n2
-                fr["rho_bp_L4_final"] = fr["rho_bp_L4_" + fr["final_pass"]]
-                overlay_png(P4["t"], h0, m0, os.path.join(OUT, "qa_field_%s_%d_before.png" % (samp, k)))
-                overlay_png(P4["t"], hf, mf, os.path.join(OUT, "qa_field_%s_%d_after.png" % (samp, k)))
-            quiver_png(P5, final, field, os.path.join(OUT, "qa_field_%s_%d_quiver.png" % (samp, k)))
-            for n in n1:
-                n["pass"] = "p1"
-            for n in n2:
-                n["pass"] = "p2"
-            for n in final:
-                n["final"] = True
+            fr, n1, n2, field = field_piece(zc, zh, um0h, C, lab_c, k, samp, os.path.join(OUT, "qa_field_%s_%d" % (samp, k)))
             fit_rows.append(fr)
             node_rows += n1 + n2
             print("field %s piece %d: %s" % (samp, k, {c: v for c, v in fr.items() if c not in ("samp", "piece")}), flush=True)
@@ -948,6 +966,6 @@ def stage_match():
         S.save(os.path.join(OUT, "qa_match_%s.png" % samp))
 
 
-if __name__ == "__main__":
+if _MAIN:
     os.makedirs(OUT, exist_ok=True)
     dict(pieces=stage_pieces, field=stage_field, fovs=stage_fovs, nuclei=stage_nuclei, match=stage_match)[STAGE]()
