@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>H&amp;E / IHC vs CosMx: coarse registration viewer (step 51)</title>
+<!-- Template for scripts/51_he_coarse_register.py, which inlines the images as /*DATA*/. Self-contained:
+     no network, no external fonts. Labels use case aliases, never accession numbers. -->
+<style>
+  :root { --fg:#1d232b; --muted:#5b6672; --line:#d6dbe1; --bg:#f6f7f9; --acc:#0b3d7a; --fl:#eb6834; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  header { padding:14px 20px 8px; background:#fff; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  header p { margin:2px 0; color:var(--muted); max-width:1100px; }
+  .tabs { display:flex; gap:4px; margin-top:10px; }
+  .tabs button { border:1px solid var(--line); border-bottom:none; background:var(--bg); padding:6px 14px; border-radius:6px 6px 0 0; cursor:pointer; font:inherit; }
+  .tabs button.on { background:#fff; font-weight:600; color:var(--acc); }
+  main { display:grid; grid-template-columns:270px 1fr; height:calc(100vh - 128px); }
+  nav { overflow-y:auto; background:#fff; border-right:1px solid var(--line); padding:8px; }
+  nav .item { display:flex; gap:8px; align-items:center; padding:5px; border-radius:6px; cursor:pointer; border:1px solid transparent; }
+  nav .item:hover { background:var(--bg); }
+  nav .item.on { border-color:var(--acc); background:#eef3fa; }
+  nav img { width:64px; height:48px; object-fit:contain; background:#fafafa; border:1px solid var(--line); }
+  nav .lab { font-size:12.5px; line-height:1.25; }
+  nav .sub { color:var(--muted); font-size:11.5px; }
+  .warn { color:#b3261e; font-weight:600; }
+  section.view { overflow:auto; padding:10px 16px; }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:8px; }
+  .modes button { border:1px solid var(--line); background:#fff; padding:4px 10px; cursor:pointer; font:inherit; }
+  .modes button:first-child { border-radius:6px 0 0 6px; } .modes button:last-child { border-radius:0 6px 6px 0; }
+  .modes button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .info { color:var(--muted); font-size:13px; }
+  .stage { display:flex; gap:12px; align-items:flex-start; }
+  .panel { position:relative; display:inline-block; }
+  .panel .cap { font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .stack { position:relative; display:inline-block; line-height:0; background:#000; }
+  .stack img { display:block; height:var(--h, 78vh); width:auto; }
+  .stack img.top { position:absolute; left:0; top:0; }
+  .dna-light img.dna { filter: invert(1); }
+  .scale { position:absolute; left:10px; bottom:10px; height:5px; background:#fff; box-shadow:0 0 0 1px #000; }
+  .scale span { position:absolute; left:0; bottom:7px; font-size:11px; color:#fff; text-shadow:0 0 2px #000; white-space:nowrap; line-height:1; }
+  table { border-collapse:collapse; font-size:12.5px; margin-top:10px; }
+  td, th { border:1px solid var(--line); padding:3px 8px; text-align:right; }
+  th { background:#fff; }
+  .note { max-width:1000px; color:var(--muted); font-size:12.5px; }
+  kbd { border:1px solid var(--line); border-radius:3px; padding:0 4px; background:#fff; font-size:11.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brightfield scans vs CosMx: coarse registration viewer</h1>
+  <p>All images are in <b>slide-mm orientation</b> (the orientation of every project figure: the CosMx canvas mirrored
+    left-right). Each scan was rotated, and mirrored where the fit asked for it, onto the CosMx DNA overview by a rigid
+    fit of tissue masks at {{T_UM}} um/px (the 2024 clinical sections may also be scaled, since they come from higher in the block). <b>Coarse only</b> (about one overview pixel at best); serial sections will
+    not line up cell for cell. Dice = overlap of the two tissue masks after the fit (1 = identical outline).</p>
+  <p><kbd>&uarr;</kbd>/<kbd>&darr;</kbd> step through scans &middot; <kbd>1</kbd>-<kbd>4</kbd> switch mode &middot;
+    <kbd>i</kbd> toggle dark-on-light DNA &middot; <kbd>f</kbd> global / per-piece fit</p>
+  <p><b>Global</b> moves the whole scan as one rigid body. <b>Per piece</b> fits each CosMx tissue piece on its own and
+    pastes each fit into the area nearest that piece: use it for the 2024 clinical slides, whose pieces sit
+    differently on the glass. A piece that needs a different rotation or shift from the global fit is listed under the image.</p>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section class="view">
+    <div class="bar">
+      <div class="modes" id="modes"></div>
+      <label id="oplab">opacity <input type="range" id="op" min="0" max="100" value="50"></label>
+      <label>fit <select id="fit"><option value="pp">per piece</option><option value="global">global</option></select></label>
+      <label><input type="checkbox" id="inv" checked> DNA dark-on-light</label>
+      <label>size <input type="range" id="sz" min="40" max="160" value="78"></label>
+      <span class="info" id="info"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div id="extra"></div>
+  </section>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const TABS = [["IB1", "IB1 (excision A1)"], ["RB1", "RB1 (recurrence A2, A3)"], ["core", "Other blocks and the core biopsy (as scanned)"]];
+const MODES = ["side by side", "overlay", "swipe", "blink"];
+let tab = "IB1", idx = 1, mode = 0, blinkT = null;
+const $ = id => document.getElementById(id);
+
+function scaleBar(umPerPx, imgEl, host) {
+  const target = 1000;                                       // 1 mm
+  const bar = document.createElement("div"); bar.className = "scale";
+  const lab = document.createElement("span"); lab.textContent = "1 mm"; bar.appendChild(lab);
+  const fit = () => { const k = imgEl.clientHeight / imgEl.naturalHeight; bar.style.width = (target / umPerPx * k) + "px"; };
+  imgEl.complete ? fit() : imgEl.addEventListener("load", fit);
+  host.appendChild(bar); return fit;
+}
+
+function renderTabs() {
+  $("tabs").innerHTML = "";
+  TABS.forEach(([k, name]) => {
+    const b = document.createElement("button"); b.textContent = name; if (k === tab) b.className = "on";
+    b.onclick = () => { tab = k; idx = k === "core" ? 0 : 1; render(); }; $("tabs").appendChild(b);
+  });
+}
+
+function renderList() {
+  const L = $("list"); L.innerHTML = "";
+  DATA[tab].forEach((v, i) => {
+    if (v.kind === "CosMx") return;
+    const d = document.createElement("div"); d.className = "item" + (i === idx ? " on" : "");
+    let sub = v.kind;
+    if (v.dice !== undefined) { const b = Math.max(v.dice, v.dice_pp);
+      sub += ` &middot; Dice ${v.dice.toFixed(2)} / ${v.dice_pp.toFixed(2)}` + (b < 0.8 ? ' <span class="warn">check</span>' : ""); }
+    d.innerHTML = `<img src="${v.thumb}" alt=""><div><div class="lab">${v.label}</div><div class="sub">${sub}</div></div>`;
+    d.onclick = () => { idx = i; render(); };
+    L.appendChild(d);
+    if (i === idx) d.scrollIntoView({ block: "nearest" });
+  });
+}
+
+function panel(cap, imgs, umPerPx) {
+  const p = document.createElement("div"); p.className = "panel";
+  p.innerHTML = `<div class="cap">${cap}</div>`;
+  const s = document.createElement("div"); s.className = "stack";
+  imgs.forEach(([src, cls]) => { const im = new Image(); im.src = src; im.className = cls; s.appendChild(im); });
+  p.appendChild(s);
+  const base = s.querySelector("img"); scaleBar(umPerPx, base, s);
+  return [p, s];
+}
+
+function renderView() {
+  clearInterval(blinkT);
+  const st = $("stage"); st.innerHTML = ""; $("extra").innerHTML = "";
+  document.documentElement.style.setProperty("--h", $("sz").value + "vh");
+  $("stage").classList.toggle("dna-light", $("inv").checked);
+  $("modes").innerHTML = "";
+  const v = DATA[tab][idx];
+  if (tab === "core") {
+    $("oplab").style.display = "none"; $("fit").parentNode.style.display = "none"; $("info").textContent = "As scanned, not registered: not a block the CosMx tissue can have come from.";
+    st.appendChild(panel(v.label, [[v.img, ""]], v.um_per_px)[0]); return;
+  }
+  const ref = DATA[tab][0]; $("fit").parentNode.style.display = "";
+  MODES.forEach((m, i) => { const b = document.createElement("button"); b.textContent = m; if (i === mode) b.className = "on";
+    b.onclick = () => { mode = i; renderView(); }; $("modes").appendChild(b); });
+  $("oplab").style.display = (mode === 1 || mode === 2) ? "" : "none";
+  $("oplab").firstChild.textContent = mode === 2 ? "swipe " : "opacity ";
+  const pp = $("fit").value === "pp", img = pp ? v.img_pp : v.img;
+  $("info").innerHTML = `${v.label}: Dice global ${v.dice.toFixed(3)}, per piece ${v.dice_pp.toFixed(3)}; global rotation ${v.angle}&deg;, scale ${v.scale}` +
+    (v.mirrored ? ", <b>mirrored</b>" : ", not mirrored");
+  if (mode === 0) {
+    st.appendChild(panel(ref.label, [[ref.img, "dna"]], ref.um_per_px)[0]);
+    st.appendChild(panel(v.label + (pp ? " (per-piece fit)" : " (global fit)"), [[img, ""]], ref.um_per_px)[0]);
+  } else {
+    const [p, s] = panel(`${ref.label} + ${v.label}`, [[ref.img, "dna"], [img, "top"]], ref.um_per_px);
+    st.appendChild(p);
+    const top = s.querySelector("img.top");
+    const apply = () => {
+      const val = $("op").value / 100;
+      if (mode === 1) { top.style.opacity = val; top.style.clipPath = ""; }
+      if (mode === 2) { top.style.opacity = 1; top.style.clipPath = `inset(0 0 0 ${val * 100}%)`; }
+    };
+    $("op").oninput = apply; apply();
+    if (mode === 3) { let on = true; blinkT = setInterval(() => { on = !on; top.style.opacity = on ? 1 : 0; }, 700); }
+  }
+  if (v.pieces && v.pieces.length) {
+    let h = `<table><tr><th>CosMx piece</th><th>Dice, global fit</th><th>Dice, own fit</th><th>own fit: rotation vs global (&deg;)</th><th>shift vs global (&micro;m)</th><th>own fit from</th><th>structure r, global</th><th>structure r, own fit</th></tr>`;
+    v.pieces.forEach(p => { h += `<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td><td>${p[5]}</td><td>${p[6]}</td><td>${p[7]}</td></tr>`; });
+    h += `</table><p class="note">A piece-only fit that rotates or shifts a piece well away from the global fit means that piece
+      sits differently on this slide than on the CosMx slide: expected for a serial section floated onto new glass, not for the
+      CosMx section itself. Pieces are connected components of the CosMx tissue mask, numbered in raster order.
+      Structure r = correlation of a cell-density map (blurred DNA vs blurred hematoxylin/red optical density) inside the
+      piece: near 0 or negative means the outline fits but the inside does not, so the placement is doubtful.</p>`;
+    $("extra").innerHTML = h;
+  }
+}
+
+function render() { renderTabs(); renderList(); renderView(); }
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+  const n = DATA[tab].length, lo = tab === "core" ? 0 : 1;
+  if (e.key === "ArrowDown") { idx = Math.min(n - 1, idx + 1); render(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { idx = Math.max(lo, idx - 1); render(); e.preventDefault(); }
+  if ("1234".includes(e.key) && tab !== "core") { mode = +e.key - 1; renderView(); }
+  if (e.key === "i") { $("inv").checked = !$("inv").checked; renderView(); }
+  if (e.key === "f") { $("fit").value = $("fit").value === "pp" ? "global" : "pp"; renderView(); }
+});
+$("inv").onchange = renderView; $("fit").onchange = renderView; $("sz").oninput = renderView;
+render();
+</script>
+</body>
+</html>

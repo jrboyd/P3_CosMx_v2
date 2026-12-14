@@ -58,6 +58,7 @@ in the same commit.
 | `docs/claude/chemokine_sources.md` | anything about CCL17/CCL22 sources, HRS candidates, CD45 / nuclear morphology, resegmentation, nuclear form, steps 27-37 and 45-48 |
 | `docs/claude/pathology_review.md` | the review app, the reader's results, steps 38-42, review phase 2 |
 | `docs/claude/images_and_coords.md` | any image read, coordinate transform, or tissue map |
+| `docs/claude/he_registration_plan.md` | any H&E/IHC registration to CosMx, or using the H&E for cells or regions |
 | `docs/claude/colours_and_channels.md` | any figure: channel order and colours, disease and sample hues, scales |
 
 ## Ten facts not derivable from the code (detail: `docs/claude/facts.md`)

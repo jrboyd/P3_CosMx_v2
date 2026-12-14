@@ -95,13 +95,19 @@ the two CosMx sections:
   the excision accession in the IB1 filename was added at scanning and is not on that label.
 - **IB1 = `excision_IB1` block A1**: confident. Two pieces, the irregular one with pink fibrous bands, same layout as
   its H&E levels 1 and 21 and as the CosMx FOV map (`output/02_spatial_QC/figures/fov_qc_ok.png`).
-- **RB1 = `recurrence_RB1`, probably block A2**: by eye only. A2 has three pieces including a tailed one and a notched
-  one, which fits RB1 mirrored; A3 also has three pieces (no tail). Confirm with whoever cut the CosMx sections
-  before any analysis that leans on the block.
+- **RB1 = `recurrence_RB1`, probably block A2**: by eye. A2 has three pieces including a tailed one and a ragged
+  one with debris, as RB1 has; A3's three pieces are smooth ovals. Step 51's outline fit cannot decide (A3
+  marginally higher Dice, which smooth ovals get anyway). Confirm with whoever cut the CosMx sections before any
+  analysis that leans on the block.
 - **Same section or serial? OPEN.** The labels say 2025-12-12 and the CosMx run folder starts 2025-12-18
   (`20251218_234107_S1`), so these may be serial sections cut the same day rather than the CosMx section stained
   after cycling, as expected below. Registration to the DNA channel decides: a same-section fit holds per nucleus,
   a serial one only per tissue structure.
+- **Registration (step 51, coarse) and the plan for the rest: `docs/claude/he_registration_plan.md`.** Viewer:
+  `output/51_he_registration/he_cosmx_viewer.html` (every scan in slide-mm orientation, over the CosMx DNA).
+  The H&E scans are the MIRROR of slide-mm orientation on both slides. IB1's CosMx H&E fits one rigid transform
+  (Dice 0.976); RB1's does not (one piece sits ~2.6 mm off), which points to a serial section for RB1. All 17
+  slides of `excision_IB1` A1 fit IB1 at one orientation (Dice 0.91-0.95), confirming the IB1 block.
 - **CD3 IHC exists on both source blocks** (`excision_IB1` A1; `recurrence_RB1` A1 and A3). They are 2024 levels, not
   neighbours of the CosMx sections, so they give T-cell density per region at block level, not per cell.
 
