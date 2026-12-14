@@ -67,21 +67,59 @@ them. Neither errored. If a tissue map looks upside down next to its image, this
    which is the whole reason the rule exists.
 
 
-## H&E images (searched 2026-12-08, /netfiles/volaric_research)
+## H&E and IHC scans (arrived 2026-12-07; inventoried 2026-12-13, step 50)
 
-No file or folder there is named for H&E, and there are no .svs / .ndpi / .czi / .mrxs files. The only
-brightfield H&E scans are the two Visium tissue images, and **neither is shown to be this case**: their
-outlines match neither IB1 (two pieces) nor RB1 (three pieces) in the CosMx DNA overviews.
+`/netfiles/volaric_research/DLBCL_EBV_detection/image_files/HE_and_other_scans/`: 77 Hamamatsu `.ndpi`,
+190 GiB, all 40x at 0.2300 um/px (CosMx is 0.120 um/px), 8-page pyramids, read with `tifffile` (cellpose env;
+cosmx-img has no PIL). Read in place; never move them off netfiles. Inventory with the scan header and a role per
+file: `output/50_he_inventory/he_scan_inventory.csv`, tissue thumbnails in `thumbs/`, one `sheet_<accession>.png`
+each (`scripts/50_he_inventory.py`; the command is in its docstring).
+
+**PHI trap: each `.ndpi` holds a photo of the whole slide (macro page, NDPI magnification tag 65421 = -1) showing
+the patient's full name on the label.** Never put a macro/label image in a report, the review apps or git; take
+tiles from the tissue pyramid only (tag > 0), as step 50 does. **The filenames carry the clinical case accession
+numbers, which are identifiers too: never write an accession into git.** Use the aliases below; the
+alias -> accession table is `input/he_case_aliases.csv` in the data folder only (step 50 reads it).
+
+All labels name the same patient, so none of these files belong to another case. Three clinical cases plus
+the two CosMx sections:
+
+| Alias | Label date | What | Blocks scanned |
+|---|---|---|---|
+| `core_2024-01` | 2024-01 | outside needle-core biopsy, before the excision | A1: H&E recut + 16 IHC/EBER (incl. PD-L1 + its control) |
+| **`excision_IB1`** | 2024-02 (A2 IHC 2024-03) | the excision: **IB1's case** | A1: H&E levels 1 and 21 (L21 = "Recut Teach 12/10/2025") + 13 IHC/EBER; A2: H&E, 2 recuts, ALK/BCL2/BCL6/CD30; 2 "SPA" smears |
+| **`recurrence_RB1`** | 2024-10 | the recurrence: **RB1's case** | A1 (fat-rich, little tissue), A2 and A3 H&E; ~10 IHC/EBER each on A1 and A3, none on A2; "SPA1" smears |
+
+- **The CosMx H&Es** are the files ending `A1_IB1 ...` and `_RB1 ...` (alias `cosmx_HE`). Labels: "UW MANTIS LAB / VOLARIC / CosMx /
+  IB1 (2) or RB1 (3) / 2025-12-12". The same 6-digit number is handwritten on BOTH (also the RB1 filename prefix), so it is not RB1's accession;
+  the excision accession in the IB1 filename was added at scanning and is not on that label.
+- **IB1 = `excision_IB1` block A1**: confident. Two pieces, the irregular one with pink fibrous bands, same layout as
+  its H&E levels 1 and 21 and as the CosMx FOV map (`output/02_spatial_QC/figures/fov_qc_ok.png`).
+- **RB1 = `recurrence_RB1`, probably block A2**: by eye only. A2 has three pieces including a tailed one and a notched
+  one, which fits RB1 mirrored; A3 also has three pieces (no tail). Confirm with whoever cut the CosMx sections
+  before any analysis that leans on the block.
+- **Same section or serial? OPEN.** The labels say 2025-12-12 and the CosMx run folder starts 2025-12-18
+  (`20251218_234107_S1`), so these may be serial sections cut the same day rather than the CosMx section stained
+  after cycling, as expected below. Registration to the DNA channel decides: a same-section fit holds per nucleus,
+  a serial one only per tissue structure.
+- **CD3 IHC exists on both source blocks** (`excision_IB1` A1; `recurrence_RB1` A1 and A3). They are 2024 levels, not
+  neighbours of the CosMx sections, so they give T-cell density per region at block level, not per cell.
+
+## Older search (2026-12-08): Visium H&E, not this case
+
+Before the scans above arrived, the only brightfield H&E on `/netfiles/volaric_research` were two Visium tissue
+images, and **neither is shown to be this case**: their outlines match neither IB1 (two pieces) nor RB1 (three
+pieces) in the CosMx DNA overviews.
 - `DLBCL/10X_visium_run1/CL-1.tiff` -- 27,011 x 25,200 RGB, uncompressed (ImageJ; open with
   `tifffile.memmap(path, mode="r")`, the default r+ is refused). Visium HD CytAssist run "AV_DLBCL"
   (sample CL-1, 2024-06; the original is under `/netfiles/1_frietze/AV_DLBCL/`). One kite-shaped lymph
   node section with follicle-like nodules.
 - `visium/CGSTYHY241210-1/images/V45F03-386-A1-CGSTYHY241210-1.tif` -- Aperio 20x, 13,948 x 14,733 RGB
   (series 2 is the slide label: "CGSTYHY241210-1", "S2025002..."). One near-square lymph node block.
-**H&E of the CosMx slides themselves is out for imaging (Joe, 2026-12-09).** Expected (Joe's
-understanding, confirm on arrival): the SAME section, stained after the CosMx run, scanned at 40x
-(~0.25 um/px, vs CosMx 0.120 um/px) -- so per-cell registration to the CosMx DNA channel (hematoxylin
-<-> DNA) is the plan. Check on arrival: format, pixel size, tissue loss or folding after cycling. Planned use: an RNA-independent lymphocyte census to
+**H&E of the CosMx slides: arrived (see the section above).** Expected before arrival (Joe, 2026-12-09):
+the SAME section, stained after the CosMx run -- now open, see "Same section or serial?" above. Format and pixel
+size are checked (NDPI, 0.23 um/px); tissue loss or folding is not yet. Per-cell registration to the CosMx DNA
+channel (hematoxylin <-> DNA) stays the plan if the section is the same. Planned use: an RNA-independent lymphocyte census to
 test where IB1's missing T cells went (`docs/claude/facts.md`, fact 10), calibrating the per-cell T call.
 H&E cannot tell T from B lymphocytes; only CD3 IHC on an adjacent section identifies T cells.
 **On hold until it arrives (Joe, 2026-12-09): no further interpretation of step 49 and no edits to the

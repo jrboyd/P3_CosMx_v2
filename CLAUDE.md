@@ -139,7 +139,10 @@ One line each; the detail file has the evidence and the claims that must not be 
   non-PC controls, both slides. Code and keys in the repo, tiles and bundles in the data folder;
   its README has the build command. Argmax-only cells carry almost no own Ig (median 1 IB1, 5 RB1).
 - **Images**: OME-TIFFs are on scratch; go through `scripts/lib/cosmx_tiff.R`. **Canvas px
-  reverses BOTH axes; slide mm reverses NEITHER.** Detail: `docs/claude/images_and_coords.md`.
+  reverses BOTH axes; slide mm reverses NEITHER.** H&E/IHC scans (CosMx-section H&Es plus the 2024
+  clinical slides, IB1 = `excision_IB1` block A1, RB1 = `recurrence_RB1` probably A2) are on netfiles, inventoried by step
+  50; **their slide-photo page shows the patient's name: never use it, and never write a case accession
+  into git** (aliases only; the mapping is in the data folder). Detail: `docs/claude/images_and_coords.md`.
 - **Figures**: FL orange `#eb6834`, Hodgkin blue `#0b3d7a`; `SAMP_COLS = c(IB1 = "#2a78d6",
   RB1 = "#eb6834")`; diverging scales red = high; channel G is unknown, not CD68. Detail:
   `docs/claude/colours_and_channels.md`.
