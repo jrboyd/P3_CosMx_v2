@@ -257,6 +257,343 @@ def stage_pieces():
     np.savez_compressed(os.path.join(OUT, "pieces_canvas_l6.npz"), **pieces_npz)
 
 
+# ------------------------------------------------------------------------------------------------ stage 2b
+# Band-pass per level (um). Serial sections share tissue structure (follicles, vessels, fibrous bands, 25-200 um),
+# not nuclei: on IB1's main piece the 4-40 um band gives NCC peaks of 0.03-0.05 (no signal), 15-100 um 0.17,
+# 25-200 um 0.38 with the runner-up beaten in 97% of nodes (smoke, 40 nodes).
+BAND = {5: (25.0, 200.0), 4: (15.0, 120.0), 3: (8.0, 60.0)}
+BP_LO_UM, BP_HI_UM = BAND[3]                # default (FOV-level search)
+NODE_UM = 500                            # node spacing of the displacement field
+P1_WIN_UM, P1_MARGIN_UM, P1_GAP = 3000, 250, 0.03   # pass 1, level 5: 3 mm template, +-250 um around the piece fit
+P2_WIN_UM, P2_MARGIN_UM, P2_GAP = 1500, 50, -1.0     # pass 2, level 4: 1.5 mm, +-50 um around pass 1 (no gap test:
+#   a +-50 um search has no room for a runner-up; edge and neighbour tests only)
+MAX_NBR_UM = 40.0
+
+
+def bandpass(x, m, um, band=None):
+    """Difference of Gaussians (band = (lo, hi) um; default BP_LO_UM - BP_HI_UM). Outside m: filled with the median first (so the mask
+    edge is not a feature), zero after (zero = the band-passed mean, so it adds nothing to an NCC)."""
+    lo, hi = band or (BP_LO_UM, BP_HI_UM)
+    v = x[m]
+    y = np.where(m, x, float(np.median(v)) if v.size else 0.0).astype(np.float32)
+    y = cv2.GaussianBlur(y, (0, 0), lo / um) - cv2.GaussianBlur(y, (0, 0), hi / um)
+    y[~m] = 0
+    return y
+
+
+def piece_images(zc, zh, um0h, C, lab_c, k, L, pad_um):
+    """Band-passed CosMx log DNA (masked to imaged pixels of piece k, dilated 100 um) and band-passed H&E
+    hematoxylin warped onto the same level-L canvas grid by C, over the piece's bounding box + pad_um."""
+    step = 2 ** L
+    f6 = 64 / step
+    um = UM * step
+    ys, xs = np.nonzero(lab_c == k)
+    pad = pad_um / (UM * 64)
+    zL = zc[str(L)]
+    _, HL, WL = zL.shape
+    x0 = max(int((xs.min() - pad) * f6), 0); x1 = min(int((xs.max() + 1 + pad) * f6), WL)
+    y0 = max(int((ys.min() - pad) * f6), 0); y1 = min(int((ys.max() + 1 + pad) * f6), HL)
+    dna = np.asarray(zL[DNA_CH, y0:y1, x0:x1]).astype(np.float32)
+    X0, Y0 = x0 * step, y0 * step
+    reg6 = ndimage.binary_dilation(lab_c == k, iterations=int(np.ceil(100 / (UM * 64)))).astype(np.uint8)
+    M6 = np.array([[f6, 0, -x0 + (f6 - 1) / 2], [0, f6, -y0 + (f6 - 1) / 2]], np.float32)
+    reg = cv2.warpAffine(reg6, M6, (dna.shape[1], dna.shape[0]), flags=cv2.INTER_NEAREST) > 0
+    imaged = dna > 0
+    rgb, valid, _ = he_to_crop(zh, um0h, C, X0, Y0, step, dna.shape)
+    t = bandpass(np.log1p(dna), imaged, um, BAND[L])
+    tmask = imaged & reg
+    t[~tmask] = 0
+    h = bandpass(hematoxylin(rgb, valid), valid, um, BAND[L])
+    return dict(t=t, tmask=tmask, h=h, valid=valid, X0=X0, Y0=Y0, step=step, um=um, dna=dna, hem_raw=rgb)
+
+
+def crop0(a, r0, c0, nr, nc):
+    """a[r0:r0+nr, c0:c0+nc] with zeros outside a."""
+    out = np.zeros((nr, nc), a.dtype)
+    ra, rb, ca, cb = max(r0, 0), min(r0 + nr, a.shape[0]), max(c0, 0), min(c0 + nc, a.shape[1])
+    if rb > ra and cb > ca:
+        out[ra - r0:rb - r0, ca - c0:cb - c0] = a[ra:rb, ca:cb]
+    return out
+
+
+def subpix(res, iy, ix):
+    def par(a, b, c):
+        d = a - 2 * b + c
+        return 0.0 if abs(d) < 1e-9 else float(np.clip(0.5 * (a - c) / d, -0.5, 0.5))
+    oy = par(res[iy - 1, ix], res[iy, ix], res[iy + 1, ix]) if 0 < iy < res.shape[0] - 1 else 0.0
+    ox = par(res[iy, ix - 1], res[iy, ix], res[iy, ix + 1]) if 0 < ix < res.shape[1] - 1 else 0.0
+    return ox, oy
+
+
+def node_search(P, cx, cy, win_um, margin_um, around_um=(0.0, 0.0), excl_um=60, min_tissue=0.3):
+    """NCC of a win_um template of P['t'] centred on canvas L0 (cx, cy) over P['h'] +- margin_um around
+    around_um. Returns (dx_um, dy_um) in canvas um (the H&E correspondent of canvas p sits at p + d on the
+    H&E-warped-by-C grid), peak, runner-up (> excl_um from the peak), tissue fraction; None if too little
+    tissue."""
+    um, step = P["um"], P["step"]
+    n = int(round(win_um / um))
+    ci, cj = (cy - P["Y0"]) / step - 0.5, (cx - P["X0"]) / step - 0.5
+    r0, c0 = int(round(ci)) - n // 2, int(round(cj)) - n // 2
+    tm = crop0(P["tmask"], r0, c0, n, n)
+    frac = float(tm.mean())
+    if frac < min_tissue:
+        return None
+    tpl = crop0(P["t"], r0, c0, n, n)
+    mg = int(round(margin_um / um))
+    ox, oy = int(round(around_um[0] / um)), int(round(around_um[1] / um))
+    srch = crop0(P["h"], r0 - mg + oy, c0 - mg + ox, n + 2 * mg, n + 2 * mg)
+    if not (srch != 0).any():
+        return None
+    res = cv2.matchTemplate(srch, tpl, cv2.TM_CCOEFF_NORMED)
+    iy, ix = np.unravel_index(np.argmax(res), res.shape)
+    peak = float(res[iy, ix])
+    sx, sy = subpix(res, iy, ix)
+    r2 = res.copy()
+    k = int(np.ceil(excl_um / um))
+    r2[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = -1
+    second = float(r2.max()) if (r2 > -1).any() else -1.0
+    dx = (ix + sx - mg + ox) * um
+    dy = (iy + sy - mg + oy) * um
+    return (dx, dy), peak, second, frac
+
+
+def fit_field(xy_mm, d_um, smoothing):
+    from scipy.interpolate import RBFInterpolator
+    return RBFInterpolator(xy_mm, d_um, kernel="thin_plate_spline", smoothing=smoothing, degree=1)
+
+
+def cv_error(xy_mm, d_um, model, k=5, seed=SEED):
+    """k-fold cross-validated median error (um) of a displacement model. model: 'const', 'affine' or a
+    TPS smoothing value."""
+    n = len(xy_mm)
+    fold = np.random.default_rng(seed).permutation(n) % k
+    err = np.zeros(n)
+    for f in range(k):
+        tr, te = fold != f, fold == f
+        if model == "const":
+            pred = np.tile(np.median(d_um[tr], axis=0), (te.sum(), 1))
+        elif model == "affine":
+            X = np.c_[xy_mm[tr], np.ones(tr.sum())]
+            B = np.linalg.lstsq(X, d_um[tr], rcond=None)[0]
+            pred = np.c_[xy_mm[te], np.ones(te.sum())] @ B
+        else:
+            pred = fit_field(xy_mm[tr], d_um[tr], model)(xy_mm[te])
+        err[te] = np.hypot(*(pred - d_um[te]).T)
+    return float(np.median(err)), err
+
+
+SMOOTHINGS = (0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0)
+
+
+def warp_by_field(img, P, field):
+    """img on P's grid (H&E warped by C) resampled so that canvas p shows the H&E at p + d(p)."""
+    hh, ww = img.shape[:2]
+    jj, ii = np.meshgrid(np.arange(ww), np.arange(hh))
+    cx = P["X0"] + P["step"] * (jj + 0.5)
+    cy = P["Y0"] + P["step"] * (ii + 0.5)
+    g = 8                                                       # evaluate the spline on a coarse grid
+    pts = np.c_[cx[::g, ::g].ravel(), cy[::g, ::g].ravel()] * UM / 1000
+    d = field(pts).reshape(cx[::g, ::g].shape + (2,))
+    dx = cv2.resize(d[..., 0].astype(np.float32), (ww, hh), interpolation=cv2.INTER_LINEAR)
+    dy = cv2.resize(d[..., 1].astype(np.float32), (ww, hh), interpolation=cv2.INTER_LINEAR)
+    mx = (jj + dx / P["um"]).astype(np.float32)
+    my = (ii + dy / P["um"]).astype(np.float32)
+    return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
+def quiver_png(P, nodes, field, path, scale=5.0, size=1400):
+    """DNA of the piece (grey) with node displacements x scale: green = accepted, red = rejected; blue =
+    the smoothed field at the accepted nodes."""
+    dn = np.log1p(P["dna"])
+    v = dn[P["tmask"]]
+    g = np.clip((dn - np.percentile(v, 1)) / (np.percentile(v, 99.5) - np.percentile(v, 1) + 1e-6), 0, 1) if v.size else dn * 0
+    g = (255 - g * 200).astype(np.uint8)
+    im = Image.fromarray(np.dstack([g, g, g]))
+    dr = ImageDraw.Draw(im)
+    for nd in nodes:
+        px, py = (nd["x"] - P["X0"]) / P["step"], (nd["y"] - P["Y0"]) / P["step"]
+        if nd["dx_um"] == "":
+            dr.ellipse([px - 2, py - 2, px + 2, py + 2], outline=(160, 160, 160)); continue
+        col = (0, 170, 0) if nd["accepted"] else (220, 0, 0)
+        ex, ey = px + nd["dx_um"] * scale / P["um"], py + nd["dy_um"] * scale / P["um"]
+        dr.line([px, py, ex, ey], fill=col, width=3)
+        dr.ellipse([px - 3, py - 3, px + 3, py + 3], fill=col)
+        if nd["accepted"] and field is not None:
+            fd = field(np.array([[nd["x"], nd["y"]]]) * UM / 1000)[0]
+            dr.line([px, py, px + fd[0] * scale / P["um"], py + fd[1] * scale / P["um"]], fill=(0, 60, 255), width=2)
+    sb = 1000 / P["um"]                                         # 1 mm scale bar; 100 um of displacement = 500 um drawn
+    dr.line([20, im.height - 20, 20 + sb, im.height - 20], fill="black", width=5)
+    dr.text((20, im.height - 40), "1 mm  (arrows x%g: this bar = %d um of displacement)" % (scale, 1000 / scale), fill="black")
+    im.thumbnail((size, size)); im.save(path)
+
+
+def load_fields():
+    """{(samp, piece): RBFInterpolator in (canvas mm) -> (um)} from field_nodes.csv / field_fit.csv."""
+    pf = os.path.join(OUT, "field_fit.csv")
+    if not os.path.exists(pf):
+        return {}, {}
+    fits = {(r["samp"], int(r["piece"])): r for r in csv.DictReader(open(pf))}
+    nodes = list(csv.DictReader(open(os.path.join(OUT, "field_nodes.csv"))))
+    out, pts = {}, {}
+    for key, r in fits.items():
+        if r["use_field"] != "True":
+            continue
+        sub = [n for n in nodes if (n["samp"], int(n["piece"])) == key and n["accepted"] == "True"
+               and n["pass"] == r["final_pass"]]
+        xy = np.array([[float(n["x"]), float(n["y"])] for n in sub]) * UM / 1000
+        d = np.array([[float(n["dx_um"]), float(n["dy_um"])] for n in sub])
+        out[key] = fit_field(xy, d, float(r["smoothing_" + r["final_pass"]]))
+        pts[key] = xy
+    return out, pts
+
+
+def find_nodes(P, nodes, win_um, margin_um, excl_um, min_gap, prior=None):
+    """One pass over the nodes on piece images P. With prior (a field from a coarser pass) P['h'] is
+    pre-warped by it, the search is +-margin_um around it and the recorded displacement is prior + residual.
+    Sets dx_um/dy_um/peak/second/accepted/reason on each node dict (keys suffixed by the pass name)."""
+    if prior is not None:
+        P = dict(P, h=warp_by_field(P["h"], P, prior))
+    for nd in nodes:
+        nd.update(dx_um="", dy_um="", accepted=False, reason="", peak="", second="", tissue="")
+        r = node_search(P, nd["x"], nd["y"], win_um, margin_um, excl_um=excl_um)
+        if r is None:
+            nd["reason"] = "little imaged tissue"; continue
+        (dx, dy), pk, sec, frac = r
+        if prior is not None:
+            p0 = prior(np.array([[nd["x"], nd["y"]]]) * UM / 1000)[0]
+            dx, dy = dx + p0[0], dy + p0[1]
+            nd["residual_um"] = round(float(np.hypot(*r[0])), 1)
+        nd.update(dx_um=round(dx, 2), dy_um=round(dy, 2), peak=round(pk, 4), second=round(sec, 4), tissue=round(frac, 3))
+        if pk - sec < min_gap:
+            nd["reason"] = "ambiguous peak"
+        elif max(abs(r[0][0]), abs(r[0][1])) >= margin_um - P["um"]:
+            nd["reason"] = "peak at search edge"
+        else:
+            nd["accepted"] = True
+    # neighbour consistency, twice: reject an accepted node > MAX_NBR_UM from the median of accepted nodes
+    # within 1.6 node spacings (needs >= 3 of them)
+    for _ in range(2):
+        acc = [n for n in nodes if n["accepted"]]
+        if len(acc) < 4:
+            break
+        XY = np.array([[n["x"], n["y"]] for n in acc]) * UM
+        D = np.array([[n["dx_um"], n["dy_um"]] for n in acc], float)
+        bad = []
+        for i, n in enumerate(acc):
+            dd = np.hypot(*(XY - XY[i]).T)
+            nb = (dd > 0) & (dd <= 1.6 * NODE_UM)
+            if nb.sum() >= 3 and np.hypot(*(D[i] - np.median(D[nb], axis=0))) > MAX_NBR_UM:
+                bad.append(n)
+        for n in bad:
+            n["accepted"] = False; n["reason"] = "disagrees with neighbours"
+    return nodes
+
+
+def fit_pass(nodes, tag, fr):
+    """TPS through the accepted nodes, smoothing by 5-fold CV; CV errors of TPS / affine / constant into fr."""
+    acc = [n for n in nodes if n["accepted"]]
+    fr["n_accepted_" + tag] = len(acc)
+    if len(acc) < 8:
+        return None
+    xy = np.array([[n["x"], n["y"]] for n in acc]) * UM / 1000
+    d = np.array([[n["dx_um"], n["dy_um"]] for n in acc], float)
+    errs = {s_: cv_error(xy, d, s_)[0] for s_ in SMOOTHINGS}
+    sm = min(errs, key=errs.get)
+    _, e_each = cv_error(xy, d, sm)
+    for n, e in zip(acc, e_each):
+        n["cv_err_um"] = round(float(e), 1)
+    fr.update({"smoothing_" + tag: sm, "cv_err_tps_um_" + tag: round(errs[sm], 1),
+               "cv_err_affine_um_" + tag: round(cv_error(xy, d, "affine")[0], 1),
+               "cv_err_const_um_" + tag: round(cv_error(xy, d, "const")[0], 1),
+               "median_disp_um_" + tag: round(float(np.median(np.hypot(*d.T))), 1),
+               "p90_disp_um_" + tag: round(float(np.percentile(np.hypot(*d.T), 90)), 1)})
+    return fit_field(xy, d, sm)
+
+
+def rho_bp(P, field):
+    h = P["h"] if field is None else warp_by_field(P["h"], P, field)
+    m = P["tmask"] & (h != 0)
+    return round(float(np.corrcoef(P["t"][m], h[m])[0, 1]), 3), h, m
+
+
+def stage_field():
+    """Stage 2b. Pass 1: level 5, 25-200 um band, 3 mm templates searched +-250 um around the piece fit.
+    Pass 2: level 4, 15-120 um band, 1.5 mm templates searched +-50 um around pass 1's smoothed field.
+    Each pass: reject ambiguous peaks (best - runner-up < gap), peaks at the search edge and nodes off their
+    neighbours' median by > 40 um; then a thin-plate spline, smoothing chosen by 5-fold CV."""
+    pt = {(r["samp"], int(r["piece"])): mat_load(r["C"]) for r in csv.DictReader(open(os.path.join(OUT, "piece_transforms.csv")))}
+    labs = np.load(os.path.join(OUT, "pieces_canvas_l6.npz"))
+    node_rows, fit_rows = [], []
+    for samp in SAMPLES:
+        lab_c = labs[samp]
+        tfc, zc = open_cosmx(samp)
+        tfh, zh, um0h = open_he(samp)
+        for (s, k), C in sorted(pt.items()):
+            if s != samp:
+                continue
+            P5 = piece_images(zc, zh, um0h, C, lab_c, k, 5, P1_WIN_UM / 2 + P1_MARGIN_UM + 100)
+            P4 = piece_images(zc, zh, um0h, C, lab_c, k, 4, P2_WIN_UM / 2 + P2_MARGIN_UM + 400)
+            ys, xs = np.nonzero(lab_c == k)
+            g = NODE_UM / UM
+            gx = np.arange(np.floor(xs.min() * 64 / g) * g, (xs.max() + 1) * 64, g)
+            gy = np.arange(np.floor(ys.min() * 64 / g) * g, (ys.max() + 1) * 64, g)
+            xy0 = [(round(cx, 1), round(cy, 1)) for cy in gy for cx in gx
+                   if 0 <= int(cy // 64) < lab_c.shape[0] and 0 <= int(cx // 64) < lab_c.shape[1]
+                   and lab_c[int(cy // 64), int(cx // 64)] == k]
+            fr = dict(samp=samp, piece=k, n_nodes=len(xy0), use_field=False)
+            n1 = find_nodes(P5, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P1_WIN_UM, P1_MARGIN_UM, 100, P1_GAP)
+            f1 = fit_pass(n1, "p1", fr)
+            f2, n2 = None, []
+            if f1 is not None:
+                n2 = find_nodes(P4, [dict(samp=samp, piece=k, x=x, y=y) for x, y in xy0], P2_WIN_UM, P2_MARGIN_UM, 25, P2_GAP, prior=f1)
+                f2 = fit_pass(n2, "p2", fr)
+            field, final = None, n1
+            if f1 is not None:
+                # the final field is the pass that correlates better (band-passed, level 4, piece mask)
+                fr["use_field"] = True
+                fr["rho_bp_L4_piece_fit"], h0, m0 = rho_bp(P4, None)
+                fr["rho_bp_L4_p1"], h1, m1 = rho_bp(P4, f1)
+                field, hf, mf, fr["final_pass"] = f1, h1, m1, "p1"
+                if f2 is not None:
+                    fr["rho_bp_L4_p2"], h2, m2 = rho_bp(P4, f2)
+                    if fr["rho_bp_L4_p2"] > fr["rho_bp_L4_p1"]:
+                        field, hf, mf, fr["final_pass"], final = f2, h2, m2, "p2", n2
+                fr["rho_bp_L4_final"] = fr["rho_bp_L4_" + fr["final_pass"]]
+                overlay_png(P4["t"], h0, m0, os.path.join(OUT, "qa_field_%s_%d_before.png" % (samp, k)))
+                overlay_png(P4["t"], hf, mf, os.path.join(OUT, "qa_field_%s_%d_after.png" % (samp, k)))
+            quiver_png(P5, final, field, os.path.join(OUT, "qa_field_%s_%d_quiver.png" % (samp, k)))
+            for n in n1:
+                n["pass"] = "p1"
+            for n in n2:
+                n["pass"] = "p2"
+            for n in final:
+                n["final"] = True
+            fit_rows.append(fr)
+            node_rows += n1 + n2
+            print("field %s piece %d: %s" % (samp, k, {c: v for c, v in fr.items() if c not in ("samp", "piece")}), flush=True)
+        tfc.close(); tfh.close()
+    cols = ["samp", "piece", "pass", "final", "x", "y", "dx_um", "dy_um", "accepted", "reason", "peak", "second",
+            "tissue", "residual_um", "cv_err_um"]
+    with open(os.path.join(OUT, "field_nodes.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, cols, restval=""); w.writeheader(); w.writerows(node_rows)
+    fcols = sorted({c for r in fit_rows for c in r}, key=lambda c: (c not in ("samp", "piece"), c))
+    with open(os.path.join(OUT, "field_fit.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fcols, restval=""); w.writeheader(); w.writerows(fit_rows)
+
+
+def field_affine(C, field, x0, y0):
+    """H&E L0 -> canvas L0 for one FOV: a least-squares affine through the field on a 5x5 grid over the FOV.
+    Canvas p corresponds to H&E C^-1 (p + d(p))."""
+    s = np.linspace(0, FOV_PX, 5)
+    px, py = np.meshgrid(x0 + s, y0 + s)
+    P = np.c_[px.ravel(), py.ravel()]
+    d = field(P * UM / 1000) / UM                                 # um -> canvas L0 px
+    Ci = np.linalg.inv(C)
+    Hh = (Ci @ np.c_[P + d, np.ones(len(P))].T)[:2].T
+    B = np.linalg.lstsq(np.c_[Hh, np.ones(len(Hh))], P, rcond=None)[0]   # H&E -> canvas
+    return H3(B.T)
+
+
 # ------------------------------------------------------------------------------------------------ stage 3a
 def pick_fovs(samp, lab_c, Tc):
     fl = [r for r in csv.DictReader(open(FOV_LIST)) if r["samp"] == samp]
@@ -334,7 +671,7 @@ def fit_crop(zc, zh, um0h, C, x0, y0, size_l0, L, blur, max_pc_um, max_ecc_um):
                    ecc_shift_um=round(float(np.hypot(*W[:, 2])) * UM * step, 2) if W is not None else "")
 
 
-def template_shift(zc, zh, um0h, C, x0, y0, L, margin_um, blur_px, win_um, around=(0.0, 0.0), excl_um=15):
+def template_shift(zc, zh, um0h, C, x0, y0, L, margin_um, blur_px, win_um, around=(0.0, 0.0), excl_um=15, bp=False):
     """Exhaustive NCC search: a `win_um` window of DNA centred on the FOV (level L, blurred) as template over
     the H&E hematoxylin on a grid `margin_um` larger on every side, offset `around` (um, from a coarser
     search) from the current fit. Returns the updated C, the shift (um, total incl. `around`) and the peak /
@@ -349,11 +686,15 @@ def template_shift(zc, zh, um0h, C, x0, y0, L, margin_um, blur_px, win_um, aroun
     ox, oy = int(round(around[0] / um)), int(round(around[1] / um))
     dna = read_dna(zc, L, X0, Y0, n)
     tmask = dna > 0
-    t = cv2.GaussianBlur(np.log1p(dna), (0, 0), blur_px)
-    t[~tmask] = float(np.median(t[tmask])) if tmask.any() else 0
     bx0, by0 = X0 + (ox - mg) * step, Y0 + (oy - mg) * step
     rgb, valid, _ = he_to_crop(zh, um0h, C, bx0, by0, step, (n + 2 * mg, n + 2 * mg))
-    h = cv2.GaussianBlur(hematoxylin(rgb, valid), (0, 0), blur_px)
+    if bp:                                                   # band-passed, as the stage-2b field
+        t = bandpass(np.log1p(dna), tmask, um, BAND.get(L))
+        h = bandpass(hematoxylin(rgb, valid), valid, um, BAND.get(L))
+    else:
+        t = cv2.GaussianBlur(np.log1p(dna), (0, 0), blur_px)
+        t[~tmask] = float(np.median(t[tmask])) if tmask.any() else 0
+        h = cv2.GaussianBlur(hematoxylin(rgb, valid), (0, 0), blur_px)
     res = cv2.matchTemplate(h, t, cv2.TM_CCOEFF_NORMED)
     iy, ix = np.unravel_index(np.argmax(res), res.shape)
     peak = float(res[iy, ix])
@@ -371,10 +712,11 @@ def stage_fovs():
     os.makedirs(os.path.join(OUT, "fovs"), exist_ok=True)
     pt = {(r["samp"], int(r["piece"])): mat_load(r["C"]) for r in csv.DictReader(open(os.path.join(OUT, "piece_transforms.csv")))}
     labs = np.load(os.path.join(OUT, "pieces_canvas_l6.npz"))
+    fields, field_pts = load_fields()
     rows = []
     for samp in SAMPLES:
         lab_c = labs[samp]
-        Tc = np.fliplr(s51.load_cosmx(samp)["mask"])
+        Tc =np.fliplr(s51.load_cosmx(samp)["mask"])
         fovs, ncand = pick_fovs(samp, lab_c, Tc)
         fovs = [f for f in fovs if (samp, f[3]) in pt]
         print("%s: %d candidate FOVs inside tissue, %d chosen" % (samp, ncand, len(fovs)), flush=True)
@@ -383,23 +725,32 @@ def stage_fovs():
         for fov, x0, y0, piece in fovs:
             C = pt[(samp, piece)]
             row = dict(samp=samp, fov=fov, piece=piece)
-            # (1) structure scale. The piece fit leaves 40-120 um local error (smoke run), beyond what phase
-            #     correlation or ECC capture, and a 512-um patch of lymph node is too self-similar for one NCC
-            #     search (peaks barely beat their runners-up). Coarse to fine with shrinking windows: 2 mm DNA
-            #     window at level 5 (3.85 um/px, blur 8 um) searched +-300 um; 1 mm at level 4 +-60 um around
-            #     it; the FOV at level 3 +-20 um; then ECC affine at level 3. Accepted only if the level-5 peak
-            #     clears its runner-up by 0.03 and level 4 lands within 30 um of it.
-            C5, sh5, pk5, sec5 = template_shift(zc, zh, um0h, C, x0, y0, 5, 300, 2, 2000, excl_um=60)
-            C4, sh4, pk4, sec4 = template_shift(zc, zh, um0h, C, x0, y0, 4, 60, 2, 1000, around=sh5)
-            C3, sh3, pk3, sec3 = template_shift(zc, zh, um0h, C, x0, y0, 3, 20, 1, FOV_PX * UM, around=sh4)
-            agree = float(np.hypot(sh4[0] - sh5[0], sh4[1] - sh5[1]))
-            tm_ok = pk5 - sec5 >= 0.03 and agree <= 30
-            row.update(tm_shift_um=round(float(np.hypot(*sh3)), 1), tm_peak_L5=round(pk5, 3),
-                       tm_second_L5=round(sec5, 3), tm_peak_L4=round(pk4, 3), tm_peak_L3=round(pk3, 3),
-                       tm_L4_vs_L5_um=round(agree, 1), tm_L3_vs_L4_um=round(float(np.hypot(sh3[0] - sh4[0], sh3[1] - sh4[1])), 1),
-                       tm_accepted=tm_ok)
-            pk4, sec4 = pk5, sec5          # for the log line
-            if tm_ok:
+            # (1) structure scale. Start from the stage-2b displacement field (a local affine through it over
+            #     the FOV); then the FOV's band-passed DNA by NCC at level 3 (+-20 um), then ECC affine at level 3.
+            #     A piece without a field falls back to the old coarse-to-fine search (2 mm L5 +-300 um, 1 mm L4).
+            fld = fields.get((samp, piece))
+            if fld is not None:
+                C = field_affine(C, fld, x0, y0)
+                ctr = np.array([[x0 + FOV_PX / 2, y0 + FOV_PX / 2]]) * UM / 1000
+                row.update(start="field", nearest_node_um=round(float(np.min(np.hypot(*(field_pts[(samp, piece)] - ctr).T))) * 1000, 0),
+                           field_disp_um=round(float(np.hypot(*fld(ctr)[0])), 1))
+                sh4, tm_ok, agree, pk4, sec4 = (0.0, 0.0), True, float("nan"), float("nan"), float("nan")
+            else:
+                C5, sh5, pk5, sec5 = template_shift(zc, zh, um0h, C, x0, y0, 5, 300, 2, 2000, excl_um=60)
+                C4, sh4, pk4, sec4 = template_shift(zc, zh, um0h, C, x0, y0, 4, 60, 2, 1000, around=sh5)
+                agree = float(np.hypot(sh4[0] - sh5[0], sh4[1] - sh5[1]))
+                tm_ok = pk5 - sec5 >= 0.03 and agree <= 30
+                row.update(start="search", tm_peak_L5=round(pk5, 3), tm_second_L5=round(sec5, 3),
+                           tm_L4_vs_L5_um=round(agree, 1))
+                pk4, sec4 = pk5, sec5          # for the log line
+                if not tm_ok:
+                    sh4 = (0.0, 0.0)
+            C3, sh3, pk3, sec3 = template_shift(zc, zh, um0h, C, x0, y0, 3, 20, 1, FOV_PX * UM, around=sh4,
+                                                bp=True, excl_um=12)
+            l3_ok = pk3 - sec3 >= 0.02
+            row.update(tm_shift_um=round(float(np.hypot(*sh3)), 1), tm_peak_L3=round(pk3, 3),
+                       tm_second_L3=round(sec3, 3), tm_accepted=bool(tm_ok and l3_ok))
+            if tm_ok and l3_ok:
                 C = C3
             C, info = fit_crop(zc, zh, um0h, C, x0, y0, FOV_PX, 3, blur=1, max_pc_um=0, max_ecc_um=15)
             row.update({k + "_struct": v for k, v in info.items()})
@@ -421,8 +772,9 @@ def stage_fovs():
                       row["rho_after_struct"], row["accepted_struct"], row["rho_before_nuc"], row["rho_after_nuc"],
                       row["accepted_nuc"]), flush=True)
         tfc.close(); tfh.close()
+    cols = list(dict.fromkeys(c for r in rows for c in r))
     with open(os.path.join(OUT, "fov_transforms.csv"), "w", newline="") as fh:
-        w = csv.DictWriter(fh, list(rows[0])); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(fh, cols, restval=""); w.writeheader(); w.writerows(rows)
 
 
 # ------------------------------------------------------------------------------------------------ stage 3b
@@ -465,6 +817,30 @@ def mutual_nn(A, B, r):
     return pairs, dab[pairs[:, 0]] if len(pairs) else np.zeros(0)
 
 
+def dot_scan(A, B, shape, common, px, search_um=50, centre_um=250):
+    """Alignment-free check: cross-correlation of two nucleus-centroid maps (dots blurred 1.5 um) over shifts
+    within +-search_um, on the central centre_um of the FOV (so a small rotation error stays < 2 um). Same
+    section: one sharp peak; serial: a flat surface whose maximum is just the noise maximum (z ~ 3.5 over
+    ~170k shifts). Returns peak, z of the peak over the surface, its shift (um), value at zero shift."""
+    def dots(P):
+        im = np.zeros(shape, np.float32)
+        if len(P):
+            ix, iy = np.clip(P[:, 0].astype(int), 0, shape[1] - 1), np.clip(P[:, 1].astype(int), 0, shape[0] - 1)
+            ok = common[iy, ix]
+            im[iy[ok], ix[ok]] = 1
+        return cv2.GaussianBlur(im, (0, 0), 1.5 / px)
+    a, b = dots(A), dots(B)
+    c0, n, mg = shape[0] // 2, int(centre_um / px), int(search_um / px)
+    T = a[c0 - n // 2:c0 + n // 2, c0 - n // 2:c0 + n // 2]
+    S = b[c0 - n // 2 - mg:c0 + n // 2 + mg, c0 - n // 2 - mg:c0 + n // 2 + mg]
+    if T.std() == 0 or S.std() == 0:
+        return dict(peak=float("nan"), z=float("nan"), dx=float("nan"), dy=float("nan"), at0=float("nan"))
+    r = cv2.matchTemplate(S, T, cv2.TM_CCOEFF_NORMED)
+    iy, ix = np.unravel_index(r.argmax(), r.shape)
+    return dict(peak=round(float(r.max()), 3), z=round(float((r.max() - r.mean()) / r.std()), 1),
+                dx=round((ix - mg) * px, 1), dy=round((iy - mg) * px, 1), at0=round(float(r[mg, mg]), 3))
+
+
 def stage_match():
     from skimage.segmentation import find_boundaries
     px = UM * 2
@@ -503,6 +879,18 @@ def stage_match():
         pairs, dist = mutual_nn(A, Bb, 2.0 / px)
         area_r = float(np.corrcoef(np.log(aa[pairs[:, 0]]), np.log(ab[pairs[:, 1]]))[0, 1]) if len(pairs) > 10 else float("nan")
         row = dict(samp=samp, fov=fov, n_dna=len(A), n_he=len(B))
+        ds = dot_scan(A, B, Ld.shape, common, px)
+        row.update({"scan_" + k: v for k, v in ds.items()})
+        # positive control (synthetic): the DNA nuclei with 40% dropped, 1 um jitter and 40% random extras, at a
+        # known 12 um shift; what a same-section H&E with a different segmentation would look like to the scan
+        rng = np.random.default_rng(fov)
+        Ak = A[rng.random(len(A)) > 0.4]
+        Ak = Ak + rng.normal(0, 1.0 / px, Ak.shape) + np.array([12.0, 0.0]) / px
+        ys_, xs_ = np.nonzero(common)
+        j = rng.integers(len(xs_), size=int(0.4 * len(A))) if len(xs_) else np.zeros(0, int)
+        ctrl = np.r_[Ak, np.c_[xs_[j], ys_[j]].astype(float)]
+        dc = dot_scan(A, ctrl, Ld.shape, common, px)
+        row.update(ctrl_peak=dc["peak"], ctrl_z=dc["z"], ctrl_dx=dc["dx"])
         for rad in (1.5, 2.5, 4.0):
             row["rate_%gum" % rad] = round(rate_at(B, rad), 3)
             row["null_%gum" % rad] = round(null_at(rad), 3)
@@ -525,7 +913,8 @@ def stage_match():
                          **{"median_%s" % k: round(f(k), 3) for k in
                             ("rate_1.5um", "null_1.5um", "rate_2.5um", "null_2.5um", "rate_4um", "null_4um",
                              "best_rate_2um", "null_best_2um", "best_shift_um", "median_offset_um", "area_r",
-                             "rho_struct", "rho_nuc")},
+                             "rho_struct", "rho_nuc", "scan_peak", "scan_z", "ctrl_peak", "ctrl_z")},
+                         fovs_scan_z_over_6=sum(float(r["scan_z"]) > 6 for r in sub if r["scan_z"] == r["scan_z"]),
                          fovs_best2um_over_2x_null=sum(float(r["best_rate_2um"]) > 2 * float(r["null_best_2um"]) for r in sub)))
         print(summ[-1], flush=True)
     with open(os.path.join(OUT, "match_summary.csv"), "w", newline="") as fh:
@@ -556,4 +945,4 @@ def stage_match():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    dict(pieces=stage_pieces, fovs=stage_fovs, nuclei=stage_nuclei, match=stage_match)[STAGE]()
+    dict(pieces=stage_pieces, field=stage_field, fovs=stage_fovs, nuclei=stage_nuclei, match=stage_match)[STAGE]()
