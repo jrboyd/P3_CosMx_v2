@@ -1,0 +1,321 @@
+---
+title: "IHC and H&E at sample level: marker levels, their consistency, and how they sit beside CosMx"
+subtitle: "P3_CosMx_v2 — steps 54 (IHC / EBER, 60 slides) and 55 (HoVer-Net nucleus classes, 12 H&Es). What the clinical slides of each case say about cell-type levels, how well slides, blocks and tissue pieces of one case agree, and how that compares with the CosMx sample-level composition."
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: true, smooth_scroll: true}
+    toc_depth: 2
+    number_sections: true
+    code_folding: hide
+    theme: flatly
+    self_contained: true
+    mathjax: null
+    df_print: paged
+---
+
+<!-- Slides are named by case alias / block / stain only. Scan file names carry case accessions and never
+     appear here (tiles_plan.csv, which carries them, is read only for coordinates). -->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
+suppressPackageStartupMessages({ library(data.table); library(knitr); library(ggplot2) })
+setDTthreads(1)
+ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = ROOT)
+O <- file.path(ROOT, "output")
+MISSING <- character()
+rd <- function(...) { p <- file.path(O, ...); if (!file.exists(p)) { MISSING <<- c(MISSING, file.path(...)); return(NULL) }; fread(p) }
+img <- function(...) { p <- file.path(O, ...); if (file.exists(p)) knitr::include_graphics(p, rel_path = FALSE) else { MISSING <<- c(MISSING, file.path(...)); invisible(NULL) } }
+kb  <- function(d, ...) if (!is.null(d) && nrow(d)) kable(d, ...) else invisible(NULL)
+pct <- function(x, d = 1) ifelse(is.na(x), "—", paste0(formatC(100 * x, format = "f", digits = d), "%"))
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+SAMP_COLS <- c(IB1 = "#2a78d6", RB1 = "#eb6834", core = "#7a7a7a")
+
+## step 54
+SL  <- rd("54_ihc_sample_levels", "slide_levels.csv")
+PL  <- rd("54_ihc_sample_levels", "piece_levels.csv")
+TL  <- rd("54_ihc_sample_levels", "tile_levels.csv")
+CN  <- rd("54_ihc_sample_levels", "consistency.csv")
+PC  <- rd("54_ihc_sample_levels", "pieces.csv")
+## step 55 (raw and stain-normalised)
+HR  <- rd("55_he_classes", "slide_classes.csv")
+HN  <- rd("55_he_classes_norm", "slide_classes.csv")
+HTN <- rd("55_he_classes_norm", "tile_classes.csv")
+## CosMx sample level (steps 19, 29, 49)
+TA  <- rd("49_t_census", "t_accounting.csv")
+LF  <- rd("49_t_census", "census2_lymph_fraction.csv")
+CS  <- rd("49_t_census", "census_summary.csv")
+C19 <- rd("19_celltypes", "composition_by_sample.csv")
+SRC <- fread(file.path(O, "29_bright_cells", "source_cells.csv.gz"), select = c("samp", "chemo"))
+FOV_MM2 <- (4256 * 0.120280945 / 1000)^2
+
+v <- function(sl, col = "pos_frac_0.10") { x <- SL[slide == sl][[col]]; if (length(x)) x else NA_real_ }
+cn <- function(cs, st, m = "pos_frac_0.10") CN[case == cs & stain == st & measure == m]
+bm <- function(cs, st, b, m = "pos_frac_0.10") { s <- cn(cs, st, m)$block_means; if (!length(s)) return(NA_real_)
+  kv <- strsplit(strsplit(s, ";")[[1]], "="); x <- setNames(as.numeric(sapply(kv, `[`, 2)), sapply(kv, `[`, 1)); unname(x[b]) }
+
+## CosMx numbers
+slideT <- TA[cat == "SLIDE (all)"]; dnaL <- LF[cat == "SLIDE (polygon nuclei)"]
+fT <- setNames(slideT$fT, slideT$samp); fB <- setNames(slideT$fB, slideT$samp); dL <- setNames(dnaL$L, dnaL$samp)
+nfov <- setNames(CS$fovs, CS$samp); ncell <- setNames(CS$cells, CS$samp)
+bright <- SRC[, .(b50 = sum(chemo >= 50), b20 = sum(chemo >= 20)), by = samp]
+br <- setNames(bright$b50, bright$samp); br20 <- setNames(bright$b20, bright$samp)
+## IHC objects per mm2 (Cellpose objects; tile tissue area)
+opm <- function(sl) v(sl, "objects_per_mm2")
+```
+
+# Summary
+
+- **The two blocks of IB1's case agree where it matters for Hodgkin.** CD30+ cells are
+  `r pct(bm("IB1","CD30","A1"),2)` of objects in block A1 (IB1's own block) and `r pct(bm("IB1","CD30","A2"),2)` in A2;
+  BCL6+ `r pct(bm("IB1","BCL6","A1"))` vs `r pct(bm("IB1","BCL6","A2"))`. BCL2 is the exception
+  (`r pct(bm("IB1","BCL2","A1"))` vs `r pct(bm("IB1","BCL2","A2"))`), carried by one small A2 piece. Within a slide the
+  tissue pieces agree closely; the spread between 400 µm tiles is several times the spread between pieces or blocks.
+- **RB1's case has one usable block for composition.** Block A3 (three pieces, agreeing to a few percent) reads
+  CD20+ `r pct(bm("RB1","CD20","A3"))`, PAX5+ `r pct(bm("RB1","PAX5","A3"))`, CD45+ `r pct(bm("RB1","CD45","A3"))`;
+  block A1 is mostly fat and fibrous tissue and reads a third of that (CD20+ `r pct(bm("RB1","CD20","A1"))`). RB1 itself is
+  probably block A2, which has no IHC; A3 stands in for it.
+- **CD30 separates the cases as the CosMx chemokines do.** CD30+ objects: IB1 `r pct(v("IB1_A1_CD30"),2)` (A1),
+  RB1 `r pct(v("RB1_A3_CD30"),2)` (A3) — about `r fmt(v("IB1_A1_CD30")/v("RB1_A3_CD30"))`x. The IB1 positives above the
+  threshold are HRS-like by eye (gallery below). CD15+ `r pct(v("IB1_A1_CD15"))` vs `r pct(v("RB1_A3_CD15"))`.
+  ALK is negative throughout.
+- **EBER is real but rare:** `r pct(v("IB1_A1_EBER","pos_frac_0.20"),3)` of IB1 objects at OD 0.20 (clear nuclear
+  signal in the gallery), essentially none in RB1 A3. These are scattered EBER+ cells, not an EBV+ tumour population.
+- **IHC answers the question CosMx could not: IB1 is T-dominant.** CD3 stains `r pct(v("IB1_A1_CD3","dab_area_0.10"))` of
+  IB1 tissue against `r pct(v("IB1_A1_PAX5","dab_area_0.10"))` for PAX5 and `r pct(v("IB1_A1_CD20","dab_area_0.10"))` for
+  CD20; in RB1 A3 the order reverses (CD3 `r pct(v("RB1_A3_CD3","dab_area_0.10"))`, PAX5 `r pct(v("RB1_A3_PAX5","dab_area_0.10"))`,
+  CD20 `r pct(v("RB1_A3_CD20","dab_area_0.10"))`). CosMx RNA reads IB1 as T `r pct(fT["IB1"])` : B `r pct(fB["IB1"])`
+  — both floors, because the over-fixation defect erased lineage RNA from ~half of IB1's cells (step 49), whose
+  nuclei look lymphocyte-like. The IHC says those missing lymphocytes are mostly T, which step 49 could only infer.
+- **H&E nucleus classes need stain normalisation to compare slides.** Raw HoVer-Net calls on the 2024 H&Es split
+  small lymphocytes between "inflammatory" and "epithelial" (up to `r pct(max(HR[grepl("^IB1_A1|^IB1_A2", slide)]$share_epithelial))`
+  "epithelial" in a lymph node). After Macenko normalisation to the CosMx-section H&Es, see section 6.
+
+# What was measured
+
+**Slides.** Every IHC / ISH slide of the three 2024 cases (60) and every H&E (10, plus the two CosMx-section H&Es).
+Cases: `excision_IB1` (IB1's case; IB1 = block A1), `recurrence_RB1` (RB1's case; RB1 probably block A2, which has no
+IHC, so A1 and A3 stand in), `core_2024-01` (the needle core a month before the excision: a third time point, thin
+strips of tissue, so its numbers are the least comparable). Each slide is its own section; nothing here is
+registered to CosMx (step 53: the 2024 levels share no structure with the CosMx section below ~1 mm).
+
+**Sampling.** Tissue pieces per slide at 14.7 µm/px (pen ink and the control tissue left of the pen line removed;
+masks checked by eye, `output/54_ihc_sample_levels/qa/masks_*.png`), then up to 30 random 400 µm tiles per piece
+(≥ 90% inside the piece); tiles under half tissue at full resolution are dropped.
+IHC: Cellpose objects at 0.23 µm/px; the DAB read is the object's mean DAB optical density for nuclear markers
+(BCL6, MUM1, Ki67, PAX5, OCT2, BOB1, EBER) and the stronger of object and a 2 µm ring for membrane / cytoplasmic
+markers; positive above OD 0.05 / 0.10 / 0.20. Per tile also the DAB-stained area fraction of tissue (pixels above
+the same ODs), which needs no cell call. H&E: HoVer-Net (`hovernet_fast-pannuke`, TIAToolbox 2.1.3) at 0.25 µm/px.
+
+```{r slides-table}
+kb(SL[, .(slide, tiles = n_tiles, `objects / mm²` = fmt(objects_per_mm2))][order(slide)], align = "lrr",
+   caption = "Tiles per slide and Cellpose object density (objects include whole stained cells where DAB outlines them).")
+```
+
+# Thresholds: what a positive call looks like
+
+Each row of a gallery is a band of the DAB read; the number in each crop is that object's read. OD 0.10 is used
+as the main threshold below: across these markers it is where the objects become consistently positive.
+For crowded membrane markers (CD3, CD20, BCL2, CD45) the 0.03–0.14 band is ambiguous, because the ring picks up
+stained neighbours: their cell fractions move with the threshold, and the area fraction is the steadier measure.
+
+```{r gal-cd30, out.width="100%", fig.cap="IB1 A1 CD30. From ~0.07 the objects are large cells with membrane and Golgi-dot staining (HRS-like); 0.03–0.07 is mostly a stained neighbour."}
+img("54_ihc_sample_levels", "qa", "gallery_IB1_A1_CD30.png")
+```
+
+```{r gal-eber, out.width="100%", fig.cap="IB1 A1 EBER (nuclear ISH). Clear nuclear signal from ~0.14; the 0.03–0.07 band is granular pigment."}
+img("54_ihc_sample_levels", "qa", "gallery_IB1_A1_EBER.png")
+```
+
+```{r gal-pax5, out.width="100%", fig.cap="RB1 A3 PAX5 (nuclear). Positive from ~0.07; below 0.03 mostly negative cells between positive neighbours."}
+img("54_ihc_sample_levels", "qa", "gallery_RB1_A3_PAX5.png")
+```
+
+```{r gal-cd3, out.width="100%", fig.cap="IB1 A1 CD3 (membrane). Dense networks: the centre cell of a 0.03–0.14 crop is often negative inside stained neighbours."}
+img("54_ihc_sample_levels", "qa", "gallery_IB1_A1_CD3.png")
+```
+
+```{r thr-sens}
+mk <- c("CD3", "CD20", "PAX5", "BCL2", "CD30", "Ki67")
+d <- SL[stain %in% mk & slide %in% c(paste0("IB1_A1_", mk), paste0("RB1_A3_", mk)),
+        .(slide, `pos ≥0.05` = pct(pos_frac_0.05), `pos ≥0.10` = pct(pos_frac_0.10), `pos ≥0.20` = pct(pos_frac_0.20),
+          `area ≥0.05` = pct(dab_area_0.05), `area ≥0.10` = pct(dab_area_0.10), `area ≥0.20` = pct(dab_area_0.20))][order(slide)]
+kb(d, caption = "Threshold sensitivity: positive-object fraction and DAB area fraction at three ODs.")
+```
+
+# Consistency within each case
+
+The spread of a marker's level is split into three nested parts: between 400 µm tiles of one piece (tissue
+heterogeneity), between pieces of one block, and between blocks of one case. Only markers stained on two blocks
+can show the last.
+
+```{r consistency}
+d <- CN[measure %in% c("pos_frac_0.10", "dab_area_0.10") & n_blocks == 2,
+        .(case, stain, measure = sub("_0.10", "", measure), `case mean` = pct(mean), `SD tiles` = pct(sd_tiles_within_piece),
+          `SD pieces` = pct(sd_pieces_within_block), `SD blocks` = pct(as.numeric(sd_blocks)),
+          `block means` = gsub("=([0-9.]+)", "", block_means), means = block_means)]
+d[, means := sapply(strsplit(means, ";"), function(z) paste(sapply(strsplit(z, "="), function(u) paste0(u[1], " ", pct(as.numeric(u[2])))), collapse = " · "))]
+d[, `block means` := NULL]
+kb(d[order(case, stain, measure)], caption = "Markers stained on two blocks of one case (OD 0.10).")
+```
+
+```{r pieces-plot, fig.width=10, fig.height=5.5, fig.cap="Per piece (points) and per block (bars) positive fraction at OD 0.10, for markers stained on two blocks. RB1 A1's pieces split between one lymphoid piece and fat / fibrous ones."}
+rep_st <- CN[measure == "pos_frac_0.10" & n_blocks == 2, .(case, stain)]
+P <- merge(PL, rep_st, by = c("case", "stain"))
+P[, lab := paste(case, stain)]
+ggplot(P, aes(block, pos_frac_0.10, colour = case)) +
+  stat_summary(fun = mean, geom = "col", fill = NA, width = 0.6) +
+  geom_point(size = 2.2, position = position_jitter(width = 0.08, height = 0, seed = 1)) +
+  facet_wrap(~lab, nrow = 2, scales = "free_y") + scale_colour_manual(values = SAMP_COLS) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%")) +
+  labs(x = "block", y = "positive objects (OD ≥ 0.10)") + theme_minimal(base_size = 11) + theme(legend.position = "none")
+```
+
+**Reading.** In IB1's case BCL6 and CD30 agree between blocks to within the spread between pieces; BCL2's
+difference is one small A2 piece. In RB1's case the B-lineage and CD45 differences are tissue, not stain: A1's
+pieces are largely fat and fibrous (Cellpose finds `r fmt(mean(SL[block=="A1" & case=="RB1"]$objects_per_mm2))`
+objects / mm² there against `r fmt(mean(SL[block=="A3" & case=="RB1"]$objects_per_mm2))` in A3), and only one A1 piece is
+lymphoid. A3's three pieces agree to a few percent on every marker. CD3 happens to average the same in both blocks.
+
+# Marker levels per case
+
+```{r levels}
+case_slide <- function(cs, st) { s <- SL[case == cs & stain == st]
+  if (cs == "RB1") s <- s[block == "A3"]; if (cs == "IB1") s <- s[block == "A1"]; s }
+mks <- sort(unique(SL$stain))
+d <- rbindlist(lapply(mks, function(st) {
+  r <- list(marker = st)
+  for (cs in c("IB1", "RB1", "core")) { s <- case_slide(cs, st)
+    r[[paste(cs, "pos")]] <- if (nrow(s)) pct(s$pos_frac_0.10) else "—"
+    r[[paste(cs, "area")]] <- if (nrow(s)) pct(s$dab_area_0.10) else "—" }
+  r }))
+kb(d, caption = "Positive objects and DAB area fraction at OD 0.10. IB1 = excision block A1 (IB1's own block); RB1 = recurrence block A3 (stand-in for RB1's block A2); core = the earlier needle core. CD21 / CD23 stain FDC meshworks: read the area, not the cell fraction.")
+```
+
+```{r levels-plot, fig.width=10, fig.height=4.8, fig.cap="DAB area fraction at OD 0.10 per marker, the three cases side by side; error bars are ±1 SD between tiles."}
+d <- rbindlist(lapply(c("IB1", "RB1", "core"), function(cs) rbindlist(lapply(mks, function(st) { s <- case_slide(cs, st)
+  if (!nrow(s)) return(NULL); data.table(case = cs, marker = st, m = s$dab_area_0.10, sd = s$dab_area_0.10_sd_tiles) }))))
+ggplot(d, aes(marker, m, fill = case)) + geom_col(position = position_dodge(0.8), width = 0.75) +
+  geom_errorbar(aes(ymin = pmax(m - sd, 0), ymax = m + sd), position = position_dodge(0.8), width = 0.25, linewidth = 0.3) +
+  scale_fill_manual(values = SAMP_COLS) + scale_y_continuous(labels = function(x) paste0(round(100 * x), "%")) +
+  labs(x = NULL, y = "DAB-stained tissue (OD ≥ 0.10)", fill = NULL) + theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+# Beside CosMx
+
+CosMx and the IHC are different sections of different blocks (IB1: same block A1; RB1: CosMx on A2, IHC on A3),
+so only sample-level levels can be set side by side, and the units differ: IHC counts stained objects or stained
+area; CosMx counts transcripts or labelled cells.
+
+```{r cosmx-side}
+d <- data.table(
+  quantity = c("T cells", "B cells", "lymphocyte-like nuclei (DNA morphology)", "HRS-like / Hodgkin signal", "EBV"),
+  `IB1 IHC` = c(paste0("CD3 area ", pct(v("IB1_A1_CD3", "dab_area_0.10")), "; objects ", pct(v("IB1_A1_CD3"))),
+                paste0("PAX5 ", pct(v("IB1_A1_PAX5")), ", CD20 ", pct(v("IB1_A1_CD20")), " of objects"),
+                "—",
+                paste0("CD30+ ", pct(v("IB1_A1_CD30"), 2), " of objects (A2 ", pct(v("IB1_A2_CD30"), 2), "); CD15+ ", pct(v("IB1_A1_CD15"))),
+                paste0("EBER+ ", pct(v("IB1_A1_EBER", "pos_frac_0.20"), 3))),
+  `IB1 CosMx` = c(paste0("RNA T share ", pct(fT["IB1"]), " (floor); step-19 T label ", pct(C19[ct == "T cell" & merge_sample == "IB1"]$pct / 100)),
+                  paste0("RNA B share ", pct(fB["IB1"]), " (floor); step-19 B label ", pct(C19[ct == "B cell" & merge_sample == "IB1"]$pct / 100)),
+                  pct(dL["IB1"]),
+                  paste0(fmt(br["IB1"]), " chemokine-bright cells (≥ 50 CCL17+CCL22), ", formatC(br["IB1"] / (nfov["IB1"] * FOV_MM2), format = "f", digits = 1), " / mm²; ",
+                         pct(br20["IB1"] / ncell["IB1"], 2), " of cells at ≥ 20"),
+                  "not measured"),
+  `RB1 IHC (A3)` = c(paste0("CD3 area ", pct(v("RB1_A3_CD3", "dab_area_0.10")), "; objects ", pct(v("RB1_A3_CD3"))),
+                     paste0("PAX5 ", pct(v("RB1_A3_PAX5")), ", CD20 ", pct(v("RB1_A3_CD20")), " of objects"),
+                     "—",
+                     paste0("CD30+ ", pct(v("RB1_A3_CD30"), 2), "; CD15+ ", pct(v("RB1_A3_CD15"))),
+                     paste0("EBER+ ", pct(v("RB1_A3_EBER", "pos_frac_0.20"), 3))),
+  `RB1 CosMx` = c(paste0("RNA T share ", pct(fT["RB1"]), " (floor); step-19 T label ", pct(C19[ct == "T cell" & merge_sample == "RB1"]$pct / 100)),
+                  paste0("RNA B share ", pct(fB["RB1"]), "; step-19 B label ", pct(C19[ct == "B cell" & merge_sample == "RB1"]$pct / 100)),
+                  pct(dL["RB1"]),
+                  paste0(fmt(br["RB1"]), " chemokine-bright cells, ", formatC(br["RB1"] / (nfov["RB1"] * FOV_MM2), format = "f", digits = 2), " / mm²"),
+                  "not measured"))
+kb(d, caption = "Sample-level numbers side by side. CosMx: step 49 label-free RNA shares (CD3D/E/G+TRAC and B markers over depth; floors, see facts), step-49 DNA lymphocyte-like fraction, step-19 labels, step-29 bright chemokine sources per imaged mm² (FOVs × 0.262 mm²).")
+```
+
+**T versus B.** The IHC reads IB1 as T-dominant (CD3 area about `r fmt(v("IB1_A1_CD3","dab_area_0.10")/v("IB1_A1_PAX5","dab_area_0.10"), 1)`x PAX5's)
+and RB1 A3 as B-dominant (CD3 about `r fmt(v("RB1_A3_CD3","dab_area_0.10")/v("RB1_A3_PAX5","dab_area_0.10"), 1)`x PAX5).
+CosMx's RNA ranks the samples the same way for B (`r pct(fB["IB1"])` vs `r pct(fB["RB1"])`) but cannot see IB1's T cells:
+step 49 found that ~half of IB1's cells are intact round nuclei whose lineage RNA the over-fixation removed, and
+could only infer that they lean T. The IHC on IB1's own block (A1) supports that inference at sample level: there is
+far more CD3 than B-lineage stain. It cannot say, per cell, that the defect cells are the T cells (different
+section).
+
+**Hodgkin cells.** CD30+ objects run about `r fmt(v("IB1_A1_CD30")/v("RB1_A3_CD30"))`x higher in IB1 than in RB1 A3;
+the CosMx chemokine-bright cells differ far more (`r fmt(br["IB1"])` vs `r fmt(br["RB1"])`), because CD30 also marks
+activated lymphocytes and immunoblasts in any node, while CCL17/CCL22 at that intensity is close to HRS-specific.
+Per mm², IB1's CD30+ objects (~`r fmt(v("IB1_A1_CD30") * opm("IB1_A1_CD30"))` / mm²; HRS-like large CD30+ ~21 / mm² in
+step 53) and its chemokine-bright cells (`r formatC(br["IB1"] / (nfov["IB1"] * FOV_MM2), format = "f", digits = 1)` / mm²) are
+the same order of magnitude.
+
+# H&E nucleus classes
+
+HoVer-Net's PanNuke classes were never trained on lymphoma, and no class is "HRS". In a lymph node,
+"inflammatory" is small round lymphocyte-like nuclei and "neoplastic" larger, paler, atypical nuclei
+(centroblasts, immunoblasts, HRS-like cells, but also histiocytes and endothelium).
+
+```{r he-raw-norm}
+if (!is.null(HR) && !is.null(HN)) {
+  m <- merge(HR[, .(slide, raw_neo = share_neoplastic, raw_inf = share_inflammatory, raw_epi = share_epithelial, raw_con = share_connective)],
+             HN[, .(slide, n_tiles, dens = nuclei_per_mm2, neo = share_neoplastic, inf = share_inflammatory, epi = share_epithelial,
+                    con = share_connective, dead = share_dead, a_neo = median_area_neoplastic, a_inf = median_area_inflammatory)], by = "slide")
+  kb(m[, .(slide, tiles = n_tiles, `nuclei / mm²` = fmt(dens), neoplastic = paste0(pct(neo), " (", pct(raw_neo), ")"),
+           inflammatory = paste0(pct(inf), " (", pct(raw_inf), ")"), connective = paste0(pct(con), " (", pct(raw_con), ")"),
+           epithelial = paste0(pct(epi), " (", pct(raw_epi), ")"), dead = pct(dead),
+           `area neo / inf µm²` = paste0(formatC(a_neo, format = "f", digits = 0), " / ", formatC(a_inf, format = "f", digits = 0)))],
+     caption = "HoVer-Net class shares after Macenko normalisation to the CosMx-section H&Es (raw calls in brackets).")
+}
+```
+
+```{r he-crops, out.width="49%", fig.show="hold", fig.cap="The same 300 µm of IB1 A1 H&E level 1: raw calls (left), after stain normalisation (right). Green inflammatory, red neoplastic, blue connective, orange epithelial."}
+img("55_he_classes", "qa", "classes_IB1_A1_HE_L1.png"); img("55_he_classes_norm", "qa", "classes_IB1_A1_HE_L1.png")
+```
+
+```{r he-cosmx, out.width="49%", fig.show="hold", fig.cap="The CosMx-section H&Es after normalisation: IB1 (left), RB1 (right)."}
+img("55_he_classes_norm", "qa", "classes_cosmx_HE_IB1.png"); img("55_he_classes_norm", "qa", "classes_cosmx_HE_RB1.png")
+```
+
+```{r he-reading, results="asis"}
+if (!is.null(HN)) {
+  g <- function(s, c) HN[slide == s][[c]]
+  cat(sprintf("**Reading.** Within the CosMx-section pair (one stain batch), RB1 has more nuclei per mm² (%s vs %s) and a larger 'neoplastic' share (%s vs %s), and IB1 more connective (%s vs %s): consistent with RB1 as diffuse follicular lymphoma and IB1 as a mixed node with stroma and Hodgkin areas. Across stain batches, read the normalised shares only, and only where the normalised crops look right; the 'epithelial' share in a lymph node is the check (it should be near zero).\n",
+    fmt(g("cosmx_HE_RB1", "nuclei_per_mm2")), fmt(g("cosmx_HE_IB1", "nuclei_per_mm2")),
+    pct(g("cosmx_HE_RB1", "share_neoplastic")), pct(g("cosmx_HE_IB1", "share_neoplastic")),
+    pct(g("cosmx_HE_IB1", "share_connective")), pct(g("cosmx_HE_RB1", "share_connective"))))
+}
+```
+
+# What this cannot support
+
+- **No positions.** Nothing here is placed on the CosMx map; region-level IHC–CosMx comparison failed at step 53.
+- **Per-cell fractions of crowded membrane markers are threshold-dependent** (CD3 in IB1: `r pct(v("IB1_A1_CD3","pos_frac_0.05"))`
+  at OD 0.05, `r pct(v("IB1_A1_CD3","pos_frac_0.20"))` at 0.20). Use the area fraction, or the ranking between cases.
+- **Cellpose objects are not all nuclei.** Where DAB outlines a cell, the object is the whole cell; object density
+  differs by stain (`r fmt(min(SL$objects_per_mm2))`–`r fmt(max(SL$objects_per_mm2))` / mm²), so a fraction's denominator is
+  stain-dependent too.
+- **RB1's numbers come from block A3**, not RB1's own block (A2 has no IHC); A3 is the same recurrence specimen.
+- **n = 1 patient**; tiles are not independent samples of anything beyond these sections, so no p-values are given.
+- **HoVer-Net classes are morphological**, from a model trained on other tissues; none is an HRS or lymphoma-cell count.
+
+# Regenerating
+
+```
+cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/54_submit.sh          # IHC: pieces -> tiles (GPU) -> summary
+bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh          # H&E: plan -> HoVer-Net (GPU) -> summary
+bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh norm     # stain-normalised rerun
+sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
+  ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_54_summary.R
+```
+
+```{r missing, results="asis"}
+if (length(MISSING)) cat("**Inputs missing at render time:**", paste(unique(MISSING), collapse = ", "), "\n")
+```
+
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
+```

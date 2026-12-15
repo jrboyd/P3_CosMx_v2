@@ -9,7 +9,11 @@ between abutting tiles). Writes OUT/nuclei/<slide>.csv: tile, x_l0, y_l0, type (
 Resumable per slide. PanNuke types: 0 unclassified, 1 neoplastic, 2 inflammatory, 3 connective, 4 dead,
 5 non-neoplastic epithelial. Weights CC BY-NC-SA 4.0 (PanNuke): non-commercial.
 
-    tia_py 55_hovernet_tiles.py <OUT> [--shard=i/n]       (see scripts/sbatch/55_submit.sh)
+    tia_py 55_hovernet_tiles.py <OUT> [--shard=i/n] [--norm]       (see scripts/sbatch/55_submit.sh)
+
+--norm: Macenko stain normalisation of every tile (TIAToolbox) to one reference before inference, so slides from
+different stain batches are classified in one colour space. Reference = a mosaic of REF_TILES tiles from each
+CosMx-section H&E (the plan's cosmx_HE_IB1 / cosmx_HE_RB1 rows), centre 1024 px crops; saved as OUT/norm_reference.png.
 """
 import csv
 import os
@@ -27,6 +31,9 @@ SCANS = "/netfiles/volaric_research/DLBCL_EBV_detection/image_files/HE_and_other
 UM_MODEL, IN_PX, OUT_PX = 0.25, 256, 164
 PAD = (IN_PX - OUT_PX) // 2
 MARGIN_UM = 24.0
+NORM = "--norm" in sys.argv
+REF_TILES = 4
+normalizer = None
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 model, _ = get_pretrained_model("hovernet_fast-pannuke")
 model = model.to(dev).eval()
@@ -59,6 +66,8 @@ def tile_nuclei(rd, x0, y0, size, um0):
     bx0, by0 = max(0, x0 - mg), max(0, y0 - mg)
     bx1, by1 = min(W, x0 + size + mg), min(H, y0 + size + mg)
     a = rd.read_bounds((bx0, by0, bx1, by1), resolution=0, units="level")[:, :, :3]
+    if normalizer is not None:
+        a = np.clip(normalizer.transform(np.ascontiguousarray(a)), 0, 255).astype(np.uint8)
     ti = torch.from_numpy(np.ascontiguousarray(a)).permute(2, 0, 1)[None].float()
     ti = Fn.interpolate(ti, scale_factor=s, mode="bilinear", align_corners=False)
     img = ti[0].permute(1, 2, 0).round().clamp(0, 255).byte().numpy()
@@ -88,6 +97,23 @@ def main():
         i, n = map(int, sh[0].split("=")[1].split("/"))
         sids = sids[i::n]
     os.makedirs(os.path.join(OUT, "nuclei"), exist_ok=True)
+    if NORM:
+        global normalizer
+        from tiatoolbox.tools.stainnorm import get_normalizer
+        crops = []
+        for ref in ("cosmx_HE_IB1", "cosmx_HE_RB1"):
+            rr = [r for r in plan if r["slide"] == ref][:REF_TILES]
+            rdr = WSIReader.open(os.path.join(SCANS, rr[0]["file"]))
+            for r in rr:
+                c = int(r["size_l0"]) // 2
+                x, y = int(r["x0_l0"]) + c - 512, int(r["y0_l0"]) + c - 512
+                crops.append(rdr.read_bounds((x, y, x + 1024, y + 1024), resolution=0, units="level")[:, :, :3])
+        mosaic = np.concatenate(crops, axis=1)
+        normalizer = get_normalizer("macenko")
+        normalizer.fit(np.ascontiguousarray(mosaic))
+        from PIL import Image
+        Image.fromarray(mosaic[::4, ::4]).save(os.path.join(OUT, "norm_reference.png"))
+        print("Macenko reference fitted on", len(crops), "CosMx-section H&E crops", flush=True)
     print(len(sids), "slides |", dev, flush=True)
     for sid in sids:
         dst = os.path.join(OUT, "nuclei", sid + ".csv")
