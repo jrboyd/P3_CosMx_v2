@@ -156,6 +156,16 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
   "epithelial" (up to 33% in a lymph node) on the 2024 H&Es; Macenko normalisation to the CosMx-section H&Es
   made it worse and moved the CosMx pair's own shares by up to 19 points (IB1-vs-RB1 "neoplastic" 39 vs 50% raw,
   33 vs 33% normalised). Class shares follow stain colour. Nucleus density is stable (<= 13%) and usable.
+- **H&E foundation-model embeddings (H-optimus-0, steps 56-58, 2026-12-15).** Region level within one section
+  only. Probes beat colour/position baselines inside a section (IB1 defect rho 0.68, chemokine 0.61) but do not
+  transfer between samples (R^2 to -45) and a case classifier fails across the stain batch (cosmx_HE_RB1 56%
+  called IB1). Step 57 (112 um patches, IB1): group G8 holds 43% of >= 50 sources (O/E 1.61 after the field
+  adjustment), but group does not predict the review score given depth (p 0.54); G8 candidates are mostly
+  unscoreable (adequacy 13/33). Step 58 (7 um tokens): the positive control FAILS -- tokens within 15 um of a
+  cell predict its RNA lineage no better than the 40-80 um ring (fibro 0.67 vs 0.74), so nothing cell-scale
+  crosses the serial section; sources vs paired controls AUC 0.50-0.53, review score not predicted. Step 58's
+  token tissue filter passes ~all tokens (glass not excluded) -- does not change the conclusion. Cell-scale
+  morphology needs the CosMx section's own images (KRONOS2, in progress).
 - **Sign consistency across T compartments.** RETRACTED, and the primary reason is
   pseudoreplication, not the slide offset: the 5 T compartments have **ICC 0.875**, i.e.
   **1.11 effective observations per gene**, so the null p = 2*0.5^5 = 0.0625 is wrong. All 14
