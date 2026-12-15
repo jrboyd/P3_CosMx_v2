@@ -31,4 +31,6 @@ apptainer exec --nv --cleanenv --bind /gpfs1,/gpfs2 \
   $HO/pytorch_2.5.1_cu124.sif python $REPO/scripts/56_hoptimus_embed.py $DATA/$OUT $SCR"
 JE=$(sbatch --parsable --dependency=afterok$JP --partition=nvgpu --gres=gpu:1 --constraint=GPU_GEN:HOPPER --cpus-per-task=4 \
   --mem=48G --time=$T --job-name=s56embed --output=logs/56_embed_%j.out --error=logs/56_embed_%j.err --wrap="$RUN" 2>/dev/null)
-echo "patches ${JP#:} -> embed $JE   (output: $OUT; patch pixels: $SCR)"
+JA=$(sbatch --parsable --dependency=afterok:$JE --mem=32G --time=2:00:00 --job-name=s56an \
+  --output=logs/56_analyse_%j.out --error=logs/56_analyse_%j.err --wrap="$CPY -I $REPO/scripts/56_hoptimus_analyse.py $OUT")
+echo "patches ${JP#:} -> embed $JE -> analyse $JA   (output: $OUT; patch pixels: $SCR)"
