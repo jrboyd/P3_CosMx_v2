@@ -184,6 +184,7 @@ def stage_summary():
 
 def crops(meta, plan, crop_um=300):
     """Per slide, the centre of its first tile: H&E with each nucleus ringed by PanNuke class."""
+    os.makedirs(os.path.join(OUT, "qa"), exist_ok=True)
     COL = {0: (150, 150, 150), 1: (230, 30, 30), 2: (0, 190, 0), 3: (0, 110, 255), 4: (40, 40, 40), 5: (255, 160, 0)}
     for sid, (_, case, block, level, fn) in meta.items():
         p = os.path.join(OUT, "nuclei", sid + ".csv")

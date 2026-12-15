@@ -90,9 +90,14 @@ opm <- function(sl) v(sl, "objects_per_mm2")
   CD20 `r pct(v("RB1_A3_CD20","dab_area_0.10"))`). CosMx RNA reads IB1 as T `r pct(fT["IB1"])` : B `r pct(fB["IB1"])`
   — both floors, because the over-fixation defect erased lineage RNA from ~half of IB1's cells (step 49), whose
   nuclei look lymphocyte-like. The IHC says those missing lymphocytes are mostly T, which step 49 could only infer.
-- **H&E nucleus classes need stain normalisation to compare slides.** Raw HoVer-Net calls on the 2024 H&Es split
+- **HoVer-Net's nucleus classes are not usable here; its nucleus density is.** Raw calls on the 2024 H&Es split
   small lymphocytes between "inflammatory" and "epithelial" (up to `r pct(max(HR[grepl("^IB1_A1|^IB1_A2", slide)]$share_epithelial))`
-  "epithelial" in a lymph node). After Macenko normalisation to the CosMx-section H&Es, see section 6.
+  "epithelial" in a lymph node). Macenko stain normalisation did not cure it: "epithelial" rose on most 2024 H&Es
+  and the class shares of the CosMx-section H&Es themselves moved by up to
+  `r pct(max(abs(merge(HR, HN, by = "slide")[grepl("^cosmx", slide), c(share_neoplastic.x - share_neoplastic.y, share_inflammatory.x - share_inflammatory.y)])))`,
+  erasing the raw IB1-vs-RB1 "neoplastic" difference. Class shares follow stain colour, not cells. Nuclei per mm²
+  moved by under `r pct(max(abs(merge(HR, HN, by = "slide")[, nuclei_per_mm2.y / nuclei_per_mm2.x - 1])), 0)` and are the one H&E
+  measure to carry forward.
 
 # What was measured
 
@@ -259,6 +264,11 @@ HoVer-Net's PanNuke classes were never trained on lymphoma, and no class is "HRS
 "inflammatory" is small round lymphocyte-like nuclei and "neoplastic" larger, paler, atypical nuclei
 (centroblasts, immunoblasts, HRS-like cells, but also histiocytes and endothelium).
 
+**Result: the classes do not survive a change of colour.** The table gives each slide's shares after Macenko
+normalisation with the raw shares in brackets. If the classes followed cells, the CosMx-section H&Es (already in
+the reference's colour space) would barely move and the 2024 slides would converge on them; instead the CosMx
+pair's own shares shift and the 2024 slides' "epithelial" share grows. Only the nucleus count is stable.
+
 ```{r he-raw-norm}
 if (!is.null(HR) && !is.null(HN)) {
   m <- merge(HR[, .(slide, raw_neo = share_neoplastic, raw_inf = share_inflammatory, raw_epi = share_epithelial, raw_con = share_connective)],
@@ -268,7 +278,7 @@ if (!is.null(HR) && !is.null(HN)) {
            inflammatory = paste0(pct(inf), " (", pct(raw_inf), ")"), connective = paste0(pct(con), " (", pct(raw_con), ")"),
            epithelial = paste0(pct(epi), " (", pct(raw_epi), ")"), dead = pct(dead),
            `area neo / inf µm²` = paste0(formatC(a_neo, format = "f", digits = 0), " / ", formatC(a_inf, format = "f", digits = 0)))],
-     caption = "HoVer-Net class shares after Macenko normalisation to the CosMx-section H&Es (raw calls in brackets).")
+     caption = paste("HoVer-Net class shares after Macenko normalisation to the CosMx-section H&Es (raw calls in brackets). Nuclei / mm² are the normalised run's; the raw run's differ by at most", pct(max(abs(merge(HR, HN, by = "slide")[, nuclei_per_mm2.y / nuclei_per_mm2.x - 1])), 0), "."))
 }
 ```
 
@@ -281,12 +291,15 @@ img("55_he_classes_norm", "qa", "classes_cosmx_HE_IB1.png"); img("55_he_classes_
 ```
 
 ```{r he-reading, results="asis"}
-if (!is.null(HN)) {
-  g <- function(s, c) HN[slide == s][[c]]
-  cat(sprintf("**Reading.** Within the CosMx-section pair (one stain batch), RB1 has more nuclei per mm² (%s vs %s) and a larger 'neoplastic' share (%s vs %s), and IB1 more connective (%s vs %s): consistent with RB1 as diffuse follicular lymphoma and IB1 as a mixed node with stroma and Hodgkin areas. Across stain batches, read the normalised shares only, and only where the normalised crops look right; the 'epithelial' share in a lymph node is the check (it should be near zero).\n",
-    fmt(g("cosmx_HE_RB1", "nuclei_per_mm2")), fmt(g("cosmx_HE_IB1", "nuclei_per_mm2")),
-    pct(g("cosmx_HE_RB1", "share_neoplastic")), pct(g("cosmx_HE_IB1", "share_neoplastic")),
-    pct(g("cosmx_HE_IB1", "share_connective")), pct(g("cosmx_HE_RB1", "share_connective"))))
+if (!is.null(HN) && !is.null(HR)) {
+  g <- function(D, s, c) D[slide == s][[c]]
+  cat(sprintf("**Reading.** Nuclei per mm² (stable to stain): CosMx-section H&Es IB1 %s vs RB1 %s; 2024 IB1 block A1 %s–%s, RB1's blocks A2 %s and A3 %s, RB1 block A1 %s (fat). RB1 is the more cellular node on every comparison, as CosMx's own nucleus counts say. The class shares are not interpreted: within the CosMx pair the raw run gives 'neoplastic' %s IB1 vs %s RB1, the normalised run %s vs %s.\n",
+    fmt(g(HN, "cosmx_HE_IB1", "nuclei_per_mm2")), fmt(g(HN, "cosmx_HE_RB1", "nuclei_per_mm2")),
+    fmt(min(HN[grepl("^IB1_A1", slide)]$nuclei_per_mm2)), fmt(max(HN[grepl("^IB1_A1", slide)]$nuclei_per_mm2)),
+    fmt(g(HN, "RB1_A2_HE_L1", "nuclei_per_mm2")), fmt(g(HN, "RB1_A3_HE_L1", "nuclei_per_mm2")),
+    fmt(mean(HN[grepl("^RB1_A1", slide)]$nuclei_per_mm2)),
+    pct(g(HR, "cosmx_HE_IB1", "share_neoplastic")), pct(g(HR, "cosmx_HE_RB1", "share_neoplastic")),
+    pct(g(HN, "cosmx_HE_IB1", "share_neoplastic")), pct(g(HN, "cosmx_HE_RB1", "share_neoplastic"))))
 }
 ```
 
@@ -300,7 +313,8 @@ if (!is.null(HN)) {
   stain-dependent too.
 - **RB1's numbers come from block A3**, not RB1's own block (A2 has no IHC); A3 is the same recurrence specimen.
 - **n = 1 patient**; tiles are not independent samples of anything beyond these sections, so no p-values are given.
-- **HoVer-Net classes are morphological**, from a model trained on other tissues; none is an HRS or lymphoma-cell count.
+- **HoVer-Net classes are morphological**, from a model trained on other tissues; none is an HRS or lymphoma-cell count,
+  and here they are not even stable to stain colour (see H&E nucleus classes). Only nucleus density is used.
 
 # Regenerating
 

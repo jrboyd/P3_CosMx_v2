@@ -111,7 +111,17 @@ the two CosMx sections:
   displacement field, not an affine: serial sections deform 40-200 um non-rigidly. All 17
   slides of `excision_IB1` A1 fit IB1 at one orientation (Dice 0.91-0.95), confirming the IB1 block.
 - **CD3 IHC exists on both source blocks** (`excision_IB1` A1; `recurrence_RB1` A1 and A3). They are 2024 levels, not
-  neighbours of the CosMx sections, so they give T-cell density per region at block level, not per cell.
+  neighbours of the CosMx sections. **They give sample-level numbers only (steps 53-54):** the 2024 levels do not
+  register to CosMx below ~1 mm (step 53: outline-only fits leave rotation loose on these round pieces, the
+  outline itself is off by up to ~1 mm, and neither CosMx DNA nor a sister level (L21) shares enough 25-1500 um
+  structure to fix it; nucleus-density calibration vs CosMx ~0 for L1 / CD3 even at 800 um, 0.67 for L21 at
+  800 um). Sample-level marker levels and their block/piece consistency are step 54
+  (`output/54_summary/step54_55_sample_levels.html`). RB1's block A1 is mostly fat / fibrous (B markers a third
+  of A3's); use A3 as RB1's stand-in.
+- **Masking 2024 slides (step 54, `piece_mask`):** threshold tissue against each slide's own glass (5th
+  percentile OD), call ink only dark AND colour-neutral (dense DAB is dark but brown; "min channel < 50"
+  deletes DAB-rich tissue), find the pen line as a tall vertical stroke of that ink and drop the control tissue
+  left of it. Check `output/54_ihc_sample_levels/qa/masks_*.png` after any change.
 
 ## Older search (2026-12-08): Visium H&E, not this case
 

@@ -147,6 +147,15 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
   `output/17_pd1/matched/tx_proximity.csv` exists and **is not a result** — see the
   `tx_proximity_NOT_DELIVERED.md` beside it. Spatial engagement of the axis is *unmeasured*,
   not measured-and-null.
+- **Positional IHC-CosMx comparison with the 2024 slides (step 53, 2026-12-14).** Outline-only fits leave
+  rotation loose on IB1's round pieces; a sister-level chain via A1 H&E L21 finds no rotation peak in any band
+  25-1500 um. Calibration (IHC nucleus density vs CosMx DNA nuclei) ~0 for L1 and CD3 at every bin size; all
+  CD3/CD30-vs-CosMx bin correlations ~0. Only sample-level IHC numbers are usable (step 54). Reopening needs
+  hand-clicked landmarks, and would still hold only at ~1 mm.
+- **HoVer-Net PanNuke class shares on these H&Es (step 55, 2026-12-15).** Raw calls split lymphocytes into
+  "epithelial" (up to 33% in a lymph node) on the 2024 H&Es; Macenko normalisation to the CosMx-section H&Es
+  made it worse and moved the CosMx pair's own shares by up to 19 points (IB1-vs-RB1 "neoplastic" 39 vs 50% raw,
+  33 vs 33% normalised). Class shares follow stain colour. Nucleus density is stable (<= 13%) and usable.
 - **Sign consistency across T compartments.** RETRACTED, and the primary reason is
   pseudoreplication, not the slide offset: the 5 T compartments have **ICC 0.875**, i.e.
   **1.11 effective observations per gene**, so the null p = 2*0.5^5 = 0.0625 is wrong. All 14

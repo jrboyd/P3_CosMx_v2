@@ -13,7 +13,8 @@ per-cell match the step-49 question needs. Edit it as stages land; delete stages
 - **HRS candidates (steps 27-48):** the pathology reader saw CosMx morphology channels only. H&E at the
   candidate positions is the stain they would normally judge HRS morphology on. Needs per-cell precision too.
 - **Region-level questions** (FL vs Hodgkin areas, sclerosis, the step-21 interface, T density from the 2024
-  CD3 IHC) only need ~50-100 um, which a serial section or the 2024 levels can give.
+  CD3 IHC) only need ~50-100 um. A serial section gives that (step 52); **the 2024 levels do not** (step 53: no
+  registration below ~1 mm, see `docs/claude/closed_avenues.md`), so 2024 IHC is sample-level only (step 54).
 
 ## Stage 1 -- coarse (done: step 51)
 

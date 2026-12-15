@@ -238,7 +238,11 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
        size absorbs region-level shifts, not cell-level damage). Pyknosis (shrunken, dense nuclei of any
        type) would mimic lymphocytes, but IB1's defect nuclei are LARGER (median 37 um^2) than its clean
        ones (24-28). The CosMx-section H&Es turned out to be SERIAL sections (step 52), so no per-cell H&E test exists;
-       only a region-level one (H&E lymphocyte density per bin vs CosMx counts). CD3 IHC would settle T vs B.
+       only a region-level one (H&E lymphocyte density per bin vs CosMx counts). CD3 IHC would settle T vs B -- **at sample level it now has (step 54, 2026-12-15): IB1's own block A1 is
+       T-dominant (CD3 stains 36% of tissue vs PAX5 13%, CD20 20%; RB1's stand-in block A3 reverses it, CD3 27% vs
+       PAX5 43%), so the lymphocyte-like defect nuclei are most plausibly T, as inferred above.** Still not per cell
+       (different section), and per-cell CD3 fractions move 79% -> 23% between OD 0.05 and 0.20 (area fraction is
+       the stable measure). `output/54_summary/step54_55_sample_levels.html`.
        **The nucleus sheet (`output/49_t_census/nuclei_sheet.png`, `scripts/49_nuclei_sheet.py`; INTERNAL)
        downgrades "lymphocyte" to "consistent with"**: on the DNA channel confident T, B, myeloid and stromal
        nuclei mostly look alike (round-oval, 20-60 um^2, textured); only spindle stroma, some irregular

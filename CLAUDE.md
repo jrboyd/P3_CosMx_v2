@@ -90,7 +90,8 @@ in the same commit.
     No per-cell T call is reliable (IB1 reads ~5% T): count T label-free, never by contacts. Step 49:
     IB1's defect cells are ~71% round, intact, lymphocyte-like nuclei with lineage RNA lost (lymphocyte
     identity unproven; the H&Es are SERIAL sections (step 52), so no per-cell H&E check); RNA
-    composition under-counts them.
+    composition under-counts them. Step 54: CD3 IHC on IB1's block reads T-dominant (CD3 area ~2.8x PAX5),
+    so they are most plausibly T -- at sample level only.
 
 ## Closed avenues -- do not redo (detail: `docs/claude/closed_avenues.md`)
 
@@ -113,6 +114,8 @@ One line each; the detail file has the evidence and the claims that must not be 
 - HCA tonsil label transfer (disabled).
 - Transcript-level PDCD1-CD274 proximity: withdrawn; `tx_proximity.csv` is not a result.
 - Sign consistency across T compartments: retracted (pseudoreplication, ICC 0.875).
+- Positional IHC-vs-CosMx with the 2024 slides (step 53): no registration below ~1 mm; sample level only.
+- HoVer-Net PanNuke class shares (step 55): follow stain colour, even after normalisation; nucleus density only.
 
 ## Where the project stands
 
@@ -147,6 +150,8 @@ One line each; the detail file has the evidence and the claims that must not be 
   into git** (aliases only; the mapping is in the data folder). **The CosMx-section H&Es are SERIAL sections
   (step 52: no nucleus correspondence in 40 FOVs vs a z~20 positive control): no per-cell H&E use.** Register
   through step 52's per-piece displacement field (non-rigid, 40-200 um; ~5 um RB1, ~15 um IB1), never an affine.
+  **The 2024 IHC/H&E levels give sample-level numbers only** (steps 53-55; report
+  `output/54_summary/step54_55_sample_levels.html`): IB1 is T-dominant by CD3 IHC; CD30+ ~12x RB1's.
   Detail: `docs/claude/images_and_coords.md`, `docs/claude/he_registration_plan.md`.
 - **Figures**: FL orange `#eb6834`, Hodgkin blue `#0b3d7a`; `SAMP_COLS = c(IB1 = "#2a78d6",
   RB1 = "#eb6834")`; diverging scales red = high; channel G is unknown, not CD68. Detail:
