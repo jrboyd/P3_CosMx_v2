@@ -1,0 +1,226 @@
+---
+title: "H-optimus-0 on the H&Es: what a pathology foundation model reads from H&E about CosMx, and whether it survives stain batches"
+subtitle: "P3_CosMx_v2 — step 56. Embeddings of the two CosMx-section H&Es (dense, registered through step 52) and of every 2024 H&E (step-55 tiles), probed against CosMx region-level measures and tested across stain batches."
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: true, smooth_scroll: true}
+    toc_depth: 2
+    number_sections: true
+    code_folding: hide
+    theme: flatly
+    self_contained: true
+    mathjax: null
+    df_print: paged
+---
+
+<!-- Slides are named by case alias / block / stain only; scan file names carry case accessions and never appear here. -->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
+suppressPackageStartupMessages({ library(data.table); library(knitr); library(ggplot2) })
+setDTthreads(1)
+ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = ROOT)
+O <- file.path(ROOT, "output")
+MISSING <- character()
+rd <- function(...) { p <- file.path(O, ...); if (!file.exists(p)) { MISSING <<- c(MISSING, file.path(...)); return(NULL) }; fread(p) }
+img <- function(...) { p <- file.path(O, ...); if (file.exists(p)) knitr::include_graphics(p, rel_path = FALSE) else { MISSING <<- c(MISSING, file.path(...)); invisible(NULL) } }
+kb  <- function(d, ...) if (!is.null(d) && nrow(d)) kable(d, ...) else invisible(NULL)
+pct <- function(x, d = 0) ifelse(is.na(x), "—", paste0(formatC(100 * x, format = "f", digits = d), "%"))
+f2  <- function(x, d = 2) formatC(x, format = "f", digits = d)
+fmt <- function(x) formatC(x, format = "f", digits = 0, big.mark = ",")
+
+P  <- rd("56_hoptimus", "probe_cv.csv")
+TR <- rd("56_hoptimus", "transfer.csv")
+CT <- rd("56_hoptimus", "case_test.csv")
+BP <- rd("56_hoptimus", "batch_pcs.csv")
+SP <- rd("56_hoptimus", "slide_predictions.csv")
+
+rho <- function(s, t, f) { x <- P[samp == s & target == t & features == f]$spearman; if (length(x)) x else NA_real_ }
+r2  <- function(s, t, f) { x <- P[samp == s & target == t & features == f]$r2; if (length(x)) x else NA_real_ }
+ct  <- function(te, tr_pat, col = "frac_called_IB1") { x <- CT[test == te & grepl(tr_pat, trained_on)][[col]]; if (length(x)) x[1] else NA_real_ }
+tr  <- function(a, b, t, col = "spearman") { x <- TR[train == a & test == b & target == t][[col]]; if (length(x)) x else NA_real_ }
+sp  <- function(sl, col) { x <- SP[slide == sl][[col]]; if (length(x)) x else NA_real_ }
+TARGET_LAB <- c(log_nuclei = "nuclei (log)", nucleus_area = "nucleus area", defect_frac = "defect fraction",
+                B_rate = "RNA B rate", T_rate = "RNA T rate", log_chemokine = "CCL17+CCL22 (log)",
+                bright_sources = "bright sources")
+```
+
+# Summary
+
+- **Within a section, H-optimus-0 reads CosMx regional structure from the neighbouring H&E, better than stain
+  colour or position.** Ridge probes on the embedding, cross-validated by held-out 1 mm blocks, predict:
+  - the IB1 over-fixation defect fraction at Spearman `r f2(rho("IB1","defect_frac","embedding"))`
+    (colour alone `r f2(rho("IB1","defect_frac","colour"))`, position alone `r f2(rho("IB1","defect_frac","position"))`);
+  - the CCL17+CCL22 level at `r f2(rho("IB1","log_chemokine","embedding"))` (colour `r f2(rho("IB1","log_chemokine","colour"))`);
+  - RB1's RNA B rate at `r f2(rho("RB1","B_rate","embedding"))` (colour `r f2(rho("RB1","B_rate","colour"))`).
+
+  By eye, the predicted maps reproduce the observed ones: the defect pattern of rim versus centre, and the nodular chemokine field.
+- **That is region level, on a serial section, and it does not reach single HRS sources.** Bright chemokine sources per
+  patch are barely predicted (`r f2(rho("IB1","bright_sources","embedding"))`). The H&E is not the CosMx section
+  (step 52), so per-patch agreement is bounded by real tissue differences 5–15 µm apart in z.
+- **The probes do not carry between the two samples.** Trained on IB1 and applied to RB1 (or the reverse), predicted
+  levels are far off (R² down to `r f2(min(TR$r2), 0)`), and only RB1's B rate keeps its ranking
+  (Spearman `r f2(tr("IB1","RB1","B_rate"))`). What the model learns is each section's own internal contrast.
+- **The embedding is dominated by slide, not case, and the case signal does not survive the stain batch.** A
+  classifier trained on the 2024 H&Es (IB1's case vs RB1's case) calls the CosMx-section H&E of IB1 correctly
+  (`r pct(ct("cosmx_HE_IB1","^2024"))` of patches IB1) but calls RB1's at chance (`r pct(ct("cosmx_HE_RB1","^2024"))` IB1);
+  colour statistics alone do better on RB1 (`r pct(ct("cosmx_HE_RB1","colour"))` IB1). Slide explains up to
+  `r pct(max(BP$r2_slide))` of a leading PC's variance, case at most `r pct(max(BP$r2_case))`.
+- **So no sample-level number comes from the H&E embeddings.** Applied to every slide, the CosMx-trained probes give
+  nonsense across batches: RB1's own block reads a higher chemokine level than any IB1 H&E
+  (`r f2(sp("RB1_A2_HE_L1","IB1_probe_log_chemokine"))` vs `r f2(max(SP[case == "IB1"]$IB1_probe_log_chemokine))`).
+  A table of these predictions is kept below only to show the failure.
+
+# What was done
+
+**Model.** H-optimus-0 (Bioptimus; ViT-g/14, a 1,536-d CLS embedding, trained on more than 500k H&E slides). It ran
+offline from a local copy of the weights, at 224 px = 112 µm (0.5 µm/px), with the model's own normalisation, on an
+H100.
+
+**Patches.**
+
+- *CosMx-section H&Es (dense).* 16 patches of 112 µm per CosMx FOV, in a 4 × 4 grid 128 µm apart. Each centre was
+  mapped from the CosMx canvas onto the H&E through step 52's per-piece transform and displacement field. Patches with
+  under 25% tissue or fewer than 10 CosMx cells were dropped, leaving
+  `r fmt(P[samp=="IB1" & target=="log_nuclei" & features=="embedding"]$n_patches)` IB1 and
+  `r fmt(P[samp=="RB1" & target=="log_nuclei" & features=="embedding"]$n_patches)` RB1 patches.
+- *All 12 H&Es (tiles).* 9 patches (3 × 3, 128 µm apart) inside every step-55 tile: the 2024 H&Es of the three
+  cases and the two CosMx-section H&Es, for the batch tests.
+
+**CosMx targets per patch.** Everything inside the same 112 µm square on the canvas:
+
+- step-49 DNA nuclei: log count and mean area;
+- the step-16 over-fixation defect fraction;
+- the label-free RNA B and T marker rates per 1,000 transcripts (cells with at least 2,000 transcripts; step 49);
+- in IB1 only, the step-29 CCL17+CCL22 molecule count (log) and the number of bright sources (at least 50 molecules).
+
+**Probes.** Ridge regression on the first 64 principal components of the standardised embedding. Cross-validation is
+5-fold and **grouped by 1 mm blocks**, so neighbouring patches never sit on both sides; an inner cross-validation
+chooses the penalty. Two baselines get the same cross-validation:
+
+- the five colour statistics of the patch (mean RGB, hematoxylin and eosin optical density), which measure how much is
+  stain intensity;
+- a quadratic in position, which measures how much is a smooth map.
+
+# Within-section probes
+
+```{r probe-plot, fig.width=9, fig.height=4.2}
+if (!is.null(P)) {
+  d <- copy(P)[, target := factor(TARGET_LAB[target], levels = TARGET_LAB)]
+  d[, features := factor(features, levels = c("embedding", "colour", "position"))]
+  ggplot(d, aes(target, spearman, fill = features)) +
+    geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+    facet_grid(. ~ samp, scales = "free_x", space = "free_x") +
+    scale_fill_manual(values = c(embedding = "#0b3d7a", colour = "#9aa7b8", position = "#d9d0c1"), name = NULL) +
+    labs(x = NULL, y = "Spearman, observed vs CV-predicted") +
+    theme_minimal(base_size = 11) + theme(axis.text.x = element_text(angle = 35, hjust = 1), legend.position = "top")
+}
+```
+
+```{r probe-table}
+if (!is.null(P)) {
+  w <- dcast(P, samp + target ~ features, value.var = c("spearman", "r2"))
+  w[, target := TARGET_LAB[target]]
+  kb(w[, .(sample = samp, target, `ρ embedding` = f2(spearman_embedding), `ρ colour` = f2(spearman_colour),
+           `ρ position` = f2(spearman_position), `R² embedding` = f2(r2_embedding), `R² colour` = f2(r2_colour))],
+     align = "llrrrrr", caption = "Block-cross-validated agreement per target (Spearman ρ and R²).")
+}
+```
+
+**Reading.** The embedding beats both baselines on every target in both samples, with one exception: IB1 nucleus area,
+where position alone does as well, because IB1's nucleus size follows the large-scale pattern from rim to centre.
+
+The strongest result is the over-fixation defect fraction (R² `r f2(r2("IB1","defect_frac","embedding"))` in IB1,
+`r f2(r2("RB1","defect_frac","embedding"))` in RB1). The neighbouring H&E section shows the defect's pattern. This fits
+fact 9 (the defect follows the tissue rim): the defect is a property of the block's fixation, which H&E morphology
+shows, not an artefact of the CosMx section alone.
+
+The chemokine field is the second strongest: the H&E sees the Hodgkin-rich nodules that the chemokines mark.
+
+```{r maps, out.width="100%", fig.cap="Observed (left of each pair) and block-cross-validated prediction (right), blue low, red high. White squares are FOVs without usable patches."}
+img("56_hoptimus", "qa", "map_IB1_defect_frac.png")
+img("56_hoptimus", "qa", "map_IB1_log_chemokine.png")
+img("56_hoptimus", "qa", "map_RB1_B_rate.png")
+```
+
+# Between samples
+
+```{r transfer-table}
+if (!is.null(TR)) kb(TR[, .(train, test, target = TARGET_LAB[target], n = fmt(n), `ρ` = f2(spearman), `R²` = f2(r2, 1),
+                            `observed mean` = f2(mean_obs), `predicted mean` = f2(mean_pred))],
+                     align = "lllrrrrr", caption = "A probe fitted on one sample's patches, applied to the other's.")
+```
+
+The levels do not transfer: a model fitted on IB1 predicts RB1's defect fraction at
+`r f2(tr("IB1","RB1","defect_frac","mean_pred"))` against an observed `r f2(tr("IB1","RB1","defect_frac","mean_obs"))`.
+Only the ranking of the B rate survives from IB1 to RB1. This is the step-17 problem again (fact 5): what separates
+the two sections is larger than what varies within either, and an H&E model does not escape it.
+
+# Stain batches
+
+```{r case-table}
+if (!is.null(CT)) kb(CT[, .(`tested on` = test, `trained on` = trained_on, patches = fmt(n),
+                            `called IB1` = pct(frac_called_IB1), truth)],
+                     align = "llrrl", caption = "Case classifier (penalised logistic on 32 PCs). Called IB1 = share of the slide's patches with p(IB1) > 0.5.")
+```
+
+Within the 2024 batch, leave-one-slide-out calls every slide correctly. Across batches it fails:
+
+- The CosMx-section H&E of RB1 is called IB1 for `r pct(ct("cosmx_HE_RB1","^2024"))` of patches.
+- Block A1 of the recurrence, mostly fat and fibrous tissue, is called IB1 for up to `r pct(ct("RB1_A1_HE_L12","^2024"))`
+  of patches on one of its levels.
+- The needle core is called IB1 almost throughout (`r pct(ct("core_A1_HE_L7","^2024"))`). That may be biology (a third
+  time point with Hodgkin; not checked) or batch; this test cannot tell which.
+
+The colour-only control does better than the embedding on the RB1 CosMx-section H&E and worse on IB1's. So the
+embedding has not simply learnt stain intensity. Nor has it learnt a case signal that survives a new batch.
+
+```{r pcs-table}
+if (!is.null(BP)) kb(BP[, .(PC = pc, `variance share` = pct(var_share, 1), `R² slide` = f2(r2_slide), `R² case` = f2(r2_case))],
+                     align = "rrrr", caption = "How much of each leading embedding PC (all tile patches) slide and case explain.")
+```
+
+# Sample-level predictions (shown only as a failure)
+
+```{r slide-preds}
+if (!is.null(SP)) kb(SP[order(case, slide), .(slide, case, patches = fmt(n),
+                        `IB1 probe: chemokine` = f2(IB1_probe_log_chemokine), `IB1 probe: defect` = f2(IB1_probe_defect_frac),
+                        `IB1 probe: B rate` = f2(IB1_probe_B_rate), `RB1 probe: B rate` = f2(RB1_probe_B_rate),
+                        `RB1 probe: T rate` = f2(RB1_probe_T_rate))],
+                     align = "llrrrrrr", caption = "Dense probes applied to every slide's tile patches (mean per slide).")
+```
+
+These do not match the step-54 IHC. RB1's blocks A2 and A3 read *more* chemokine and more bright sources than any IB1
+H&E. By IHC, IB1 has about 12x RB1's CD30, and CosMx counts 1,693 bright sources in IB1 against 9 in RB1. Do not use
+these predictions.
+
+# What this cannot support
+
+- **No per-cell or per-HRS statement.** Patches are 112 µm on a serial section; bright sources are not predicted.
+- **No cross-sample or sample-level claim from H&E embeddings.** The probes fail between samples and the case signal
+  fails across stain batches. The same applies to any other foundation model until it passes the same batch test.
+- **The defect result does not identify the defect's cause.** It shows that the defect's map is visible in the
+  neighbouring H&E. It does not show that the H&E sees fixation as such: anything in the tissue that follows the rim
+  would serve.
+- **n = 1 patient, two sections.** Block cross-validation controls for spatial leakage within a section; it does not
+  make patches independent samples, so no p-values are given.
+
+# Regenerating
+
+```
+cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/56_submit.sh     # patches -> embed (H100/H200) -> analyse
+sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
+  ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_56_summary.R
+```
+
+```{r missing, results="asis"}
+if (length(MISSING)) cat("**Inputs missing at render time:**", paste(unique(MISSING), collapse = ", "), "\n")
+```
+
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
+```
