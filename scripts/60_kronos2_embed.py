@@ -21,7 +21,9 @@ import torch
 from transformers import AutoModel
 
 OUT, S60 = sys.argv[1], sys.argv[2]
-SFX = "_" + sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "lineage" else ""
+SAMP = os.environ.get("S60_SAMP", "IB1")
+SFX = ("_" + sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "lineage" else "") + ("" if SAMP == "IB1" else "_" + SAMP)
+STATS = "channel_stats%s.json" % ("" if SAMP == "IB1" else "_" + SAMP)
 CH_NAMES = ["DAPI", "CD45", "CYTOKERATIN", "NAKATP_B2M"]
 BATCH = 16
 
@@ -40,7 +42,7 @@ def main():
         pre[n] = (float(mu[j]), float(sd[j]))
         print("marker %s: pretraining mean %.4f sd %.4f" % (n, mu[j], sd[j]), flush=True)
     print("default (unmatched) mean %.4f sd %.4f" % (mu[-1], sd[-1]), flush=True)
-    cs = json.load(open(os.path.join(OUT, "channel_stats.json")))
+    cs = json.load(open(os.path.join(OUT, STATS)))
     crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
     n = len(crops)
     a = np.array([pre[c][1] / cs[c]["sd"] for c in CH_NAMES], np.float32)[:, None, None]

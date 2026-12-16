@@ -38,10 +38,11 @@ from scipy import stats
 
 MODE, OUT, S60 = sys.argv[1], sys.argv[2], sys.argv[3]
 SET = sys.argv[4] if len(sys.argv) > 4 else "lineage"     # cell set: lineage (default) or hrs
-SFX = "" if SET == "lineage" else "_" + SET
+SFX = ("" if SET == "lineage" else "_" + SET) + ("" if os.environ.get("S60_SAMP", "IB1") == "IB1" else "_" + os.environ["S60_SAMP"])
+STATS = "channel_stats%s.json" % ("" if os.environ.get("S60_SAMP", "IB1") == "IB1" else "_" + os.environ["S60_SAMP"])
 DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
 TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"
-SAMP = "IB1"
+SAMP = os.environ.get("S60_SAMP", "IB1")          # RB1: the negative control (same pipeline, its own stats)
 UM = 0.120280945                       # canvas L0 um / px
 LEVEL, UM_L = 1, 2 * 0.120280945       # pyramid level used
 CROP_L, PX = 98, 64                    # level-1 crop -> resized px
@@ -113,7 +114,7 @@ def do_crops():
     a = np.asarray(z["3"]).astype(np.float32) / 65535
     t = a[4] > np.percentile(a[4], 60)
     cs = {n: dict(mean=float(a[c][t].mean()), sd=float(a[c][t].std())) for n, c in zip(CH_NAMES, CH_IDX)}
-    json.dump(cs, open(os.path.join(OUT, "channel_stats.json"), "w"), indent=1)
+    json.dump(cs, open(os.path.join(OUT, STATS), "w"), indent=1)
     for n, l in zip(CH_NAMES, CH_LABEL):
         say("channel %-9s (%-11s) tissue mean %.4f sd %.4f" % (l, n, cs[n]["mean"], cs[n]["sd"]))
     del a, t
@@ -457,15 +458,15 @@ def do_hrs():
 def do_drivers():
     """What separates sources from their paired controls in the image: per-channel paired ratios (centre 8 um disc,
     whole 24 um crop), the vendor cell area as a size baseline, and whether the embedding adds to stain means + area."""
-    C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells_hrs.csv.gz"), "rt")))
+    C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells%s.csv.gz" % SFX), "rt")))
     cid = np.array([r["cell_id"] for r in C]); pos = {c: i for i, c in enumerate(cid)}
     xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
     blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
-    I = list(csv.DictReader(open(os.path.join(S60, "crops_index_hrs.csv"))))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index%s.csv" % SFX))))
     cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
     rc = np.full(len(C), -1); rc[cell[(off == 0) & val]] = np.where((off == 0) & val)[0]
-    crops = np.load(os.path.join(S60, "crops_hrs.npy"), mmap_mode="r")
-    E = np.load(os.path.join(S60, "emb_matched_hrs.npy")).astype(np.float64)
+    crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
+    E = np.load(os.path.join(S60, "emb_matched%s.npy" % SFX)).astype(np.float64)
     Lc = np.load(os.path.join(S60, "emb_matched.npy")).astype(np.float64)
     LI = list(csv.DictReader(open(os.path.join(S60, "crops_index.csv"))))
     Lc = Lc[np.array([r["offset"] == "0" and r["valid"] == "1" for r in LI])]
@@ -476,10 +477,10 @@ def do_drivers():
     Fb = np.full((len(C), 8), np.nan)
     for j in np.where(rc >= 0)[0]:
         c = np.asarray(crops[rc[j]]).astype(np.float32); Fb[j] = np.r_[c[:, disc].mean(1), c.reshape(4, -1).mean(1)]
-    area = {}; pairs = {}
+    area = {}; pairs = {}; lin39 = {}
     for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/cells.csv.gz", "rt")):
         if r["samp"] == SAMP and r["role"] in ("source", "control"):
-            area[r["cell_id"]] = float(r["Area.um2"])
+            area[r["cell_id"]] = float(r["Area.um2"]); lin39[r["cell_id"]] = r["lineage"]
             if r["pair_id"]:
                 pairs.setdefault(r["pair_id"], {})[r["role"]] = (r["cell_id"], float(r["chemo_ct"] or 0))
     P = [(pos[v["source"][0]], pos[v["control"][0]], v["source"][1]) for v in pairs.values()
@@ -487,8 +488,26 @@ def do_drivers():
     si = np.array([a for a, _, _ in P]); ci = np.array([b for _, b, _ in P]); sch = np.array([c for _, _, c in P])
     ok = (rc[si] >= 0) & (rc[ci] >= 0); si, ci, sch = si[ok], ci[ok], sch[ok]
     A = np.array([area[c] for c in cid[si]]), np.array([area[c] for c in cid[ci]])
+    dfc = {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/16_regions/cells_meta_all.csv.gz", "rt")):
+        if r["samp"] == SAMP and r["cell_id"] in pos:
+            dfc[r["cell_id"]] = r["is_defect"] == "TRUE"
+    ds = np.array([dfc.get(c, False) for c in cid[si]]); dc = np.array([dfc.get(c, False) for c in cid[ci]])
+    say("%s pairs %d (>= 50: %d); cluster-i (defect) share: sources %.3f, controls %.3f; neither defect %d pairs" % (
+        SAMP, len(si), (sch >= 50).sum(), ds.mean(), dc.mean(), (~ds & ~dc).sum()))
     rows = []
-    for sub, m in {">= 20": np.ones(len(si), bool), ">= 50": sch >= 50}.items():
+    ls = np.array([lin39[c] for c in cid[si]]); lc = np.array([lin39[c] for c in cid[ci]])
+    for nm, l in (("sources", ls), ("controls", lc)):
+        u, n = np.unique(l, return_counts=True); o = np.argsort(-n)
+        say("%s lineage (step 16): %s" % (nm, ", ".join("%s %.0f%%" % (u[i], 100 * n[i] / len(l)) for i in o[:8])))
+    same = ls == lc
+    say("pairs with source and control of the same lineage: %d (%.0f%%)" % (same.sum(), 100 * same.mean()))
+    subsets = {">= 20": np.ones(len(si), bool), ">= 50": sch >= 50, ">= 20, same lineage": same, ">= 50, same lineage": (sch >= 50) & same}
+    for L in ("B", "T", "myeloid", "PC", "fibro", "endo", "NK"):
+        subsets[">= 20, both %s" % L] = same & (ls == L)
+    for sub, m in subsets.items():
+        if m.sum() < 30:
+            say("%-24s only %d pairs, skipped" % (sub, m.sum())); continue
         s_, c_ = si[m], ci[m]
         for k, nm in enumerate(["%s centre" % l for l in CH_LABEL] + ["%s crop" % l for l in CH_LABEL]):
             lr = np.log(Fb[s_, k] + 1) - np.log(Fb[c_, k] + 1)
@@ -506,7 +525,7 @@ def do_drivers():
                              frac_source_higher="[%.3f, %.3f]" % (lo, hi)))
     write(os.path.join(OUT, "hrs_drivers.csv"), rows)
     for r in rows:
-        say("%-6s %-40s %s  %s (pairs %d)" % (r["subset"], r["feature"], r["median_ratio_source_over_control"], r["frac_source_higher"], r["pairs"]))
+        say("%-24s %-40s %s  %s (pairs %d)" % (r["subset"], r["feature"], r["median_ratio_source_over_control"], r["frac_source_higher"], r["pairs"]))
 
 
 if __name__ == "__main__":
