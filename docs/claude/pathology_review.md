@@ -294,7 +294,7 @@ build command and design rationale. What is easy to walk back into:
   part) vs a generic reader bias toward big, RNA-rich cells. The data that separate them is the depth
   slope in CONTROLS (0.20 vs 1.46 in candidates; interaction p 0.009, 0.055 without the five
   shallowest) -- 39 controls cannot settle it. Phase 2 must add depth-matched controls (deep dim cells).
-- **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09; all committed):**
+- **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09, item 8 2026-12-16):**
   1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
      wider display range and judge by eye. The only new analysis the step-42 report asks for.
   2. Second reader on the round-1 bundle (no build): tests whether the morphology -> score mapping
@@ -317,6 +317,32 @@ build command and design rationale. What is easy to walk back into:
      A flat slope in controls = common cause; the same slope = reader bias. The decisive design question.
   7. Record per tile for round 2: vendor depth, nuclear area, nuclear transcripts, units owned by the
      nucleus (45/46/47); drop lobe counts.
+  8. **Control context (added 2026-12-16, from step 59).** Round-1 controls were matched on area and depth
+     anywhere in the sample; the tile is 150 um square (`WIN_UM`), and step 59 found the candidates' H&E
+     surroundings differ from the controls' across exactly that range (flat 0-150 um), while pass and rejected
+     candidates do not differ. So part of the candidate-control gap may be context, not the cell. Round 2: draw
+     each depth-matched control (item 6) from the candidate's own surroundings, with a NON-overlapping window
+     (Chebyshev > 150 um) and no chemo >= 50 cell in it; record the tile's context (density, cell size, defect
+     share, coarse lineage shares) per tile and report the candidate-control gap with and without adjusting for
+     it. Do not stratify on context (it does not predict the call) and do not show the serial H&E in the app.
+     No masked-centre arm (decided 2026-12-16).
+     **Step 61 checks (2026-12-16, `61_review_context.R`, ~30 s, `output/61_review_context/`, INTERNAL):**
+     (a) The CosMx context in the round-1 tile window differs the same way: IB1 candidates vs controls (and paired
+     on matched_to, 38 pairs) have denser (1.33 vs 1.09 x 10^4 /mm^2), smaller-celled, more lymphoid, less
+     myeloid/stromal windows with more defect cells (0.53 vs 0.36) and more bright neighbours (bright cells
+     cluster); pass vs rejected: nothing survives BH. Visible context absorbs part of the candidate-control score
+     gap: 1.18 -> 0.83 (visible-context PC1-3; 0.76 with 7 variables, block p 0.06-0.14), and -> 0.61 if the
+     invisible bright-neighbour counts are added (they partly encode being a candidate). Within controls alone,
+     visible context does not move the score (p 0.46, n 39); within candidates nothing survives BH given depth.
+     Reading: a modest share of the gap may be context; the cell effect survives. (b) Supply: a depth-matched
+     (+-15%) dim control with a non-overlapping window clear of chemo >= 50 cells, within 300 um, exists for 90%
+     of 1,733 IB1 candidates (chemo >= 50 plus round 1), 95% within 500 um; unique greedy assignment covers 95 of
+     120 round-1 candidates. **The deep end is short**: depth >= 2,500 only 15-22% within 300 um, 35-38% within
+     500 um; 1,500-2,499 61-74% / 87-90%. Adding area +-10% costs ~15-40 points. So the item-6 deep arm needs a
+     wider radius or a looser depth box there. (c) A local control (150-300 um) halves the candidate-control
+     context distance (median |diff| ~0.5 SD vs ~1.0 SD for round-1 controls) but does not remove it: lymphoid /
+     myeloid / stromal shares still differ (candidates sit in the most lymphoid spots locally too). Hence both:
+     local controls AND the context covariate.
   The reader-facing summary (`pathology_review_round1_reader.html`) has NOT been sent; nothing from
   steps 39-42 or 59 may go into it (it would steer phase 2).
 - **H&E neighbourhood does not separate pass from rejected (step 59, 2026-12-16).** Round-1 pass (>= 4, 65),
