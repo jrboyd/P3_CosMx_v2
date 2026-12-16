@@ -318,7 +318,13 @@ build command and design rationale. What is easy to walk back into:
   7. Record per tile for round 2: vendor depth, nuclear area, nuclear transcripts, units owned by the
      nucleus (45/46/47); drop lobe counts.
   The reader-facing summary (`pathology_review_round1_reader.html`) has NOT been sent; nothing from
-  steps 39-42 may go into it (it would steer phase 2).
+  steps 39-42 or 59 may go into it (it would steer phase 2).
+- **H&E neighbourhood does not separate pass from rejected (step 59, 2026-12-16).** Round-1 pass (>= 4, 65),
+  rejected (<= 2, 22) and control (39) IB1 seeds, H&E nuclei within 50 / 75 / 100 um clustered on
+  nucleus-centred H-optimus-0 tokens: pass vs rejected 0 clusters differ at every radius; pass vs controls 3-6 do.
+  The neighbourhood tracks selection, not the call -- consistent with the score following depth. Detail
+  `docs/claude/closed_avenues.md`; report `output/59_summary/step59_he_niche.html` is INTERNAL (it splits
+  candidates by the reader's scores): never to the reviewer.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
   (ESR 140) headless speaks WebDriver BiDi, and `build/test_app_headless.py` drives it with a
   stdlib WebSocket client (no node, selenium or playwright here). It runs on a compute node.

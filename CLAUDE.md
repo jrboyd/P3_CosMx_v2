@@ -117,6 +117,7 @@ One line each; the detail file has the evidence and the claims that must not be 
 - Positional IHC-vs-CosMx with the 2024 slides (step 53): no registration below ~1 mm; sample level only.
 - HoVer-Net PanNuke class shares (step 55): follow stain colour, even after normalisation; nucleus density only.
 - H&E foundation-model embeddings (steps 56-58): region level within a section only; nothing cell-scale, no cross-sample or cross-batch use.
+- H&E neighbourhood (50-100 um) as a correlate of the reader's call (step 59): pass = rejected; both differ from controls (selection, not the call).
 
 ## Where the project stands
 

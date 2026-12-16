@@ -166,6 +166,16 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
   crosses the serial section; sources vs paired controls AUC 0.50-0.53, review score not predicted. Step 58's
   token tissue filter passes ~all tokens (glass not excluded) -- does not change the conclusion. Cell-scale
   morphology needs the CosMx section's own images (KRONOS2, in progress).
+- **H&E neighbourhood of round-1 PASS vs REJECTED candidates (step 59, 2026-12-16).** IB1 seeds mapped onto the
+  CosMx-section H&E, Cellpose nuclei within 50 / 75 / 100 um, nucleus-centred H-optimus-0 tokens, k-means fitted on
+  the pass neighbourhoods (k 9 / 7 / 7; 50 um never reached refit ARI 0.75). Pass (65) vs rejected (<= 2, 22):
+  **0 clusters differ at any radius** (depth-adjusted, Wald and 1 mm block bootstrap both q < 0.05). Pass vs
+  matched controls (39): 4 / 3 / 6 clusters differ, all surviving the 15 um exclusion -- more dense small
+  lymphocytes (100 um H02 19% vs 10%) and eosinophil-rich mixed tissue (H05 7.6% vs 2.8%), less pale fibrous
+  stroma (H04 19% vs 28%) and vessel/stroma (H06). So the H&E neighbourhood follows candidate SELECTION (bright
+  chemokine cells in a Hodgkin-type background), not the reader's call. Bounded by n = 22 rejected (H05 near
+  them 5.4% per-seed mean, in between). Do not re-run at other radii or k hoping for a pass-vs-rejected split; a reader
+  correlate needs the CosMx section's own images. Report `output/59_summary/step59_he_niche.html` (INTERNAL).
 - **Sign consistency across T compartments.** RETRACTED, and the primary reason is
   pseudoreplication, not the slide offset: the 5 T compartments have **ICC 0.875**, i.e.
   **1.11 effective observations per gene**, so the null p = 2*0.5^5 = 0.0625 is wrong. All 14
