@@ -197,6 +197,19 @@ def main():
         dr.text((ox + 2, oy + 4), "%s %s score %s (%s nuclei <= 100 um)" % (x["group"], x["seed"], x["score"], x["n_nuclei"]), fill="black")
         M.paste(im, (ox, oy + 20))
     M.save(os.path.join(OUT, "qa", "segmentation_examples.png"))
+    # full-resolution 60 um insets at the mapped point, raw | outlined, to judge the segmentation itself
+    w = int(round(30 / um0)); Z = 2
+    Mi = Image.new("RGB", (2 * (2 * w * Z) + 8, len(pick) * (2 * w * Z + 20)), "white"); dr = ImageDraw.Draw(Mi)
+    for t, x in enumerate(pick):
+        d = np.load(os.path.join(OUT, "windows", x["seed"] + ".npz"))
+        cx, cy = int(round(float(x["he_x"]))) - int(d["x0"]), int(round(float(x["he_y"]))) - int(d["y0"])
+        raw = d["rgb"][max(cy - w, 0):cy + w, max(cx - w, 0):cx + w]; L = d["labels"][max(cy - w, 0):cy + w, max(cx - w, 0):cx + w]
+        out = raw.copy(); edge = ((L != np.roll(L, 1, 0)) | (L != np.roll(L, 1, 1)) | (L != np.roll(L, -1, 0)) | (L != np.roll(L, -1, 1))) & (L > 0); out[edge] = (0, 255, 0)
+        y = t * (2 * w * Z + 20)
+        dr.text((2, y + 4), "%s %s (60 um, full resolution)" % (x["group"], x["seed"]), fill="black")
+        for c, a in enumerate((raw, out)):
+            Mi.paste(Image.fromarray(a).resize((a.shape[1] * Z, a.shape[0] * Z), Image.NEAREST), (c * (2 * w * Z + 8), y + 18))
+    Mi.save(os.path.join(OUT, "qa", "segmentation_insets.png"))
     say("QA images are INTERNAL. Never to the reviewer.")
     say("done in %.0f s" % (time.time() - t0))
     open(os.path.join(OUT, "verdict.txt"), "w").write("\n".join(LOG) + "\n")
