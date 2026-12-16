@@ -230,6 +230,61 @@ def do_analyse():
         say("lineage control %-8s %-13s %-12s AUC %.3f (n %d)" % (r["scaling"], r["features"], r["contrast"], r["cv_auc"], r["n"]))
 
 
+def do_fov():
+    """Sensitivity: the lineage control restricted to cells in FOVs with a low over-fixation (cluster i) share.
+    FOV i share from every IB1 cell (step-16 is_defect); cut-offs at fixed shares and the vendor-style
+    qc_spatial_i_fraction flag (too aggressive for main analyses -- CLAUDE.md -- used here only as a check)."""
+    C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells.csv.gz"), "rt")))
+    want = {r["cell_id"] for r in C}
+    nf, nd, flag = {}, {}, {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/16_regions/cells_meta_all.csv.gz", "rt")):
+        if r["samp"] != SAMP:
+            continue
+        f = r["fov_id"]; nf[f] = nf.get(f, 0) + 1; nd[f] = nd.get(f, 0) + (r["is_defect"] == "TRUE")
+        if r["cell_id"] in want:
+            flag[r["cell_id"]] = (f, r["qc_spatial_i_fraction"])
+    fi = {f: nd[f] / nf[f] for f in nf}
+    v = np.array(list(fi.values()))
+    say("IB1 FOVs %d; cluster-i share per FOV: median %.2f, quartiles %.2f / %.2f, range %.2f-%.2f" % (
+        len(v), np.median(v), *np.percentile(v, (25, 75)), v.min(), v.max()))
+    lin = np.array([r["lineage"] for r in C]); xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
+    share = np.array([fi[flag[r["cell_id"]][0]] for r in C]); vflag = np.array([flag[r["cell_id"]][1] for r in C])
+    say("vendor qc_spatial_i_fraction values among sampled cells: %s" % ", ".join(
+        "%s %d" % (u, (vflag == u).sum()) for u in np.unique(vflag)))
+    blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index.csv"))))
+    cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
+    nc = len(C)
+    E = np.load(os.path.join(S60, "emb_matched.npy")).astype(np.float64)
+    Ec = np.full((nc, E.shape[1]), np.nan); Ec[cell[(off == 0) & val]] = E[(off == 0) & val]
+    nctx = np.bincount(cell[(off > 0) & val], minlength=nc)
+    Ex = np.zeros((nc, E.shape[1])); np.add.at(Ex, cell[(off > 0) & val], E[(off > 0) & val]); Ex /= np.maximum(nctx, 1)[:, None]
+    ok0 = np.isfinite(Ec[:, 0]) & (nctx >= 2)
+    subsets = {"all FOVs": np.ones(nc, bool)}
+    for t in (0.50, 0.30, 0.20, 0.10):
+        subsets["FOV i share <= %.2f" % t] = share <= t
+    subsets["vendor flag ok"] = vflag != "i_too_high"
+    rows = []
+    for nm, m0 in subsets.items():
+        ok = ok0 & m0
+        say("%-20s cells %d (%s)" % (nm, ok.sum(), ", ".join("%s %d" % (L, (ok & (lin == L)).sum()) for L in LINEAGES)))
+        Pc, _ = pcs(Ec[ok]); Px, _ = pcs(Ex[ok])
+        lo, bo = lin[ok], blocks[ok]
+        for L in LINEAGES[1:]:
+            m = np.isin(lo, [L, "B"]); y = (lo[m] == L).astype(float)
+            if min(y.sum(), len(y) - y.sum()) < 50:
+                continue
+            r = dict(subset=nm, contrast="%s vs B" % L, n_lineage=int(y.sum()), n_B=int(len(y) - y.sum()))
+            for fn, F in {"cell": Pc, "context": Px}.items():
+                r[fn] = round(cv_auc(F[m], y, bo[m], np.random.default_rng(SEED)), 3)
+            r["cell_minus_context"] = round(r["cell"] - r["context"], 3)
+            rows.append(r)
+    write(os.path.join(OUT, "lineage_control_fov.csv"), rows)
+    for r in rows:
+        say("%-20s %-12s cell %.3f context %.3f diff %+.3f (n %d + %d B)" % (
+            r["subset"], r["contrast"], r["cell"], r["context"], r["cell_minus_context"], r["n_lineage"], r["n_B"]))
+
+
 if __name__ == "__main__":
-    {"crops": do_crops, "analyse": do_analyse}[MODE]()
+    {"crops": do_crops, "analyse": do_analyse, "fov": do_fov}[MODE]()
     open(os.path.join(OUT, "verdict_%s.txt" % MODE), "w").write("\n".join(LOG) + "\n")
