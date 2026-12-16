@@ -21,6 +21,7 @@ import torch
 from transformers import AutoModel
 
 OUT, S60 = sys.argv[1], sys.argv[2]
+SFX = "_" + sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "lineage" else ""
 CH_NAMES = ["DAPI", "CD45", "CYTOKERATIN", "NAKATP_B2M"]
 BATCH = 16
 
@@ -40,7 +41,7 @@ def main():
         print("marker %s: pretraining mean %.4f sd %.4f" % (n, mu[j], sd[j]), flush=True)
     print("default (unmatched) mean %.4f sd %.4f" % (mu[-1], sd[-1]), flush=True)
     cs = json.load(open(os.path.join(OUT, "channel_stats.json")))
-    crops = np.load(os.path.join(S60, "crops.npy"), mmap_mode="r")
+    crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
     n = len(crops)
     a = np.array([pre[c][1] / cs[c]["sd"] for c in CH_NAMES], np.float32)[:, None, None]
     b = np.array([pre[c][0] - cs[c]["mean"] * pre[c][1] / cs[c]["sd"] for c in CH_NAMES], np.float32)[:, None, None]
@@ -58,7 +59,7 @@ def main():
             if i % 20480 == 0:
                 print("%s %d / %d (%.0f s)" % (scl, i, n, time.time() - t0), flush=True)
         assert np.isfinite(E).all()
-        np.save(os.path.join(S60, "emb_%s.npy" % scl), E)
+        np.save(os.path.join(S60, "emb_%s%s.npy" % (scl, SFX)), E)
         print("%s done: %d x 768, mean |e| %.3f" % (scl, n, float(np.abs(E.astype(np.float32)).mean())), flush=True)
 
 

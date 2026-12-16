@@ -37,6 +37,8 @@ from PIL import Image
 from scipy import stats
 
 MODE, OUT, S60 = sys.argv[1], sys.argv[2], sys.argv[3]
+SET = sys.argv[4] if len(sys.argv) > 4 else "lineage"     # cell set: lineage (default) or hrs
+SFX = "" if SET == "lineage" else "_" + SET
 DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
 TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"
 SAMP = "IB1"
@@ -93,9 +95,18 @@ def do_crops():
     rng = np.random.default_rng(SEED)
     cid, cxy, clin, cdef, res = cells()
     say("IB1 cells %d; mm -> canvas affine residual %.3f px" % (len(cid), res))
-    sel = np.concatenate([rng.choice(np.where((clin == L) & ~cdef)[0], min(N_PER, ((clin == L) & ~cdef).sum()), replace=False)
-                          for L in LINEAGES])
-    say("cells: %s" % ", ".join("%s %d" % (L, (clin[sel] == L).sum()) for L in LINEAGES))
+    if SET == "lineage":
+        sel = np.concatenate([rng.choice(np.where((clin == L) & ~cdef)[0], min(N_PER, ((clin == L) & ~cdef).sum()), replace=False)
+                              for L in LINEAGES])
+        say("cells: %s" % ", ".join("%s %d" % (L, (clin[sel] == L).sum()) for L in LINEAGES))
+    else:   # hrs: every IB1 step-39 source/control cell and every IB1 round-1 review cell
+        pos = {c: i for i, c in enumerate(cid)}
+        want = {r["cell_id"] for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/cells.csv.gz", "rt"))
+                if r["samp"] == SAMP and r["role"] in ("source", "control")}
+        want |= {r["cell_id"] for r in csv.DictReader(open(DATA + "/output/38_pathology_review/review_cells.csv")) if r["samp"] == SAMP}
+        miss = [c for c in want if c not in pos]
+        sel = np.array(sorted(pos[c] for c in want if c in pos))
+        say("hrs cell set: %d cells (%d not in the step-16 table, dropped)" % (len(sel), len(miss)))
     tf = tifffile.TiffFile(TIFF.format(SAMP))
     z = zarr.open(tf.series[0].aszarr(), mode="r")
     # channel tissue stats on level 3
@@ -114,7 +125,7 @@ def do_crops():
             P.append((j, o, cxy[i, 0] / 2 + dx / UM_L, cxy[i, 1] / 2 + dy / UM_L))
     P = np.array(P)
     n = len(P)
-    mm = np.lib.format.open_memmap(os.path.join(S60, "crops.npy"), mode="w+", dtype=np.uint16, shape=(n, 4, PX, PX))
+    mm = np.lib.format.open_memmap(os.path.join(S60, "crops%s.npy" % SFX), mode="w+", dtype=np.uint16, shape=(n, 4, PX, PX))
     valid = np.zeros(n, bool)
     h = CROP_L // 2
     bx, by = (P[:, 2] // BLK).astype(int), (P[:, 3] // BLK).astype(int)
@@ -137,10 +148,12 @@ def do_crops():
             say("  block %d / %d (%.0f s)" % (kk, len(keys), time.time() - t0))
     mm.flush()
     rows = [dict(row=r, cell=int(P[r, 0]), offset=int(P[r, 1]), valid=int(valid[r])) for r in range(n)]
-    write(os.path.join(S60, "crops_index.csv"), rows)
-    write(os.path.join(OUT, "cells.csv.gz"), [dict(cell=j, cell_id=cid[i], lineage=clin[i], x_px=round(cxy[i, 0], 1),
+    write(os.path.join(S60, "crops_index%s.csv" % SFX), rows)
+    write(os.path.join(OUT, "cells%s.csv.gz" % SFX), [dict(cell=j, cell_id=cid[i], lineage=clin[i], x_px=round(cxy[i, 0], 1),
                                                    y_px=round(cxy[i, 1], 1)) for j, i in enumerate(sel)])
     say("crops written; valid %d / %d" % (valid.sum(), n))
+    if SET != "lineage":
+        return
     # QA: mean centred crop per lineage, per channel (centre should show one nucleus, CD45 should track lineage)
     ci = np.where((P[:, 1] == 0) & valid)[0]; lin = clin[sel][P[ci, 0].astype(int)]
     tiles = []
@@ -193,7 +206,7 @@ def do_analyse():
     C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells.csv.gz"), "rt")))
     lin = np.array([r["lineage"] for r in C]); xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
     blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
-    I = list(csv.DictReader(open(os.path.join(S60, "crops_index.csv"))))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index%s.csv" % SFX))))
     cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
     nc = len(C)
     ok_cell = np.zeros(nc, bool); ok_cell[cell[(off == 0) & val]] = True
@@ -201,7 +214,7 @@ def do_analyse():
     ok = ok_cell & (nctx >= 2)
     say("cells %d; centred crop valid %d; with >= 2 context crops %d" % (nc, ok_cell.sum(), ok.sum()))
     # stain-mean baseline
-    crops = np.load(os.path.join(S60, "crops.npy"), mmap_mode="r")
+    crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
     yy, xx = np.mgrid[:64, :64]; disc = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64) <= 4.0
     rc = np.full(nc, -1); rc[cell[off == 0]] = np.where(off == 0)[0]
     Fb = np.zeros((nc, 8))
@@ -252,7 +265,7 @@ def do_fov():
     say("vendor qc_spatial_i_fraction values among sampled cells: %s" % ", ".join(
         "%s %d" % (u, (vflag == u).sum()) for u in np.unique(vflag)))
     blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
-    I = list(csv.DictReader(open(os.path.join(S60, "crops_index.csv"))))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index%s.csv" % SFX))))
     cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
     nc = len(C)
     E = np.load(os.path.join(S60, "emb_matched.npy")).astype(np.float64)
@@ -285,6 +298,217 @@ def do_fov():
             r["subset"], r["contrast"], r["cell"], r["context"], r["cell_minus_context"], r["n_lineage"], r["n_B"]))
 
 
+def cv_pred(F, y, groups, rng, folds=5, lam=1.0):
+    """Out-of-fold linear predictor of a ridge logistic (folds = 1 mm blocks; pairs share a block)."""
+    ug = np.unique(groups); fold = dict(zip(ug, rng.permutation(len(ug)) % folds))
+    f = np.array([fold[g] for g in groups]); pr = np.full(len(y), np.nan)
+    Z = (F - F.mean(0)) / (F.std(0) + 1e-9); X = np.c_[np.ones(len(y)), Z]
+    for k in range(folds):
+        te = f == k
+        if te.sum() == 0 or len(np.unique(y[~te])) < 2:
+            continue
+        pr[te] = X[te] @ logit_fit(X[~te], y[~te], lam)
+    return pr
+
+
+def auc_ci(pr, y, groups, rng, nboot=1000):
+    """AUC of out-of-fold predictions with a 1 mm block-bootstrap 95% interval."""
+    ok = np.isfinite(pr); pr, y, groups = pr[ok], y[ok], groups[ok]
+    a = auc(pr, y)
+    ub, bi = np.unique(groups, return_inverse=True); members = [np.where(bi == j)[0] for j in range(len(ub))]
+    B = []
+    for _ in range(nboot):
+        ii = np.concatenate([members[j] for j in rng.integers(len(ub), size=len(ub))])
+        if 0 < y[ii].sum() < len(ii):
+            B.append(auc(pr[ii], y[ii]))
+    lo, hi = np.percentile(B, (2.5, 97.5))
+    return a, lo, hi
+
+
+def do_hrs():
+    """HRS tests on the same-section embeddings (cell crop vs 50 um context crops vs stain means), all FOVs and FOVs
+    with a low cluster-i share. PCs are fitted on the lineage set (7,000 general cells) and applied to these cells.
+    1. counts of sources / review cells by FOV quality.  2. step-39 sources vs their paired controls (same 100 um bin,
+    matched depth): >= 20, >= 50, 20-49, InSituType d, not d.  3. round-1 review (IB1): candidates vs matched controls
+    (both adequate); among adequate candidates score >= 4 vs < 4 beyond log depth; adequacy among candidates beyond
+    log depth. Fewer PCs (8) for the review sets, which are small."""
+    rng0 = np.random.default_rng(SEED)
+    # FOV cluster-i share and per-cell meta
+    nf, nd, meta = {}, {}, {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/16_regions/cells_meta_all.csv.gz", "rt")):
+        if r["samp"] != SAMP:
+            continue
+        f = r["fov_id"]; nf[f] = nf.get(f, 0) + 1; nd[f] = nd.get(f, 0) + (r["is_defect"] == "TRUE")
+        meta[r["cell_id"]] = f
+    fi = {f: nd[f] / nf[f] for f in nf}
+    # embeddings: PCA basis from the lineage set
+    def load(sfx):
+        C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells%s.csv.gz" % sfx), "rt")))
+        I = list(csv.DictReader(open(os.path.join(S60, "crops_index%s.csv" % sfx))))
+        cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I])
+        val = np.array([r["valid"] == "1" for r in I]); nc = len(C)
+        E = np.load(os.path.join(S60, "emb_matched%s.npy" % sfx)).astype(np.float64)
+        Ec = np.full((nc, E.shape[1]), np.nan); Ec[cell[(off == 0) & val]] = E[(off == 0) & val]
+        nctx = np.bincount(cell[(off > 0) & val], minlength=nc)
+        Ex = np.zeros((nc, E.shape[1])); np.add.at(Ex, cell[(off > 0) & val], E[(off > 0) & val]); Ex /= np.maximum(nctx, 1)[:, None]
+        Ex[nctx < 2] = np.nan
+        rc = np.full(nc, -1); rc[cell[(off == 0) & val]] = np.where((off == 0) & val)[0]
+        return C, Ec, Ex, rc
+    _, Lc, Lx, _ = load("")
+    def basis(E):
+        E = E[np.isfinite(E[:, 0])]; mu = E.mean(0); _, _, Vt = np.linalg.svd(E - mu, full_matrices=False); return mu, Vt
+    bc, bx = basis(Lc), basis(Lx)
+    C, Ec, Ex, rc = load(SFX)
+    cid = np.array([r["cell_id"] for r in C]); xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
+    pos = {c: i for i, c in enumerate(cid)}
+    Pc = (Ec - bc[0]) @ bc[1][:NPC].T; Px = (Ex - bx[0]) @ bx[1][:NPC].T
+    crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
+    yy, xx = np.mgrid[:64, :64]; disc = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64) <= 4.0
+    Fb = np.full((len(C), 8), np.nan)
+    for j in np.where(rc >= 0)[0]:
+        c = np.asarray(crops[rc[j]]).astype(np.float32); Fb[j] = np.r_[c[:, disc].mean(1), c.reshape(4, -1).mean(1)]
+    share = np.array([fi[meta[c]] for c in cid])
+    blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
+    ok_all = np.isfinite(Pc[:, 0]) & np.isfinite(Px[:, 0])
+    FOVSETS = {"all FOVs": 1.01, "FOV i <= 0.50": 0.50, "FOV i <= 0.30": 0.30}
+    # --- pairs
+    pairs = {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/cells.csv.gz", "rt")):
+        if r["samp"] == SAMP and r["pair_id"] and r["role"] in ("source", "control"):
+            pairs.setdefault(r["pair_id"], {})[r["role"]] = (r["cell_id"], float(r["chemo_ct"] or 0))
+    ist = {r["cell_id"]: r["ist"] for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/insitutype/cells_ist.csv.gz", "rt"))
+           if r["samp"] == SAMP}
+    P = [(pos[v["source"][0]], pos[v["control"][0]], v["source"][1]) for v in pairs.values()
+         if "source" in v and "control" in v and v["source"][0] in pos and v["control"][0] in pos]
+    si = np.array([a for a, _, _ in P]); ci = np.array([b for _, b, _ in P]); sch = np.array([c for _, _, c in P])
+    sd = np.array([ist.get(cid[a], "") == "d" for a in si])
+    okp = ok_all[si] & ok_all[ci]
+    # --- review
+    rv = [r for r in csv.DictReader(open(DATA + "/output/38_pathology_review/review_cells.csv"))
+          if r["samp"] == SAMP and not r.get("repeat_of") and r["cell_id"] in pos]
+    ri = np.array([pos[r["cell_id"]] for r in rv]); kind = np.array([r["kind"] for r in rv])
+    ade = np.array([r["adequate"] == "yes" for r in rv])
+    score = np.array([float(r["hrs_confidence"]) if r["hrs_confidence"] not in ("", "NA") else np.nan for r in rv])
+    dep = np.array([float(r["depth0"]) for r in rv])
+    mp = [r for r in csv.DictReader(open(DATA + "/output/38_pathology_review/matched_pairs.csv")) if r["samp"] == SAMP]
+    ridx = {r["cell_id"]: j for j, r in enumerate(rv)}
+    MP = np.array([(ridx[r["cand"]], ridx[r["ctl"]]) for r in mp if r["cand"] in ridx and r["ctl"] in ridx
+                   and ade[ridx[r["cand"]]] and ade[ridx[r["ctl"]]]] or np.zeros((0, 2), int))
+    # 1. counts
+    cnt = []
+    for nm, t in FOVSETS.items():
+        fp = share[si] <= t
+        cand = kind == "candidate"; fr = share[ri] <= t
+        cnt.append(dict(fov_set=nm, pairs_ge20=int((fp & okp).sum()), pairs_ge50=int((fp & okp & (sch >= 50)).sum()),
+                        pairs_d=int((fp & okp & sd).sum()), review_candidates=int((fr & cand).sum()),
+                        candidates_adequate=int((fr & cand & ade).sum()),
+                        candidates_score_ge4=int((fr & cand & ade & (score >= 4)).sum()),
+                        review_controls=int((fr & (kind == "control")).sum()),
+                        matched_pairs_both_adequate=int((share[ri[MP[:, 0]]] <= t).sum()) if len(MP) else 0))
+    write(os.path.join(OUT, "hrs_counts.csv"), cnt)
+    for r in cnt:
+        say("counts %-14s pairs >=20 %d, >=50 %d, d %d | candidates %d (adequate %d, score>=4 %d), controls %d, matched pairs %d" % (
+            r["fov_set"], r["pairs_ge20"], r["pairs_ge50"], r["pairs_d"], r["review_candidates"], r["candidates_adequate"],
+            r["candidates_score_ge4"], r["review_controls"], r["matched_pairs_both_adequate"]))
+    v = np.array(list(fi.values()))
+    say("for scale: %.0f%% of IB1 FOVs have i share <= 0.50, %.0f%% <= 0.30" % (100 * (v <= .5).mean(), 100 * (v <= .3).mean()))
+    rows = []
+
+    def test(label, fov, sub, a_idx, b_idx, blk, npc, extra=None, min_n=20):
+        """a_idx = positives, b_idx = negatives (cell indices); AUC of each feature set, block CV + block bootstrap."""
+        if min(len(a_idx), len(b_idx)) < min_n:
+            rows.append(dict(test=label, fov_set=fov, subset=sub, n_pos=len(a_idx), n_neg=len(b_idx), features="(too few)"))
+            return
+        idx = np.r_[a_idx, b_idx]; y = np.r_[np.ones(len(a_idx)), np.zeros(len(b_idx))]; g = np.r_[blk, blk] if len(blk) == len(a_idx) else blk
+        fs = {"cell": Pc[idx, :npc], "context": Px[idx, :npc], "stain means": Fb[idx]}
+        if extra is not None:
+            fs = {k + " + log depth": np.c_[v_, extra] for k, v_ in fs.items()}
+            fs["log depth only"] = extra[:, None]
+        for fn, F in fs.items():
+            pr = cv_pred(F, y, g, np.random.default_rng(SEED))
+            a, lo, hi = auc_ci(pr, y, g, np.random.default_rng(SEED + 1))
+            rows.append(dict(test=label, fov_set=fov, subset=sub, n_pos=len(a_idx), n_neg=len(b_idx), features=fn,
+                             cv_auc=round(a, 3), lo=round(lo, 3), hi=round(hi, 3)))
+
+    for fov, t in FOVSETS.items():
+        fp = okp & (share[si] <= t)
+        for sub, m in {">= 20": fp, ">= 50": fp & (sch >= 50), "20-49": fp & (sch < 50), "d": fp & sd, "not d": fp & ~sd}.items():
+            test("source vs paired control", fov, sub, si[m], ci[m], blocks[si[m]], NPC)
+        fr = (share[ri] <= t) & ok_all[ri]
+        if len(MP):
+            mm = fr[MP[:, 0]] & fr[MP[:, 1]]
+            test("review candidate vs matched control (both adequate)", fov, "IB1", ri[MP[mm, 0]], ri[MP[mm, 1]], blocks[ri[MP[mm, 0]]], 8, min_n=10)
+        c = fr & (kind == "candidate") & ade & np.isfinite(score)
+        hi_, lo_ = np.where(c & (score >= 4))[0], np.where(c & (score < 4))[0]
+        jj = np.r_[hi_, lo_]
+        test("adequate candidate score >= 4 vs < 4", fov, "IB1", ri[hi_], ri[lo_], blocks[ri[jj]], 8, extra=np.log(dep[jj]), min_n=10)
+        c = fr & (kind == "candidate")
+        a_, b_ = np.where(c & ade)[0], np.where(c & ~ade)[0]; jj = np.r_[a_, b_]
+        test("candidate adequate vs not", fov, "IB1", ri[a_], ri[b_], blocks[ri[jj]], 8, extra=np.log(dep[jj]), min_n=10)
+    write(os.path.join(OUT, "hrs_tests.csv"), rows)
+    for r in rows:
+        if r["features"] == "(too few)":
+            say("%-52s %-14s %-6s too few (%d vs %d)" % (r["test"], r["fov_set"], r["subset"], r["n_pos"], r["n_neg"]))
+        else:
+            say("%-52s %-14s %-6s %-26s AUC %.3f [%.3f, %.3f] (%d vs %d)" % (
+                r["test"], r["fov_set"], r["subset"], r["features"], r["cv_auc"], r["lo"], r["hi"], r["n_pos"], r["n_neg"]))
+
+
+def do_drivers():
+    """What separates sources from their paired controls in the image: per-channel paired ratios (centre 8 um disc,
+    whole 24 um crop), the vendor cell area as a size baseline, and whether the embedding adds to stain means + area."""
+    C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells_hrs.csv.gz"), "rt")))
+    cid = np.array([r["cell_id"] for r in C]); pos = {c: i for i, c in enumerate(cid)}
+    xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
+    blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index_hrs.csv"))))
+    cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
+    rc = np.full(len(C), -1); rc[cell[(off == 0) & val]] = np.where((off == 0) & val)[0]
+    crops = np.load(os.path.join(S60, "crops_hrs.npy"), mmap_mode="r")
+    E = np.load(os.path.join(S60, "emb_matched_hrs.npy")).astype(np.float64)
+    Lc = np.load(os.path.join(S60, "emb_matched.npy")).astype(np.float64)
+    LI = list(csv.DictReader(open(os.path.join(S60, "crops_index.csv"))))
+    Lc = Lc[np.array([r["offset"] == "0" and r["valid"] == "1" for r in LI])]
+    mu = Lc.mean(0); _, _, Vt = np.linalg.svd(Lc - mu, full_matrices=False)
+    Pc = np.full((len(C), NPC), np.nan); Pc[rc >= 0] = (E[rc[rc >= 0]] - mu) @ Vt[:NPC].T
+    yy, xx = np.mgrid[:64, :64]; rr = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64)
+    disc = rr <= 4.0
+    Fb = np.full((len(C), 8), np.nan)
+    for j in np.where(rc >= 0)[0]:
+        c = np.asarray(crops[rc[j]]).astype(np.float32); Fb[j] = np.r_[c[:, disc].mean(1), c.reshape(4, -1).mean(1)]
+    area = {}; pairs = {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/cells.csv.gz", "rt")):
+        if r["samp"] == SAMP and r["role"] in ("source", "control"):
+            area[r["cell_id"]] = float(r["Area.um2"])
+            if r["pair_id"]:
+                pairs.setdefault(r["pair_id"], {})[r["role"]] = (r["cell_id"], float(r["chemo_ct"] or 0))
+    P = [(pos[v["source"][0]], pos[v["control"][0]], v["source"][1]) for v in pairs.values()
+         if "source" in v and "control" in v and v["source"][0] in pos and v["control"][0] in pos]
+    si = np.array([a for a, _, _ in P]); ci = np.array([b for _, b, _ in P]); sch = np.array([c for _, _, c in P])
+    ok = (rc[si] >= 0) & (rc[ci] >= 0); si, ci, sch = si[ok], ci[ok], sch[ok]
+    A = np.array([area[c] for c in cid[si]]), np.array([area[c] for c in cid[ci]])
+    rows = []
+    for sub, m in {">= 20": np.ones(len(si), bool), ">= 50": sch >= 50}.items():
+        s_, c_ = si[m], ci[m]
+        for k, nm in enumerate(["%s centre" % l for l in CH_LABEL] + ["%s crop" % l for l in CH_LABEL]):
+            lr = np.log(Fb[s_, k] + 1) - np.log(Fb[c_, k] + 1)
+            rows.append(dict(subset=sub, feature=nm, pairs=int(m.sum()), median_ratio_source_over_control=round(float(np.exp(np.median(lr))), 3),
+                             frac_source_higher=round(float((lr > 0).mean()), 3)))
+        lr = np.log(A[0][m]) - np.log(A[1][m])
+        rows.append(dict(subset=sub, feature="vendor cell area", pairs=int(m.sum()), median_ratio_source_over_control=round(float(np.exp(np.median(lr))), 3),
+                         frac_source_higher=round(float((lr > 0).mean()), 3)))
+        idx = np.r_[s_, c_]; y = np.r_[np.ones(len(s_)), np.zeros(len(c_))]; g = np.r_[blocks[s_], blocks[s_]]
+        ar = np.log(np.r_[A[0][m], A[1][m]])[:, None]
+        for fn, F in {"area": ar, "stain means": Fb[idx], "stain means + area": np.c_[Fb[idx], ar], "cell embedding": Pc[idx],
+                      "cell embedding + area": np.c_[Pc[idx], ar], "cell embedding + stain means + area": np.c_[Pc[idx], Fb[idx], ar]}.items():
+            a, lo, hi = auc_ci(cv_pred(F, y, g, np.random.default_rng(SEED)), y, g, np.random.default_rng(SEED + 1))
+            rows.append(dict(subset=sub, feature="AUC: " + fn, pairs=int(m.sum()), median_ratio_source_over_control=round(a, 3),
+                             frac_source_higher="[%.3f, %.3f]" % (lo, hi)))
+    write(os.path.join(OUT, "hrs_drivers.csv"), rows)
+    for r in rows:
+        say("%-6s %-40s %s  %s (pairs %d)" % (r["subset"], r["feature"], r["median_ratio_source_over_control"], r["frac_source_higher"], r["pairs"]))
+
+
 if __name__ == "__main__":
-    {"crops": do_crops, "analyse": do_analyse, "fov": do_fov}[MODE]()
-    open(os.path.join(OUT, "verdict_%s.txt" % MODE), "w").write("\n".join(LOG) + "\n")
+    {"crops": do_crops, "analyse": do_analyse, "fov": do_fov, "hrs": do_hrs, "drivers": do_drivers}[MODE]()
+    open(os.path.join(OUT, "verdict_%s%s.txt" % (MODE, SFX)), "w").write("\n".join(LOG) + "\n")
