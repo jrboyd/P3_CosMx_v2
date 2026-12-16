@@ -306,8 +306,9 @@ if (!is.null(DT)) {
   (`r DT[, sum(hit)]` of `r nrow(DT)` tests, slope and inner-minus-outer together).
   Before correction, `r DT[metric == "slope_per100um" & (boot_lo > 0 | boot_hi < 0), .N]` of
   `r DT[metric == "slope_per100um", .N]` slope CIs exclude 0, scattered across groups and clusters with no pattern
-  (around passed candidates only H02, `r f2(dslope("pass vs 0")[cluster == "H02"]$estimate, 3)` per 100 µm), about
-  what chance gives at 5%.
+  (around passed candidates only H02, `r f2(dslope("pass vs 0")[cluster == "H02"]$estimate, 3)` per 100 µm). That is more
+  than the 5% expected by chance, but none survives correction, and every one is at most ±0.03 per 100 µm (3
+  percentage points of share across 100 µm).
 - **The pass-vs-control difference does not come from the centre.** In the ring plot the passed and control lines are
   separated by about the same amount in every ring, including 0–25 µm. Whatever sets the composition apart is at
   least 150 µm wide: the kind of tissue candidates are found in, not tissue arranged around them.
