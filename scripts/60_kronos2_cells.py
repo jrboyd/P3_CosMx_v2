@@ -4,12 +4,15 @@ limit that sank step 58). Cellpose env, CPU.
 
     python 60_kronos2_cells.py crops   <OUT> <SCRATCH60>     (~8 GB; then 60_kronos2_embed.py on a GPU)
     python 60_kronos2_cells.py analyse <OUT> <SCRATCH60>
+    python 60_kronos2_cells.py {hrs,drivers,dose} <OUT> <SCRATCH60> hrs   (HRS cell set; S60_SAMP=RB1 for the control)
 
 Channels -> KRONOS2 pretraining markers (all four are "pretraining = yes" in its marker_metadata.csv):
   DNA -> DAPI, CD45 -> CD45, PanCK -> CYTOKERATIN, Membrane (CD298/B2M; CD298 = ATP1B3, a Na/K-ATPase subunit)
   -> NAKATP_B2M. Channel G (stain unknown) is not used.
 Geometry: stitched OME-TIFF pyramid level 1 (0.2406 um/px); a 98 px crop centred on the cell, resized to 64 px
 (0.368 um/px, KRONOS2's 0.37), i.e. a 23.6 um box -- CORAL's cell mode (`--mode cell --patch-size 64`).
+S60_BOX=12: a 50 px crop resized to 32 px (0.376 um/px), a 12.0 um box (2 x 2 ViT patches): the cell with less of
+its neighbours. Run it in its own OUT / SCRATCH60 (60_submit.sh does).
 Cell centres: step-16 slide mm -> canvas px by the affine fitted on step-29 sources (as step 58).
 
 crops: S60_N non-defect cells per lineage (step-16 `lineage`; default 1000). Per cell: the centred crop, and four
@@ -45,7 +48,8 @@ TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"
 SAMP = os.environ.get("S60_SAMP", "IB1")          # RB1: the negative control (same pipeline, its own stats)
 UM = 0.120280945                       # canvas L0 um / px
 LEVEL, UM_L = 1, 2 * 0.120280945       # pyramid level used
-CROP_L, PX = 98, 64                    # level-1 crop -> resized px
+BOX = os.environ.get("S60_BOX", "24")  # box edge in um: 24 (default) or 12; both resampled to ~0.37 um/px (KRONOS2's scale)
+CROP_L, PX = {"24": (98, 64), "12": (50, 32)}[BOX]   # level-1 crop -> resized px (12 um: 32 px = 2 x 2 ViT patches)
 CH_IDX = [4, 3, 0, 2]                  # DNA, CD45, PanCK, Membrane in the OME-TIFF (C order: PanCK, G, Membrane, CD45, DNA)
 CH_NAMES = ["DAPI", "CD45", "CYTOKERATIN", "NAKATP_B2M"]
 CH_LABEL = ["DNA", "CD45", "PanCK", "Membrane"]
@@ -166,8 +170,8 @@ def do_crops():
             row.append(np.pad((v * 255).astype(np.uint8), 2, constant_values=255))
         tiles.append(np.concatenate(row, 1))
         say("QA mean crop %-8s centre/edge ratio DNA %.2f CD45 %.2f PanCK %.2f Membrane %.2f" % ((L,) + tuple(
-            mL[c, 24:40, 24:40].mean() / max(np.r_[mL[c, :8].ravel(), mL[c, -8:].ravel()].mean(), 1e-9) for c in range(4))))
-    Image.fromarray(np.concatenate(tiles, 0)).resize((4 * 68 * 3, 7 * 68 * 3), Image.NEAREST).save(
+            mL[c, 3 * PX // 8:5 * PX // 8, 3 * PX // 8:5 * PX // 8].mean() / max(np.r_[mL[c, :PX // 8].ravel(), mL[c, -PX // 8:].ravel()].mean(), 1e-9) for c in range(4))))
+    Image.fromarray(np.concatenate(tiles, 0)).resize((4 * (PX + 4) * 3, 7 * (PX + 4) * 3), Image.NEAREST).save(
         os.path.join(OUT, "qa", "mean_crops.png"))
 
 
@@ -216,7 +220,7 @@ def do_analyse():
     say("cells %d; centred crop valid %d; with >= 2 context crops %d" % (nc, ok_cell.sum(), ok.sum()))
     # stain-mean baseline
     crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
-    yy, xx = np.mgrid[:64, :64]; disc = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64) <= 4.0
+    yy, xx = np.mgrid[:PX, :PX]; disc = np.hypot(yy - (PX - 1) / 2, xx - (PX - 1) / 2) * (CROP_L * UM_L / PX) <= 4.0
     rc = np.full(nc, -1); rc[cell[off == 0]] = np.where(off == 0)[0]
     Fb = np.zeros((nc, 8))
     for j in np.where(ok)[0]:
@@ -364,7 +368,7 @@ def do_hrs():
     pos = {c: i for i, c in enumerate(cid)}
     Pc = (Ec - bc[0]) @ bc[1][:NPC].T; Px = (Ex - bx[0]) @ bx[1][:NPC].T
     crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
-    yy, xx = np.mgrid[:64, :64]; disc = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64) <= 4.0
+    yy, xx = np.mgrid[:PX, :PX]; disc = np.hypot(yy - (PX - 1) / 2, xx - (PX - 1) / 2) * (CROP_L * UM_L / PX) <= 4.0
     Fb = np.full((len(C), 8), np.nan)
     for j in np.where(rc >= 0)[0]:
         c = np.asarray(crops[rc[j]]).astype(np.float32); Fb[j] = np.r_[c[:, disc].mean(1), c.reshape(4, -1).mean(1)]
@@ -472,7 +476,7 @@ def do_drivers():
     Lc = Lc[np.array([r["offset"] == "0" and r["valid"] == "1" for r in LI])]
     mu = Lc.mean(0); _, _, Vt = np.linalg.svd(Lc - mu, full_matrices=False)
     Pc = np.full((len(C), NPC), np.nan); Pc[rc >= 0] = (E[rc[rc >= 0]] - mu) @ Vt[:NPC].T
-    yy, xx = np.mgrid[:64, :64]; rr = np.hypot(yy - 31.5, xx - 31.5) * (CROP_L * UM_L / 64)
+    yy, xx = np.mgrid[:PX, :PX]; rr = np.hypot(yy - (PX - 1) / 2, xx - (PX - 1) / 2) * (CROP_L * UM_L / PX)
     disc = rr <= 4.0
     Fb = np.full((len(C), 8), np.nan)
     for j in np.where(rc >= 0)[0]:
@@ -502,9 +506,11 @@ def do_drivers():
         say("%s lineage (step 16): %s" % (nm, ", ".join("%s %.0f%%" % (u[i], 100 * n[i] / len(l)) for i in o[:8])))
     same = ls == lc
     say("pairs with source and control of the same lineage: %d (%.0f%%)" % (same.sum(), 100 * same.mean()))
-    subsets = {">= 20": np.ones(len(si), bool), ">= 50": sch >= 50, ">= 20, same lineage": same, ">= 50, same lineage": (sch >= 50) & same}
+    # step-39 sources start at 10 counts in RB1 (20 in IB1): "all pairs" is not ">= 20" there; 20-49 is the band both have
+    subsets = {"all pairs": np.ones(len(si), bool), "10-19": sch < 20, "20-49": (sch >= 20) & (sch < 50), ">= 50": sch >= 50,
+               "all, same lineage": same, "20-49, same lineage": same & (sch >= 20) & (sch < 50), ">= 50, same lineage": (sch >= 50) & same}
     for L in ("B", "T", "myeloid", "PC", "fibro", "endo", "NK"):
-        subsets[">= 20, both %s" % L] = same & (ls == L)
+        subsets["all, both %s" % L] = same & (ls == L)
     for sub, m in subsets.items():
         if m.sum() < 30:
             say("%-24s only %d pairs, skipped" % (sub, m.sum())); continue
@@ -523,11 +529,106 @@ def do_drivers():
             a, lo, hi = auc_ci(cv_pred(F, y, g, np.random.default_rng(SEED)), y, g, np.random.default_rng(SEED + 1))
             rows.append(dict(subset=sub, feature="AUC: " + fn, pairs=int(m.sum()), median_ratio_source_over_control=round(a, 3),
                              frac_source_higher="[%.3f, %.3f]" % (lo, hi)))
-    write(os.path.join(OUT, "hrs_drivers.csv"), rows)
+    write(os.path.join(OUT, "hrs_drivers%s.csv" % SFX), rows)
     for r in rows:
         say("%-24s %-40s %s  %s (pairs %d)" % (r["subset"], r["feature"], r["median_ratio_source_over_control"], r["frac_source_higher"], r["pairs"]))
 
 
+def do_dose():
+    """Dose response inside one slide: does the source/control image difference (paired log ratio of the centre 8 um
+    stain means; CD45 is the question) grow with the source's own CCL17+CCL22 count? A within-slide trend cannot come
+    from the between-slide stain offset. Bands 20-29 / 30-49 / 50-99 / >= 100; trend = OLS slope of the paired log
+    ratio on log2(count), 1 mm block bootstrap (95% interval, two-sided p with the (1 + count)/(1 + n) correction),
+    raw and adjusted for the pair's log area ratio (and, for CD45, its DNA-centre log ratio). The 20-49 slope is
+    reported separately because RB1 has almost nothing >= 50 (and its step-39 sources start at 10 counts, not 20): it is the slope the two slides can be compared on."""
+    C = list(csv.DictReader(gzip.open(os.path.join(OUT, "cells%s.csv.gz" % SFX), "rt")))
+    cid = np.array([r["cell_id"] for r in C]); pos = {c: i for i, c in enumerate(cid)}
+    xy = np.array([(float(r["x_px"]), float(r["y_px"])) for r in C])
+    blocks = (np.floor(xy[:, 0] * UM / BLOCK_UM).astype(int) * 10000 + np.floor(xy[:, 1] * UM / BLOCK_UM).astype(int))
+    I = list(csv.DictReader(open(os.path.join(S60, "crops_index%s.csv" % SFX))))
+    cell = np.array([int(r["cell"]) for r in I]); off = np.array([int(r["offset"]) for r in I]); val = np.array([r["valid"] == "1" for r in I])
+    rc = np.full(len(C), -1); rc[cell[(off == 0) & val]] = np.where((off == 0) & val)[0]
+    crops = np.load(os.path.join(S60, "crops%s.npy" % SFX), mmap_mode="r")
+    yy, xx = np.mgrid[:PX, :PX]; disc = np.hypot(yy - (PX - 1) / 2, xx - (PX - 1) / 2) * (CROP_L * UM_L / PX) <= 4.0
+    area, pairs, lin39 = {}, {}, {}
+    for r in csv.DictReader(gzip.open(DATA + "/output/39_source_clusters/cells.csv.gz", "rt")):
+        if r["samp"] == SAMP and r["role"] in ("source", "control"):
+            area[r["cell_id"]] = float(r["Area.um2"]); lin39[r["cell_id"]] = r["lineage"]
+            if r["pair_id"]:
+                pairs.setdefault(r["pair_id"], {})[r["role"]] = (r["cell_id"], float(r["chemo_ct"] or 0))
+    P = [(pos[v["source"][0]], pos[v["control"][0]], v["source"][1]) for v in pairs.values()
+         if "source" in v and "control" in v and v["source"][0] in pos and v["control"][0] in pos]
+    si = np.array([a for a, _, _ in P]); ci = np.array([b for _, b, _ in P]); sch = np.array([c for _, _, c in P])
+    ok = (rc[si] >= 0) & (rc[ci] >= 0); si, ci, sch = si[ok], ci[ok], sch[ok]
+    need = np.unique(np.r_[si, ci]); Fb = np.full((len(C), 8), np.nan)
+    for j in need:
+        c = np.asarray(crops[rc[j]]).astype(np.float32); Fb[j] = np.r_[c[:, disc].mean(1), c.reshape(4, -1).mean(1)]
+    LR = np.log(Fb[si] + 1) - np.log(Fb[ci] + 1)                       # pairs x 8 (centre x4, crop x4)
+    la = np.log(np.array([area[c] for c in cid[si]])) - np.log(np.array([area[c] for c in cid[ci]]))
+    same = np.array([lin39[a] == lin39[b] for a, b in zip(cid[si], cid[ci])])
+    g = blocks[si]; x = np.log2(sch)
+    say("%s (box %s um) pairs %d; chemokine count: 10-19 %d, 20-29 %d, 30-49 %d, 50-99 %d, >= 100 %d; same lineage %d" % (
+        SAMP, BOX, len(si), (sch < 20).sum(), ((sch >= 20) & (sch < 30)).sum(), ((sch >= 30) & (sch < 50)).sum(),
+        ((sch >= 50) & (sch < 100)).sum(), (sch >= 100).sum(), same.sum()))
+    FEAT = ["%s centre" % l for l in CH_LABEL] + ["%s crop" % l for l in CH_LABEL]
+    BANDS = [("10-19", 10, 20), ("20-29", 20, 30), ("30-49", 30, 50), ("50-99", 50, 100), (">= 100", 100, 1e9)]
+    rows = []
+    rng = np.random.default_rng(SEED)
+    ub, bi = np.unique(g, return_inverse=True); members = [np.where(bi == j)[0] for j in range(len(ub))]
+    boot = [np.concatenate([members[j] for j in rng.integers(len(ub), size=len(ub))]) for _ in range(1000)]
+
+    def slope(m, yv, covs):
+        X = np.c_[np.ones(m.sum()), x[m], *[c_[m] for c_ in covs]]
+        return np.linalg.lstsq(X, yv[m], rcond=None)[0][1]
+
+    for sub, m0 in {"all pairs": np.ones(len(si), bool), "same lineage": same}.items():
+        for k, fn in enumerate(FEAT):
+            for bn, lo_, hi_ in BANDS:
+                m = m0 & (sch >= lo_) & (sch < hi_)
+                if m.sum() < 15:
+                    continue
+                rows.append(dict(subset=sub, feature=fn, stat="band " + bn, n=int(m.sum()),
+                                 value=round(float(np.exp(np.median(LR[m, k]))), 3), lo="", hi="", p="",
+                                 note="median ratio source/control; source higher in %.0f%%" % (100 * (LR[m, k] > 0).mean())))
+            for rng_nm, rm in {"all counts": np.ones(len(si), bool), "20-49 only": (sch >= 20) & (sch < 50)}.items():
+                covsets = {"raw": []}
+                covsets["+ area"] = [la]
+                if fn == "CD45 centre":
+                    covsets["+ area + DNA centre"] = [la, LR[:, 0]]
+                for cn, cov in covsets.items():
+                    m = m0 & rm
+                    if m.sum() < 30 or np.ptp(x[m]) == 0:
+                        continue
+                    b0 = slope(m, LR[:, k], cov)
+                    B = []
+                    for ii in boot:
+                        cnt = np.bincount(ii, minlength=len(si)) * m
+                        if (cnt > 0).sum() < 10:
+                            continue
+                        sel = np.repeat(np.arange(len(si)), cnt)
+                        X = np.c_[np.ones(len(sel)), x[sel], *[c_[sel] for c_ in cov]]
+                        B.append(np.linalg.lstsq(X, LR[sel, k], rcond=None)[0][1])
+                    B = np.array(B)
+                    pv = min(1.0, 2 * (1 + min((B <= 0).sum(), (B >= 0).sum())) / (1 + len(B)))
+                    rows.append(dict(subset=sub, feature=fn, stat="slope per doubling, %s, %s" % (rng_nm, cn), n=int(m.sum()),
+                                     value=round(float(np.exp(b0)), 3), lo=round(float(np.exp(np.percentile(B, 2.5))), 3),
+                                     hi=round(float(np.exp(np.percentile(B, 97.5))), 3), p=round(pv, 4),
+                                     note="ratio change per doubling of chemokine count"))
+    # size and lineage mix by band: do brighter sources differ in kind, not just in degree?
+    for bn, lo_, hi_ in BANDS:
+        m = (sch >= lo_) & (sch < hi_)
+        if m.sum() < 15:
+            continue
+        u, n = np.unique([lin39[c] for c in cid[si[m]]], return_counts=True); o = np.argsort(-n)
+        rows.append(dict(subset="all pairs", feature="vendor cell area", stat="band " + bn, n=int(m.sum()),
+                         value=round(float(np.exp(np.median(la[m]))), 3), lo="", hi="", p="",
+                         note="source lineage: " + ", ".join("%s %.0f%%" % (u[i], 100 * n[i] / m.sum()) for i in o[:5])))
+    write(os.path.join(OUT, "hrs_dose%s.csv" % SFX), rows)
+    for r in rows:
+        say("%-13s %-15s %-46s n %5d  %s %s %s %s  %s" % (r["subset"], r["feature"], r["stat"], r["n"], r["value"],
+            "[%s, %s]" % (r["lo"], r["hi"]) if r["lo"] != "" else "", "p %s" % r["p"] if r["p"] != "" else "", "", r["note"]))
+
+
 if __name__ == "__main__":
-    {"crops": do_crops, "analyse": do_analyse, "fov": do_fov, "hrs": do_hrs, "drivers": do_drivers}[MODE]()
+    {"crops": do_crops, "analyse": do_analyse, "fov": do_fov, "hrs": do_hrs, "drivers": do_drivers, "dose": do_dose}[MODE]()
     open(os.path.join(OUT, "verdict_%s%s.txt" % (MODE, SFX)), "w").write("\n".join(LOG) + "\n")
