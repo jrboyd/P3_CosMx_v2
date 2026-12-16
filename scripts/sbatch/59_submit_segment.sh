@@ -1,0 +1,16 @@
+#!/bin/bash
+# Step 59 (H&E-first): map round-1 review seeds onto IB1's CosMx-section H&E and segment H&E nuclei around each
+# (Cellpose cpsam, GPU). "smoke": 4 seeds -> output/59_he_nuclei_smoke.
+#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && bash <repo>/scripts/sbatch/59_submit_segment.sh [smoke]
+set -euo pipefail
+REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
+DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
+MODE=${1:-}
+cd "$DATA"; mkdir -p logs
+J=$(sbatch --parsable --partition=nvgpu --gres=gpu:1 --constraint=GPU_ANY --cpus-per-task=4 --mem=32G \
+  --time=${S59_TIME:-1:30:00} --job-name=s59seg --output=logs/59_segment${MODE:+_$MODE}_%j.out \
+  --error=logs/59_segment${MODE:+_$MODE}_%j.err \
+  --wrap="export CELLPOSE_LOCAL_MODELS_PATH=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose_models P3_REPO=$REPO; \
+$CPY -I $REPO/scripts/59_he_segment.py output/59_he_nuclei $MODE" 2>/dev/null)
+echo "segment $J"
