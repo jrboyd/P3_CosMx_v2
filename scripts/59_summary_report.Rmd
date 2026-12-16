@@ -1,6 +1,6 @@
 ---
 title: "The H&E neighbourhood of HRS candidates that passed morphology review"
-subtitle: "P3_CosMx_v2 — step 59. Round-1 review seeds mapped onto IB1's CosMx-section H&E; H&E nuclei segmented around them, embedded with H-optimus-0 (nucleus-centred) and clustered independently at 50, 75 and 100 µm."
+subtitle: "P3_CosMx_v2 — step 59. Round-1 review seeds mapped onto IB1's CosMx-section H&E; H&E nuclei segmented around them, embedded with H-optimus-0 (nucleus-centred) and clustered independently at 50, 75, 100 and 150 µm, with a check for gradients with distance from the centre."
 date: "`r format(Sys.Date(), '%d %B %Y')`"
 output:
   html_document:
@@ -33,15 +33,21 @@ pct <- function(x, d = 0) ifelse(is.na(x), "—", paste0(formatC(100 * x, format
 f2  <- function(x, d = 2) formatC(x, format = "f", digits = d)
 fmt <- function(x) formatC(x, format = "f", digits = 0, big.mark = ",")
 
-RADII <- c(50, 75, 100)
+RADII <- c(50, 75, 100, 150)
 rdir <- function(r) sprintf("r%03d", r)
 SEEDS <- rd("59_he_nuclei", "seeds.csv")
 MEM   <- rd("59_he_nuclei", "membership.csv.gz")
+MEM150 <- rd("59_he_nuclei_r150", "membership.csv.gz")      # 150 um: its own segmentation (330 um windows)
+NUC150 <- rd("59_he_nuclei_r150", "nuclei.csv.gz")
 NUCA  <- rd("59_he_nuclei", "nuclei.csv.gz")
 KS <- rbindlist(lapply(RADII, function(r) { d <- rd("59_he_niche", rdir(r), "k_selection.csv"); if (!is.null(d)) d[, radius := r]; d }))
 CL <- rbindlist(lapply(RADII, function(r) { d <- rd("59_he_niche", rdir(r), "clusters.csv"); if (!is.null(d)) d[, radius := r]; d }))
 CO <- rbindlist(lapply(RADII, function(r) { d <- rd("59_he_niche", rdir(r), "contrasts.csv"); if (!is.null(d)) d[, radius := r]; d }))
-NU <- lapply(setNames(RADII, RADII), function(r) rd("59_he_niche", rdir(r), "nuclei.csv.gz"))
+NU <- lapply(setNames(c(75, 100), c(75, 100)), function(r) rd("59_he_niche", rdir(r), "nuclei.csv.gz"))
+DT <- rd("59_he_niche", rdir(150), "distance_trends.csv")
+RING <- rd("59_he_niche", rdir(150), "ring_composition.csv.gz")
+if (!is.null(DT)) DT[, hit := q_wald < 0.05 & q_boot < 0.05]
+dslope <- function(t) DT[metric == "slope_per100um" & test == t]
 CO[, hit := q_wald < 0.05 & q_boot < 0.05]
 EXCL <- grep("^excl", unique(CO$version), value = TRUE)[1]
 nhit <- function(r, ref, ver = "all") CO[radius == r & reference == ref & version == ver, sum(hit)]
@@ -63,18 +69,25 @@ later blinded round.
   tile, HRS confidence ≥ 4; `r nseed("pass")` IB1 cells) organised differently from the tissue around candidates the
   reader rejected (≤ 2; `r nseed("low")`) or around matched non-bright controls (`r nseed("ctl")`)?
 - **Neighbourhoods of passed and rejected candidates do not differ, at any radius.** Clustering was done
-  independently at 50, 75 and 100 µm. No cluster's share differs between passed and rejected candidates' neighbourhoods
-  (q < 0.05 by both the Wald and the block-bootstrap test, adjusted for depth):
-  `r nhit(50, "low")`, `r nhit(75, "low")` and `r nhit(100, "low")` clusters of
-  `r kch(50)`, `r kch(75)` and `r kch(100)`.
-- **Both differ from the controls.** Passed vs control: `r nhit(50, "ctl")`, `r nhit(75, "ctl")` and
-  `r nhit(100, "ctl")` clusters at 50, 75 and 100 µm. All survive dropping nuclei within 15 µm of the mapped point
+  independently at 50, 75, 100 and 150 µm. No cluster's share differs between passed and rejected candidates'
+  neighbourhoods (q < 0.05 by both the Wald and the block-bootstrap test, adjusted for depth):
+  `r nhit(50, "low")`, `r nhit(75, "low")`, `r nhit(100, "low")` and `r nhit(150, "low")` clusters of
+  `r kch(50)`, `r kch(75)`, `r kch(100)` and `r kch(150)`.
+- **Both differ from the controls.** Passed vs control: `r nhit(50, "ctl")`, `r nhit(75, "ctl")`,
+  `r nhit(100, "ctl")` and `r nhit(150, "ctl")` clusters at 50, 75, 100 and 150 µm. All survive dropping nuclei within 15 µm of the mapped point
   (`r CO[version == EXCL & reference == "ctl", sum(hit)]` hits in that version). At 100 µm, candidates sit in more
   dense small-lymphocyte tissue (H02 `r pct(co1(100, "H02", "ctl", "share_pass"))` vs
   `r pct(co1(100, "H02", "ctl", "share_ref"))`) and more eosinophil-rich mixed tissue (H05
   `r pct(co1(100, "H05", "ctl", "share_pass"), 1)` vs `r pct(co1(100, "H05", "ctl", "share_ref"), 1)`). They sit in
   less pale fibrous stroma (H04 `r pct(co1(100, "H04", "ctl", "share_pass"))` vs `r pct(co1(100, "H04", "ctl", "share_ref"))`)
-  and less vessel and stroma tissue (H06).
+  and less vessel and stroma tissue (H06). The 150 µm clusters show the same picture (more dense small lymphocytes
+  and eosinophil-rich tissue, less spindle-cell stroma).
+- **No gradient with distance from the centre.** Across 25 µm rings out to 150 µm, no cluster's share rises or falls
+  with distance in any group, and passed candidates' slopes do not differ from either reference's
+  (`r DT[, sum(hit)]` of `r nrow(DT)` tests with both q < 0.05). Every slope near passed candidates is within
+  ±`r f2(ceiling(100 * max(abs(dslope("pass vs 0")$estimate))) / 100)` per 100 µm. The difference from controls is
+  already full size in the 0–25 µm ring and stays flat to 150 µm: it is a tissue-scale field, wider than 150 µm, not a
+  niche centred on the candidate.
 - **So the H&E neighbourhood follows how candidates were selected, not what the reader concluded.** Bright chemokine
   cells sit in a Hodgkin-type mixed background whether or not the reader found the cell HRS-like. This agrees with
   steps 38 and 57: the score follows transcript depth, and 112 µm patch groups do not predict it.
@@ -98,9 +111,10 @@ if (!is.null(SEEDS)) kb(SEEDS[, .(seeds = .N, `median depth0` = fmt(median(depth
 1. Each seed's CosMx position (step-16 slide mm) is mapped onto IB1's CosMx-section H&E. The route is the canvas, then
    step 52's per-piece displacement field and transform. All `r nrow(SEEDS)` seeds mapped; no window reached the scan edge.
 2. H&E nuclei are segmented with Cellpose (cpsam, as steps 45, 49 and 52) in a 230 µm window at level 0 (0.23 µm/px)
-   around each mapped point. Nuclei found in two overlapping windows are counted once.
-3. A seed's neighbourhood is every H&E nucleus whose centroid is within R µm of its mapped point. R is 50, 75 or
-   100 µm, and each radius is a separate analysis.
+   around each mapped point. Nuclei found in two overlapping windows are counted once. For 150 µm the segmentation was
+   re-run with 330 µm windows (`output/59_he_nuclei_r150`); its nuclei, embeddings and clusters are its own.
+3. A seed's neighbourhood is every H&E nucleus whose centroid is within R µm of its mapped point. R is 50, 75, 100 or
+   150 µm, and each radius is a separate analysis.
 4. **Features.** For each nucleus, a 112 µm patch centred on its centroid is cut and shrunk to 224 px (0.5 µm/px, the
    model's input). H-optimus-0 is run on the patch. The feature is the mean of the four tokens around the centre (a
    14 µm square on the nucleus), reduced to 64 PCs fitted on the focused subset.
@@ -111,6 +125,10 @@ if (!is.null(SEEDS)) kb(SEEDS[, .(seeds = .N, `median depth0` = fmt(median(depth
    Each contrast gets a Wald p and a 1 mm block-bootstrap CI and p ((1 + count)/(1 + n)), with BH over clusters. A
    cluster counts only if both q < 0.05. Each contrast is repeated without the nuclei within 15 µm of the mapped
    point, the registration error.
+7. **Distance from the centre (150 µm).** Per seed and cluster: the slope of cluster membership on distance from the
+   mapped point (change in share per 100 µm, over that seed's nuclei), and the share within 50 µm minus the share beyond
+   100 µm. Each group's mean is tested against 0, and passed seeds against each reference (adjusted for log depth0),
+   with the same Wald + block-bootstrap rule.
 
 An earlier design in this step went CosMx first: CosMx cells near the seed were each given the step-58 H&E token
 where they map. It was run only as a smoke test (`output/59_hoptimus_niche_smoke`) and replaced by the design above.
@@ -120,16 +138,18 @@ Clustering H&E nuclei keeps the units and the features on the same section.
 
 ```{r density}
 if (!is.null(MEM) && !is.null(SEEDS)) {
-  D <- rbindlist(lapply(RADII, function(r) MEM[dist_um <= r, .(n = .N), by = .(seed, group)][, radius := r]))
+  D <- rbindlist(c(lapply(c(50, 75, 100), function(r) MEM[dist_um <= r, .(n = .N), by = .(seed, group)][, radius := r]),
+                   if (!is.null(MEM150)) list(MEM150[, .(n = .N), by = .(seed, group)][, radius := 150])))
   D <- merge(SEEDS[, .(seed, group)], D, by = c("seed", "group"), all.x = TRUE)
   kb(dcast(D[!is.na(radius), .(v = sprintf("%s (%s /mm²)", fmt(median(n)), fmt(median(n) / (pi * (radius[1] / 1000)^2)))), by = .(group, radius)],
            group ~ radius, value.var = "v")[match(c("pass", "low", "ctl"), group)],
-     col.names = c("group", paste0(RADII, " µm")), align = "lrrr", caption = "Median H&E nuclei per seed within each radius.")
+     col.names = c("group", paste0(RADII, " µm")), align = "lrrrr", caption = "Median H&E nuclei per seed within each radius (150 µm from its own segmentation).")
 }
 ```
 
 There are `r fmt(nrow(NUCA))` unique nuclei within 100 µm of a seed, with a median area of
-`r f2(median(NUCA$area_um2), 1)` µm². Density is similar in all three groups, so the composition differences below are
+`r f2(median(NUCA$area_um2), 1)` µm² (`r fmt(nrow(NUC150))` within 150 µm in the larger-window set, median
+`r f2(median(NUC150$area_um2), 1)` µm²). Density is similar in all three groups, so the composition differences below are
 not differences in crowding. Lymphocyte nuclei are captured well. **The palest large nuclei, the HRS-like ones, are
 sometimes missed or only partly outlined**, so a cluster of such nuclei, if one exists, would be under-counted.
 
@@ -177,19 +197,43 @@ These are descriptions by eye. The clusters carry no cell-type labels.
 img("59_he_niche", "r100", "qa", "cluster_gallery.png")
 ```
 
+```{r profile150}
+if (nrow(CL)) kb(CL[radius == 150, .(cluster, `share near pass` = pct(share_focus, 1), `near low` = pct(share_near_low, 1), `near ctl` = pct(share_near_ctl, 1),
+                                     `area µm²` = f2(median_area_um2, 1), `area p90` = f2(p90_area_um2, 1), `H OD` = f2(median_H_od), `E OD` = f2(median_E_od, 3))],
+                 align = "lrrrrrrr", caption = "150 µm clusters (k = 11), as above.")
+```
+
+**What the 150 µm clusters look like**, by eye:
+
+- H01: lymphoid tissue with some larger nuclei among the small ones.
+- H02 and H03: dense small lymphocytes; H03 has the darkest nuclei.
+- H04 and H06: mixed tissue with scattered larger, paler nuclei (area p90 31 and 36 µm²).
+- H05: spindle-cell, fibrous stroma.
+- H07: mixed stroma with some eosinophils.
+- H08: eosinophil-rich, with the smallest nuclei but one.
+- H09: dark, crushed or smeared-looking nuclei, likely section artefact.
+- H10: mixed tissue with eosin-rich cytoplasm.
+- H11: the largest, palest nuclei (area p90 48 µm²) in eosin-rich tissue. It is rarer near passed candidates
+  than near controls.
+
+```{r gallery150, out.width="100%", fig.cap="150 µm clusters: 12 random nuclei each from the focused subset, 32 µm crops; green box = centroid. INTERNAL."}
+img("59_he_niche", "r150", "qa", "cluster_gallery.png")
+```
+
 <details><summary>50 and 75 µm galleries, and neighbourhood maps</summary>
 
 ```{r gallery-other, out.width="100%"}
 img("59_he_niche", "r075", "qa", "cluster_gallery.png")
 img("59_he_niche", "r050", "qa", "cluster_gallery.png")
 img("59_he_niche", "r100", "qa", "pass_neighbourhoods.png")
+img("59_he_niche", "r150", "qa", "pass_neighbourhoods.png")
 ```
 
 </details>
 
 # Passed vs rejected vs control neighbourhoods
 
-```{r forest, fig.width=10, fig.height=5.2, fig.cap="Depth-adjusted difference in cluster share, passed seeds minus reference, with 1 mm block-bootstrap 95% CI. Filled = q < 0.05 by both tests. Clusters are defined separately at each radius."}
+```{r forest, fig.width=12, fig.height=6, fig.cap="Depth-adjusted difference in cluster share, passed seeds minus reference, with 1 mm block-bootstrap 95% CI. Filled = q < 0.05 by both tests. Clusters are defined separately at each radius."}
 if (nrow(CO)) {
   P <- CO[version == "all"][, reference := factor(reference, c("low", "ctl"), c("vs rejected (≤ 2)", "vs controls"))]
   ggplot(P, aes(diff_adj_depth, cluster, colour = reference)) +
@@ -221,6 +265,64 @@ if (nrow(CO)) kb(CO[order(radius, version, reference, cluster), .(radius, versio
 
 </details>
 
+# Distance from the centre (150 µm)
+
+If the tissue around a passed candidate were organised around the cell itself, some cluster would be enriched near the
+mapped point and fade with distance, and that gradient would be steeper than around rejected candidates or controls.
+The 150 µm neighbourhoods were split into 25 µm rings.
+
+```{r rings, fig.width=12, fig.height=6.5, fig.cap="Mean per-seed share of each 150 µm cluster in 25 µm rings from the mapped point, by seed group. The first ring is within the ~15 µm registration error."}
+if (!is.null(RING)) {
+  cls <- grep("^H[0-9]+$", names(RING), value = TRUE)
+  L <- melt(RING[n_nuclei > 0], id.vars = c("seed", "group", "ring_lo", "ring_hi", "n_nuclei"), measure.vars = cls, variable.name = "cluster", value.name = "share")
+  L <- L[, .(share = mean(share, na.rm = TRUE), se = sd(share, na.rm = TRUE) / sqrt(sum(!is.na(share)))), by = .(group, cluster, mid = (ring_lo + ring_hi) / 2)]
+  L[, group := factor(group, c("pass", "low", "ctl"), c("passed (≥ 4)", "rejected (≤ 2)", "controls"))]
+  ggplot(L, aes(mid, share, colour = group, fill = group)) +
+    geom_ribbon(aes(ymin = share - se, ymax = share + se), alpha = 0.15, colour = NA) + geom_line() + geom_point(size = 1.2) +
+    scale_colour_manual(values = c("#b03a2e", unname(GRP_COLS)), name = NULL, aesthetics = c("colour", "fill")) +
+    facet_wrap(~ cluster, scales = "free_y", nrow = 2) + scale_x_continuous(breaks = c(0, 50, 100, 150)) +
+    labs(x = "distance from mapped point (µm, ring centre)", y = "share of nuclei (mean over seeds ± SE)") +
+    theme_bw(10) + theme(legend.position = "top", panel.grid.minor = element_blank())
+}
+```
+
+```{r slopes, fig.width=11, fig.height=4.8, fig.cap="Mean per-seed slope of cluster membership on distance (change in share per 100 µm), each group vs 0 (left), and passed minus each reference, depth-adjusted (right); 1 mm block-bootstrap 95% CI. No estimate has both q < 0.05."}
+if (!is.null(DT)) {
+  P <- DT[metric == "slope_per100um"][, panel := ifelse(grepl("vs 0", test), "each group vs 0", "passed minus reference")]
+  P[, test := factor(test, c("pass vs 0", "low vs 0", "ctl vs 0", "pass vs low", "pass vs ctl"),
+                     c("passed", "rejected", "controls", "passed − rejected", "passed − controls"))]
+  ggplot(P, aes(estimate, cluster, colour = test)) + geom_vline(xintercept = 0, colour = "grey60") +
+    geom_errorbarh(aes(xmin = boot_lo, xmax = boot_hi), height = 0.25, position = position_dodge(width = 0.7)) +
+    geom_point(aes(shape = hit), size = 2, position = position_dodge(width = 0.7), fill = "white") +
+    scale_shape_manual(values = c(`FALSE` = 21, `TRUE` = 16), guide = "none") +
+    scale_colour_manual(values = c("#b03a2e", unname(GRP_COLS), "#6b6b6b", "#2f9e8f"), name = NULL) +
+    scale_y_discrete(limits = rev) + facet_wrap(~ panel) +
+    labs(x = "change in share per 100 µm from the centre", y = NULL) +
+    theme_bw(10) + theme(legend.position = "top", panel.grid.minor = element_blank())
+}
+```
+
+- **No cluster has a gradient** in any group, and no contrast of gradients is significant
+  (`r DT[, sum(hit)]` of `r nrow(DT)` tests, slope and inner-minus-outer together).
+  Before correction, `r DT[metric == "slope_per100um" & (boot_lo > 0 | boot_hi < 0), .N]` of
+  `r DT[metric == "slope_per100um", .N]` slope CIs exclude 0, scattered across groups and clusters with no pattern
+  (around passed candidates only H02, `r f2(dslope("pass vs 0")[cluster == "H02"]$estimate, 3)` per 100 µm), about
+  what chance gives at 5%.
+- **The pass-vs-control difference does not come from the centre.** In the ring plot the passed and control lines are
+  separated by about the same amount in every ring, including 0–25 µm. Whatever sets the composition apart is at
+  least 150 µm wide: the kind of tissue candidates are found in, not tissue arranged around them.
+- **This does not test the immediate neighbours.** With ~15 µm registration error and a serial section, the first
+  ring cannot be read as the candidate's own neighbours.
+
+<details><summary>All distance tests</summary>
+
+```{r all-dist}
+if (!is.null(DT)) kb(DT[, .(metric, test, cluster, n, estimate = f2(estimate, 4), lo = f2(boot_lo, 4), hi = f2(boot_hi, 4),
+                            p_wald = f2(p_wald, 4), q_wald = f2(q_wald, 3), p_boot = f2(p_boot, 4), q_boot = f2(q_boot, 3))])
+```
+
+</details>
+
 # What this cannot support
 
 - **Nothing about the candidates' own cells or immediate neighbours.** The H&E is a serial section (step 52: no
@@ -232,6 +334,8 @@ if (nrow(CO)) kb(CO[order(radius, version, reference, cluster), .(radius, versio
   Step 55 showed that H&E class calls follow stain colour on these slides. Step 58 showed that 7 µm tokens do not
   carry CosMx lineage across the serial section.
 - **No cross-sample statement.** All seeds are IB1, and only one H&E section was used.
+- **No centred niche below ~15 µm.** The distance check sees no gradient from 0 to 150 µm, but it cannot resolve
+  the candidate's immediate neighbours.
 - **The palest large nuclei are under-segmented.** A cluster made of them would be smaller than it really is.
 
 # Regenerating
@@ -240,11 +344,13 @@ if (nrow(CO)) kb(CO[order(radius, version, reference, cluster), .(radius, versio
 cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_segment.sh      # map seeds + Cellpose (GPU, ~3 min)
 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_he.sh           # patches -> embed (Hopper) -> cluster 50/75/100
+S59_RMAX=150 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_segment.sh     # 330 um windows -> output/59_he_nuclei_r150
+S59_NUCSET=r150 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_he.sh 150   # its own embeddings; cluster + distance trends
 sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
   ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_59_summary.R
 ```
 
-Embeddings and patches are on scratch (`/gpfs2/scratch/jrboyd/P3_CosMx_v2/59_he_nuclei`). If scratch has been
+Embeddings and patches are on scratch (`/gpfs2/scratch/jrboyd/P3_CosMx_v2/59_he_nuclei`, and `59_he_nuclei_r150`). If scratch has been
 cleared, the second command rebuilds them.
 
 ```{r missing, results="asis"}
