@@ -13,9 +13,13 @@ neighbourhood of a seed is the corresponding tissue on the next section, not the
 4. Composition per seed (unit = seed), all nuclei and without those within EXCL_UM of the mapped point. Per cluster:
    share ~ pass + log(depth0) against each reference; Wald p and 1 mm block bootstrap CI / p ((1 + count)/(1 + n)),
    BH over clusters.
+4b. Distance from the centre (the mapped seed): per seed and cluster, cluster share in 25 um rings, the linear slope of
+   membership on distance (share change per 100 um, over that seed's nuclei) and inner (<= R/3) minus outer (> 2R/3)
+   share. Tests per cluster: each group's mean slope / inner-outer vs 0 (Wald + 1 mm block bootstrap, BH over
+   clusters), and pass vs each reference, adjusted for log(depth0). Registration error (~15 um) blurs the first ring.
 5. QA (INTERNAL): nucleus gallery per cluster; maps of pass-seed neighbourhoods by cluster.
 Writes output/59_he_niche[_<emb>][_smoke]/r<RRR>/: k_selection.csv, clusters.csv, nuclei.csv.gz,
-seed_composition.csv.gz, contrasts.csv, qa/*.png, verdict.txt.
+seed_composition.csv.gz, contrasts.csv, ring_composition.csv.gz, distance_trends.csv, qa/*.png, verdict.txt.
 """
 import csv
 import gzip
@@ -47,7 +51,10 @@ NBOOT = 200 if SMOKE else 2000
 EXCL_UM = 15.0
 SEED = 59
 PAL = s58.PAL
-OUT = os.path.join("output", "59_he_niche" + ("" if EMB == "centre" else "_" + EMB) + TAG, "r%03d" % int(round(RAD)))
+_SET = os.path.basename(os.path.normpath(NUC)).replace("59_he_nuclei", "").replace("_smoke", "")   # "" or e.g. "_r150"
+OUT = os.path.join("output", "59_he_niche" + ("" if EMB == "centre" else "_" + EMB) + TAG,
+                   "r%03d" % int(round(RAD)) + ("" if _SET in ("", "_r%d" % int(round(RAD))) else _SET))
+RING_UM = 25.0
 LOG = []
 
 
@@ -225,6 +232,65 @@ def main():
             say("pass vs %-3s %s: %.3f vs %.3f, depth-adj diff %+.4f [%+.4f, %+.4f] q_wald %.3g q_boot %.3g%s" % (
                 r["reference"], r["cluster"], r["share_pass"], r["share_ref"], r["diff_adj_depth"], r["boot_lo"], r["boot_hi"],
                 r["q_wald"], r["q_boot"], flag))
+
+    # --- 4b. distance from the centre
+    edges = np.arange(0, RAD + 1e-9, RING_UM)
+    rrows = []
+    SL = np.full((len(seeds), K), np.nan); IO = np.full((len(seeds), K), np.nan)
+    for j in range(len(seeds)):
+        L, d = nb[j], nbd[j]
+        if len(L) < 5:
+            continue
+        ri = np.clip(np.digitize(d, edges) - 1, 0, len(edges) - 2)
+        for r in range(len(edges) - 1):
+            m = ri == r
+            row_ = dict(seed=seeds[j]["seed"], group=sgrp[j], ring_lo=edges[r], ring_hi=edges[r + 1], n_nuclei=int(m.sum()))
+            for k in range(K):
+                row_[names[k]] = round(float((cl[L[m]] == k).mean()), 4) if m.any() else ""
+            rrows.append(row_)
+        dc = d - d.mean(); vd = (dc ** 2).sum()
+        inn, out = d <= RAD / 3, d > 2 * RAD / 3
+        for k in range(K):
+            I = (cl[L] == k).astype(float)
+            SL[j, k] = 100 * (dc * I).sum() / vd
+            if inn.any() and out.any():
+                IO[j, k] = I[inn].mean() - I[out].mean()
+    write(os.path.join(OUT, "ring_composition.csv.gz"), rrows)
+    drows = []
+    for met, A in (("slope_per100um", SL), ("inner_minus_outer", IO)):
+        for g in ("pass", "low", "ctl"):
+            m = (sgrp == g) & np.isfinite(A[:, 0])
+            if m.sum() < 3:
+                continue
+            Xd = np.ones((m.sum(), 1)); tmp = []
+            for k in range(K):
+                y = A[m, k]; b, se, p = ols(y, Xd)
+                lo, hi, pb, nbo = boot_coef(y, Xd, 0, blk[m], np.random.default_rng(SEED + 11 * k), NBOOT)
+                tmp.append(dict(metric=met, test="%s vs 0" % g, cluster=names[k], n=int(m.sum()), mean_pass="", mean_ref="",
+                                estimate=round(b[0], 4), se=round(se[0], 4), p_wald=round(p[0], 4), boot_lo=round(lo, 4),
+                                boot_hi=round(hi, 4), p_boot=round(pb, 4), boots=nbo))
+            for r, q1, q2 in zip(tmp, bh([r["p_wald"] for r in tmp]), bh([r["p_boot"] for r in tmp])):
+                r["q_wald"] = round(q1, 4); r["q_boot"] = round(q2, 4); drows.append(r)
+        for ref in ("low", "ctl"):
+            m = np.isin(sgrp, ["pass", ref]) & np.isfinite(A[:, 0]) & np.isfinite(sdep) & (sdep > 0)
+            if (sgrp[m] == ref).sum() < 2 or (sgrp[m] == "pass").sum() < 2:
+                continue
+            Xd = np.c_[np.ones(m.sum()), (sgrp[m] == "pass").astype(float), np.log(sdep[m])]; tmp = []
+            for k in range(K):
+                y = A[m, k]; b, se, p = ols(y, Xd)
+                lo, hi, pb, nbo = boot_coef(y, Xd, 1, blk[m], np.random.default_rng(SEED + 13 * k), NBOOT)
+                tmp.append(dict(metric=met, test="pass vs %s" % ref, cluster=names[k], n=int(m.sum()),
+                                mean_pass=round(float(y[sgrp[m] == "pass"].mean()), 4), mean_ref=round(float(y[sgrp[m] == ref].mean()), 4),
+                                estimate=round(b[1], 4), se=round(se[1], 4), p_wald=round(p[1], 4), boot_lo=round(lo, 4),
+                                boot_hi=round(hi, 4), p_boot=round(pb, 4), boots=nbo))
+            for r, q1, q2 in zip(tmp, bh([r["p_wald"] for r in tmp]), bh([r["p_boot"] for r in tmp])):
+                r["q_wald"] = round(q1, 4); r["q_boot"] = round(q2, 4); drows.append(r)
+    write(os.path.join(OUT, "distance_trends.csv"), drows)
+    for r in drows:
+        if r["metric"] == "slope_per100um":
+            flag = " *" if (r["q_wald"] < 0.05 and r["q_boot"] < 0.05) else ""
+            say("distance slope %-12s %s: %+.4f per 100 um [%+.4f, %+.4f] q_wald %.3g q_boot %.3g%s" % (
+                r["test"], r["cluster"], r["estimate"], r["boot_lo"], r["boot_hi"], r["q_wald"], r["q_boot"], flag))
 
     # --- 5. QA (INTERNAL)
     c0, cw, Z, Wn = PX // 2 - 32, 64, 2, 12                       # 32 um crop at 0.5 um/px, x2

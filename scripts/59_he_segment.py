@@ -41,7 +41,9 @@ s58 = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(s58)
 sys.argv = _argv
 s52, DATA, write, fnum = s58.s52, s58.DATA, s58.write, s58.fnum
 SAMP = "IB1"
-R_MAX, MARGIN, DEDUP_UM = 100.0, 15.0, 2.0
+R_MAX = float(os.environ.get("S59_RMAX", "100"))           # 150 -> run with OUT = output/59_he_nuclei_r150
+MARGIN, DEDUP_UM = 15.0, 2.0
+RADII = [R for R in (50, 75, 100, 150) if R <= R_MAX]
 LOG = []
 
 
@@ -171,14 +173,14 @@ def main():
     write(os.path.join(OUT, "membership.csv.gz"), mem)
     say("unique nuclei %d (from %d copies); memberships %d" % (len(nrows), len(nuc), len(mem)))
     for g in ("pass", "low", "ctl"):
-        for R in (50, 75, 100):
+        for R in RADII:
             per = [sum(1 for m in mem if m["seed"] == x["seed"] and m["dist_um"] <= R) for x in seeds if x["group"] == g and x["he_x"] != ""]
             if per:
                 say("%-4s within %3d um: median %d nuclei per seed (%.0f per mm^2)" % (g, R, np.median(per), np.median(per) / (np.pi * (R / 1000) ** 2)))
     area = np.array([r["area_um2"] for r in nrows])
     say("nucleus area um^2: median %.1f, IQR %.1f-%.1f" % (np.median(area), *np.percentile(area, (25, 75))))
 
-    # --- QA (INTERNAL): outlines and 50 / 75 / 100 um circles, up to 3 pass + 3 reference seeds
+    # --- QA (INTERNAL): outlines and 50 / 75 / 100 (/ 150) um circles, up to 3 pass + 3 reference seeds
     pick = [x for x in seeds if x["group"] == "pass" and x["he_x"] != ""][:3] + [x for x in seeds if x["group"] != "pass" and x["he_x"] != ""][:3]
     S = 520
     M = Image.new("RGB", (3 * (S + 8), 2 * (S + 22)), "white"); dr = ImageDraw.Draw(M)
@@ -190,11 +192,11 @@ def main():
         im = Image.fromarray(rgb); sc = S / max(im.size); im = im.resize((int(im.size[0] * sc), int(im.size[1] * sc)), Image.BILINEAR)
         d2 = ImageDraw.Draw(im)
         cx, cy = (float(x["he_x"]) - int(d["x0"])) * sc, (float(x["he_y"]) - int(d["y0"])) * sc
-        for R in (50, 75, 100):
+        for R in RADII:
             rr = R / um0 * sc; d2.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(255, 255, 0), width=2)
         d2.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(255, 0, 0))
         ox, oy = (t % 3) * (S + 8), (t // 3) * (S + 22)
-        dr.text((ox + 2, oy + 4), "%s %s score %s (%s nuclei <= 100 um)" % (x["group"], x["seed"], x["score"], x["n_nuclei"]), fill="black")
+        dr.text((ox + 2, oy + 4), "%s %s score %s (%s nuclei <= %g um)" % (x["group"], x["seed"], x["score"], x["n_nuclei"], R_MAX), fill="black")
         M.paste(im, (ox, oy + 20))
     M.save(os.path.join(OUT, "qa", "segmentation_examples.png"))
     # full-resolution 60 um insets at the mapped point, raw | outlined, to judge the segmentation itself

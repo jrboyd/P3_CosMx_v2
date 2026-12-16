@@ -10,8 +10,10 @@ REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
 DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 HO=/gpfs1/pi/avolaric/files_jrboyd/envs/hoptimus
-SCR=/gpfs2/scratch/jrboyd/P3_CosMx_v2/59_he_nuclei
-NUC=output/59_he_nuclei
+# S59_NUCSET=r150 -> nuclei from output/59_he_nuclei_r150, embeddings in scratch 59_he_nuclei_r150
+SET=${S59_NUCSET:+_$S59_NUCSET}
+SCR=/gpfs2/scratch/jrboyd/P3_CosMx_v2/59_he_nuclei$SET
+NUC=output/59_he_nuclei$SET
 MODE=""; ONLY_CLUSTER=""; RADII=()
 for a in "$@"; do
   case $a in smoke) MODE=smoke ;; cluster) ONLY_CLUSTER=1 ;; *) RADII+=("$a") ;; esac
@@ -38,5 +40,6 @@ for R in "${RADII[@]}"; do
   J=$(sbatch --parsable $DEP --cpus-per-task=1 --mem=24G --time=3:00:00 --job-name=s59c$R \
     --output=logs/59_cluster_r${R}${SFX}_%j.out --error=logs/59_cluster_r${R}${SFX}_%j.err \
     --wrap="export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 P3_REPO=$REPO; $CPY -I $REPO/scripts/59_he_cluster.py $NUC $SCR $R $MODE")
+
   echo "cluster r$R: $J"
 done
