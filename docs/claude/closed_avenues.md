@@ -176,6 +176,13 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
   chemokine cells in a Hodgkin-type background), not the reader's call. Bounded by n = 22 rejected (H05 near
   them 5.4% per-seed mean, in between). Do not re-run at other radii or k hoping for a pass-vs-rejected split; a reader
   correlate needs the CosMx section's own images. Report `output/59_summary/step59_he_niche.html` (INTERNAL).
+  **150 um (2026-12-16, own segmentation `output/59_he_nuclei_r150`, k 11): same answer** -- pass vs rejected 0,
+  pass vs controls 9 of 11 clusters. **No distance-from-centre gradient** (`r150/distance_trends.csv`, per-seed
+  slope of cluster membership on distance and inner <= 50 vs outer > 100 um share, 25 um rings): 0 clusters with
+  both q < 0.05 in any group (pass, rejected, control vs 0) or contrast; pass slopes all within +-0.02 per 100 um
+  (largest H02 -0.016, nominal). The pass-vs-control difference is already full size in the 0-25 um ring and flat
+  to 150 um: it is a tissue-scale field (> 150 um), not a niche centred on the candidate. Within ~15 um registration
+  error, so a single-cell-scale centre effect is not testable on the serial H&E.
 - **Sign consistency across T compartments.** RETRACTED, and the primary reason is
   pseudoreplication, not the slide offset: the 5 T compartments have **ICC 0.875**, i.e.
   **1.11 effective observations per gene**, so the null p = 2*0.5^5 = 0.0625 is wrong. All 14

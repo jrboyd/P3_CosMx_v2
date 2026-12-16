@@ -111,6 +111,8 @@ the two CosMx sections:
   partly outlined** -- check `qa/segmentation_insets.png` before trusting counts of large pale nuclei. Seed
   mapping is `59_he_segment.py` (step-58 route: slide mm -> canvas affine from step-29 sources -> step-52 field).
   Nucleus-centred H-optimus-0 tokens for them are on scratch (`59_he_nuclei/he_nuclei_centre.f16`).
+  A 150 um set (330 um windows, 150,808 nuclei) is `output/59_he_nuclei_r150/` (`S59_RMAX=150`), tokens in scratch
+  `59_he_nuclei_r150/`; its nucleus ids are NOT the same as the 100 um set's.
 - **Registration (step 51, coarse) and the plan for the rest: `docs/claude/he_registration_plan.md`.** Viewer:
   `output/51_he_registration/he_cosmx_viewer.html` (every scan in slide-mm orientation, over the CosMx DNA).
   The H&E scans are the MIRROR of slide-mm orientation on both slides. IB1's CosMx H&E fits one rigid transform

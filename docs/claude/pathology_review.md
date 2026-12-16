@@ -321,8 +321,9 @@ build command and design rationale. What is easy to walk back into:
   steps 39-42 or 59 may go into it (it would steer phase 2).
 - **H&E neighbourhood does not separate pass from rejected (step 59, 2026-12-16).** Round-1 pass (>= 4, 65),
   rejected (<= 2, 22) and control (39) IB1 seeds, H&E nuclei within 50 / 75 / 100 um clustered on
-  nucleus-centred H-optimus-0 tokens: pass vs rejected 0 clusters differ at every radius; pass vs controls 3-6 do.
-  The neighbourhood tracks selection, not the call -- consistent with the score following depth. Detail
+  nucleus-centred H-optimus-0 tokens: pass vs rejected 0 clusters differ at every radius (150 um too); pass vs
+  controls 3-9 do, flat with distance to 150 um (a tissue-scale field, no centred niche). The neighbourhood tracks
+  selection, not the call -- consistent with the score following depth. Detail
   `docs/claude/closed_avenues.md`; report `output/59_summary/step59_he_niche.html` is INTERNAL (it splits
   candidates by the reader's scores): never to the reviewer.
 - **Browser testing works on this cluster without installing anything**: `/usr/bin/firefox`
