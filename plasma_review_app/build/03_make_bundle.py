@@ -35,8 +35,8 @@ import sys
 import zipfile
 
 SIZE = sys.argv[1] if len(sys.argv) > 1 else "test"
-ROOT = os.environ.get("PC_APP_DIR", "plasma_review_app")
-OUT = os.path.join(os.environ.get("PC_APP_OUT", os.path.join(ROOT, "output")), SIZE)
+ROOT = os.environ.get("PC_APP_DIR", os.path.join(os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2"), "plasma_review_app"))
+OUT = os.path.join(os.environ.get("PC_APP_OUT", "plasma_review_app/output"), SIZE)   # relative to the cwd, $P3_ROOT
 N_REPEAT = {"test": 4, "full": 16}[SIZE]
 SEED = 2614
 CH_DISPLAY = [  # positional colours of the project composite (CLAUDE.md); G omitted
