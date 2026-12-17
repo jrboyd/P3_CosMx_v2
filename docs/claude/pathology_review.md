@@ -343,6 +343,18 @@ build command and design rationale. What is easy to walk back into:
      context distance (median |diff| ~0.5 SD vs ~1.0 SD for round-1 controls) but does not remove it: lymphoid /
      myeloid / stromal shares still differ (candidates sit in the most lymphoid spots locally too). Hence both:
      local controls AND the context covariate.
+  **What "deep" cells are (step 62, 2026-12-16, `62_deep_cells.R`, ~2 min, `output/62_deep_cells/`).** Top 1%
+  of depth0 starts at ~1,600 in both slides (>= 1,500 is 1.4% IB1 / 1.6% RB1; >= 2,500 is 0.07%). Deep cells are
+  big first (median area 131 um^2, 97th pctile) and dense second (93rd). De novo types in IB1's top 1%: 46%
+  defect-dominated with no specific markers (cluster i; excluded from controls anyway), then macrophages
+  (D03, 12%), a T/histone type (D04), CCL19/CCL21 FRC stroma (D05), blood and lymphatic endothelium (D06, D09),
+  the HRS-programme type (D07: CCL17/CCL22, BATF3, IL6, IL9; 5.6%, holds 34 of the 46 round-1 candidates in the
+  top 1% and 299 of the 319 chemo >= 50 deep cells), pDC (D08) and plasma cells (D11). **So a deep dim control is
+  mostly a macrophage, FRC, T or endothelial cell** (defect-free dim top 1% of IB1: D03 23%, D05 20%, D04 19%),
+  i.e. a cell a pathologist can call non-HRS by lineage. Round-2 deep controls should be lineage-aware (record
+  the type; consider matching or stratifying by it) or the deep arm tests "HRS vs macrophage", not depth.
+  RB1's deep tail is B cells (GC, with low CCL17/CCL22 in D02 and cycling D08), macrophages, T, FDC stroma,
+  endothelium, pDC, plasma.
   The reader-facing summary (`pathology_review_round1_reader.html`) has NOT been sent; nothing from
   steps 39-42 or 59 may go into it (it would steer phase 2).
 - **H&E neighbourhood does not separate pass from rejected (step 59, 2026-12-16).** Round-1 pass (>= 4, 65),
