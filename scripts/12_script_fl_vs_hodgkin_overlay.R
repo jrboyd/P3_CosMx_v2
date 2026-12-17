@@ -20,9 +20,10 @@
 ## Usage: Rscript scripts/12_script_fl_vs_hodgkin_overlay.R [sample] [radius_um] [qc_mode]
 ## ============================================================================
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root", call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages({
   library(ggplot2); library(patchwork); library(data.table); setDTthreads(1)
 })

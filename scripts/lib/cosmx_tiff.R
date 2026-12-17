@@ -2,8 +2,8 @@
 ## cosmx_tiff.R -- map CosMx/Seurat coordinates into assembled OME-TIFF pixel
 ## space, and plot image + cell boundaries + transcript points for a window.
 ##
-## Load with (from the project root):
-##   source("scripts/lib/cosmx_tiff.R")
+## Load with (cwd = the data folder, $P3_ROOT; code from the clone, $P3_CODE):
+##   source(file.path(Sys.getenv("P3_CODE"), "scripts/lib/cosmx_tiff.R"))
 ##
 ## ---------------------------------------------------------------------------
 ## HISTORY

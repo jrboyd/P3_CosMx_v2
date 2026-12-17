@@ -1,6 +1,6 @@
 ## Render scripts/38_summary_report.Rmd -> output/38_summary/pathology_review_round1.html
 ## Run by scripts/sbatch/38_submit.sh after the ingest and the analysis; cwd = the data folder.
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 dir.create("output/38_summary", recursive = TRUE, showWarnings = FALSE)
 rmarkdown::render(file.path(REPO, "scripts/38_summary_report.Rmd"),
                   output_file = "pathology_review_round1.html",

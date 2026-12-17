@@ -9,15 +9,17 @@
 #SBATCH --error=logs/03_%j.err
 
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 
 # Example sbatch submission for running one sample through
 # scripts/03_script_filter_and_process.R in parallel.
 #
 # Usage:
-#   sbatch scripts/03_submit.sh /path/to/input_seurat.Rds sample_id
+#   sbatch $P3_CODE/scripts/03_submit.sh /path/to/input_seurat.Rds sample_id
 #
 # Example:
-#   sbatch scripts/03_submit.sh output/01_import_v1/seuratObject_IB1_BPCells_full.Rds IB1
+#   sbatch $P3_CODE/scripts/03_submit.sh output/01_import_v1/seuratObject_IB1_BPCells_full.Rds IB1
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
   echo "Got $# arguments: $*" >&2
@@ -36,4 +38,4 @@ export R_LIBS_USER
 
 mkdir -p logs output/03_filter_and_process/figures
 
-"$R_SCRIPT" --vanilla scripts/03_script_filter_and_process.R "$INPUT_RDS" "$SAMPLE_ID" "$OUTPUT_PREFIX"
+"$R_SCRIPT" --vanilla $REPO/scripts/03_script_filter_and_process.R "$INPUT_RDS" "$SAMPLE_ID" "$OUTPUT_PREFIX"

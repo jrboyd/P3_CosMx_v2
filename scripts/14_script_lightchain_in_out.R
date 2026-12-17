@@ -32,6 +32,7 @@
 ## Usage: Rscript scripts/14_script_lightchain_in_out.R [SAMPLE]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(RANN)
   library(ggplot2); library(data.table); setDTthreads(1)
@@ -45,7 +46,7 @@ CELLS_F <- sprintf("output/07_lightchain/%s/lightchain_cells_r40um.csv", SAMPLE)
 NBHD_F  <- sprintf("output/07_lightchain/%s/lightchain_neighborhoods_r40um.csv", SAMPLE)
 ## Labels come from the step-09b marker audit, never straight from HierAnnot -- four of
 ## nine pearson_clusters_low calls are wrong there, including stroma called macrophage.
-source("scripts/lib/cluster_labels.R")
+source(file.path(REPO, "scripts/lib/cluster_labels.R"))
 OUT     <- file.path("output/14_lightchain_in_out", SAMPLE)
 FIG     <- file.path(OUT, "figures")
 

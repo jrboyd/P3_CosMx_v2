@@ -1,12 +1,13 @@
 #!/bin/bash
 # Step 58: H-optimus-0 patch tokens (7 um) on step 56's dense IB1 patches -> token classes -> HRS candidates and
 # the round-1 review within registration error. embed (container, Hopper GPU) -> analyse (cellpose env, CPU).
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && bash <repo>/scripts/sbatch/58_submit.sh [analyse]
+#   cd "$P3_ROOT" && bash <repo>/scripts/sbatch/58_submit.sh [analyse]
 #   ("analyse": rerun the CPU stage only, on tokens already written)
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 SD=${S58_SCRIPTS:-$REPO/scripts}
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 HO=/gpfs1/pi/avolaric/files_jrboyd/envs/hoptimus
 S56=/gpfs2/scratch/jrboyd/P3_CosMx_v2/56_patches; S58=/gpfs2/scratch/jrboyd/P3_CosMx_v2/58_tokens

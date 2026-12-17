@@ -38,8 +38,8 @@
 ## plane is an estimate. A low spread can also come from a cell that is genuinely thin in z
 ## (flattened). The test can SUPPORT geometry; it cannot prove biology absent.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-##   sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/40_submit_zplane.sh [smoke]
+##   cd "$P3_ROOT"
+##   sbatch $P3_CODE/scripts/sbatch/40_submit_zplane.sh [smoke]
 ##   (runs: this script `select` -> one awk pass per sample over the tx file -> `analyze`)
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })

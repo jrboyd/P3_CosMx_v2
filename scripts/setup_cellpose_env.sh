@@ -6,7 +6,7 @@
 # ~35k files of headroom on 2026-12-08 and has been exceeded before. Conda's package cache and pip's cache
 # are redirected to the same place so nothing lands in ~/miniforge3/pkgs.
 # Run on a LOGIN node (needs internet; compute nodes may not have it):
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/setup_cellpose_env.sh
+#   bash $P3_CODE/scripts/setup_cellpose_env.sh
 set -euo pipefail
 BASE=/gpfs1/pi/avolaric/files_jrboyd/envs
 ENV=$BASE/cellpose

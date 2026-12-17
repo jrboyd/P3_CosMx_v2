@@ -12,7 +12,7 @@
 ## threshold -- so a transcript-level readout is the one measurement of this axis that is not
 ## bounded by the detection floor. CellComp is kept so the unassigned fraction is visible.
 ##
-## Usage: sbatch --mem=8G --time=8:00:00 scripts/17_script_tx_extract.sh IB1
+## Usage: sbatch --mem=8G --time=8:00:00 $P3_CODE/scripts/17_script_tx_extract.sh IB1
 ## ============================================================================
 #SBATCH --job-name=17tx
 #SBATCH --nodes=1
@@ -23,6 +23,7 @@
 #SBATCH --output=logs/17tx_%j.out
 #SBATCH --error=logs/17tx_%j.err
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
 S="${1:?usage: $0 <IB1|RB1>}"
 SRC="/netfiles/volaric_research/DLBCL/CosMx/export1/flatFiles/${S}/${S}_tx_file.csv.gz"
 OUT="output/17_pd1/tx/${S}_tx_pd1.csv.gz"

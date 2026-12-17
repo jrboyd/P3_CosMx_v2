@@ -26,8 +26,8 @@ STAGES (argv[2]); run from the data folder, OUT = output/53_ihc_pilot[_smoke]:
 PHI: tissue pyramid pages only (step 51's loader). Slides are named by alias/block/stain, never by file name
 (file names carry the case accession).
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-    bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/53_submit.sh [smoke]
+    cd "$P3_ROOT"
+    bash $P3_CODE/scripts/sbatch/53_submit.sh [smoke]
 """
 import csv
 import gzip

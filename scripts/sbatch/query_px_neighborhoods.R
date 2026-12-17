@@ -18,6 +18,7 @@
 ## Usage: Rscript scripts/sbatch/query_px_neighborhoods.R <sample_id> <x,y> [<x,y> ...]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2L)
   stop("Usage: Rscript scripts/sbatch/query_px_neighborhoods.R <sample_id> <x,y> [<x,y> ...]",
@@ -30,9 +31,9 @@ Q <- do.call(rbind, lapply(args[-1], function(a) {
 }))
 Q$label <- sprintf("(%.0f, %.0f)", Q$X_px, Q$Y_px)
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root", call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages(library(data.table))
 setDTthreads(1)
 

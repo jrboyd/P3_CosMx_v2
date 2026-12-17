@@ -6,7 +6,7 @@
 ## output/07_lightchain_views/ -- keep it in step with that directory. Previously
 ## these invocations lived only in shell history.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   COSMX_LC_DIR=output/07_lightchain scripts/07_submit_lightchain_views.sh
 ##   # parallel set restricted to neighbourhoods inside FOVs that pass step 02's
 ##   # spatial QC (only 145 of 758 IB1 FOVs do), written to ..._fovqc/:
@@ -39,9 +39,11 @@
 ## from the raw per-FOV CellBoundaries csvs.
 ## ============================================================================
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 
-cd "$(dirname "$0")/.."
-[[ -f scripts/lib/cosmx_tiff.R ]] || { echo "run from the project root" >&2; exit 1; }
+cd "$P3_ROOT"
+[[ -f $REPO/scripts/lib/cosmx_tiff.R ]] || { echo "cannot find the code clone: set P3_CODE" >&2; exit 1; }
 
 SAMPLE=IB1
 RADII=(20 30 40 60)
@@ -66,8 +68,8 @@ FOCUS_XY="${FOCUS_XY:-8.48,9.65}"
 
 MODE="${1:-both}"
 SB=(sbatch --mem=96G --cpus-per-task=2 --time=4:00:00)   # 3 zooms incl. 10x
-RUNNER=scripts/sbatch/run_rscript.sh
-SCRIPT=scripts/07_script_lightchain_views.R
+RUNNER=$REPO/scripts/sbatch/run_rscript.sh
+SCRIPT=$REPO/scripts/07_script_lightchain_views.R
 
 for R in "${RADII[@]}"; do
   if [[ "$MODE" == "both" || "$MODE" == "default" ]]; then

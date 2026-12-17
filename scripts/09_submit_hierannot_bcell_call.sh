@@ -7,7 +7,7 @@
 ## step-03 object and annotates pearson_clusters_low and pearson_clusters_high
 ## against every builtin hierarchy that matches immune / tonsil / tme.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   scripts/09_submit_hierannot_bcell_call.sh           # IB1
 ##   scripts/09_submit_hierannot_bcell_call.sh IB1 RB1
 ##
@@ -19,9 +19,11 @@
 ## check MaxRSS and trim. RB1's object is 3.9 GB and would need more.
 ## ============================================================================
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 
-cd "$(dirname "$0")/.."
-[[ -f scripts/lib/cosmx_tiff.R ]] || { echo "run from the project root" >&2; exit 1; }
+cd "$P3_ROOT"
+[[ -f $REPO/scripts/lib/cosmx_tiff.R ]] || { echo "cannot find the code clone: set P3_CODE" >&2; exit 1; }
 [[ -d "$HOME/.virtualenvs/hierannot_env" ]] || {
   echo "missing ~/.virtualenvs/hierannot_env -- see /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx/10a_HierAnnot.R" >&2
   exit 1
@@ -32,8 +34,8 @@ SAMPLES=("$@")
 
 for S in "${SAMPLES[@]}"; do
   sbatch --mem=128G --cpus-per-task=2 --time=3:00:00 --job-name="hann-$S" \
-    scripts/sbatch/run_rscript.sh \
-    scripts/09_script_hierannot_bcell_call.R "$S"
+    $REPO/scripts/sbatch/run_rscript.sh \
+    $REPO/scripts/09_script_hierannot_bcell_call.R "$S"
 done
 
 echo

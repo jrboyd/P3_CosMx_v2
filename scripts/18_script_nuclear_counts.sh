@@ -17,7 +17,7 @@
 ##   *_nuc_totals.csv.gz    cell_id, n_nuc, n_cyt, n_mem   -- all transcripts, per compartment
 ##   *_nuc_markers.csv.gz   cell_id, target, comp, n       -- the 34 coarse markers + negprobes
 ##
-## Usage: sbatch --mem=8G --time=2:00:00 scripts/18_script_nuclear_counts.sh IB1
+## Usage: sbatch --mem=8G --time=2:00:00 $P3_CODE/scripts/18_script_nuclear_counts.sh IB1
 ## ============================================================================
 #SBATCH --job-name=18nuc
 #SBATCH --nodes=1
@@ -28,6 +28,7 @@
 #SBATCH --output=logs/18nuc_%j.out
 #SBATCH --error=logs/18nuc_%j.err
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
 S="${1:?usage: $0 <IB1|RB1>}"
 SRC="output/18_leakage/${S}_tx_raw.csv.gz"
 TOT="output/18_leakage/${S}_nuc_totals.csv.gz"

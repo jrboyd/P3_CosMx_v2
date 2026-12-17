@@ -17,11 +17,12 @@ import pyvips
 import tifffile
 import zarr
 
-sys.path.insert(0, "scripts")
+HERE = os.path.dirname(os.path.abspath(__file__))   # sibling scripts load from the clone, not the cwd
+sys.path.insert(0, HERE)
 import importlib.util
-spec = importlib.util.spec_from_file_location("np34", "scripts/34_nuclear_in_polygon.py")
+spec = importlib.util.spec_from_file_location("np34", os.path.join(HERE, "34_nuclear_in_polygon.py"))
 np34 = importlib.util.module_from_spec(spec); spec.loader.exec_module(np34)
-spec2 = importlib.util.spec_from_file_location("rp", "scripts/15_roi_pngs.py")
+spec2 = importlib.util.spec_from_file_location("rp", os.path.join(HERE, "15_roi_pngs.py"))
 rp = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(rp)
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "output/34_nuclear_size"

@@ -3,7 +3,8 @@
 ## px) through an awk prefilter on (fov, cellID), maps to canvas px with the analytic
 ## transform, and checks each polygon's centroid against the cell's recorded centroid.
 ##   Rscript scripts/34_extract_polygons.R [cells.csv] [out_dir]
-source("scripts/lib/cosmx_tiff.R")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages(library(data.table))
 a <- commandArgs(trailingOnly = TRUE)
 CELLS <- if (length(a) >= 1) a[1] else "output/31_radial_cd45/cells.csv"

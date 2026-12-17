@@ -21,8 +21,8 @@ output:
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
 suppressPackageStartupMessages({ library(data.table); library(knitr); library(ggplot2) })
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 knitr::opts_knit$set(root.dir = ROOT)
 O <- file.path(ROOT, "output")
 MISSING <- character()
@@ -212,10 +212,10 @@ these predictions.
 # Regenerating
 
 ```
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/56_submit.sh     # patches -> embed (H100/H200) -> analyse
-sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-  ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_56_summary.R
+cd "$P3_ROOT"
+bash $P3_CODE/scripts/sbatch/56_submit.sh     # patches -> embed (H100/H200) -> analyse
+sbatch --mem=8G --time=0:20:00 $P3_CODE/scripts/sbatch/run_rscript.sh \
+  $P3_CODE/scripts/sbatch/render_56_summary.R
 ```
 
 ```{r missing, results="asis"}

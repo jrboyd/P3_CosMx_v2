@@ -43,7 +43,7 @@ MODE, OUT, S60 = sys.argv[1], sys.argv[2], sys.argv[3]
 SET = sys.argv[4] if len(sys.argv) > 4 else "lineage"     # cell set: lineage (default) or hrs
 SFX = ("" if SET == "lineage" else "_" + SET) + ("" if os.environ.get("S60_SAMP", "IB1") == "IB1" else "_" + os.environ["S60_SAMP"])
 STATS = "channel_stats%s.json" % ("" if os.environ.get("S60_SAMP", "IB1") == "IB1" else "_" + os.environ["S60_SAMP"])
-DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+DATA = os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"
 SAMP = os.environ.get("S60_SAMP", "IB1")          # RB1: the negative control (same pipeline, its own stats)
 UM = 0.120280945                       # canvas L0 um / px

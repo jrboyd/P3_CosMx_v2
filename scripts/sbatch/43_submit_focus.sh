@@ -2,14 +2,15 @@
 # Step 43: image focus vs transcript depth and the reader's score (CLAUDE.md, pathology review).
 #   select (R) -> measure (Python array over FOVs) + calib (Python) -> analyze (R)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/43_submit_focus.sh [smoke]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/43_submit_focus.sh [smoke]
 #
 # Run with bash on the login node: it only submits. Reads the OME-TIFFs on scratch (not netfiles).
 # smoke: the two FOVs per sample holding the most reviewed cells, one array task, small bootstrap.
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 cd "$DATA"; mkdir -p logs
 SMOKE="${1:-}"
 OUT=output/43_focus; NT=24

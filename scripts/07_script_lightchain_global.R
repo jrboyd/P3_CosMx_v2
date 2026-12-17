@@ -32,6 +32,7 @@
 ##     scripts/sbatch/run_rscript.sh scripts/07_script_lightchain_global.R IB1 20
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 args <- commandArgs(trailingOnly = TRUE)
 if (!length(args))
   stop("Usage: Rscript scripts/07_script_lightchain_global.R <sample_id> [radius_um]",
@@ -39,10 +40,10 @@ if (!length(args))
 SAMPLE_ID <- args[1]
 RADIUS    <- if (length(args) >= 2) as.integer(args[2]) else 20L
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root: cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2",
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)",
        call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages({
   library(ggplot2); library(patchwork); library(data.table); library(RANN)
 })

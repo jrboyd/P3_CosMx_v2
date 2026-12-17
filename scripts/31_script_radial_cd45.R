@@ -29,6 +29,7 @@
 ##
 ##   Rscript scripts/31_script_radial_cd45.R select|analyze [smoke]
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages(library(data.table))
 args  <- commandArgs(trailingOnly = TRUE)
 MODE  <- args[1]
@@ -43,7 +44,7 @@ OUTER <- which(seq_len(NB) * BAND_UM > 50)        # bands covering 50-100 um
 set.seed(31)
 
 if (MODE == "select") {
-  source("scripts/lib/cosmx_tiff.R")
+  source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
   src <- fread("output/29_bright_cells/source_cells.csv.gz")[samp == "IB1"]
   cand <- src[chemo >= 50][sample(.N, min(N_EACH, .N))]
   cand[, group := "candidate"]

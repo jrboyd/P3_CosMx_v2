@@ -2,11 +2,12 @@
 # Step 52: H&E -> CosMx stage-2 piece fit, stage-2b displacement field, stage-3 FOV fit and the same-section test (52_he_fine_register.py).
 #   pieces + field + fovs (CPU) -> nuclei (Cellpose on the warped H&E, GPU) + match (CPU work, run in the GPU job)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/52_submit.sh [smoke]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/52_submit.sh [smoke]
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 [[ -x $CPY ]] || { echo "no Cellpose env" >&2; exit 1; }
 cd "$DATA"; mkdir -p logs

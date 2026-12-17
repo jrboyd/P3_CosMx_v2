@@ -33,11 +33,12 @@
 ## Usage: Rscript scripts/17_script_tx_coloc.R [tier]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(RANN); library(data.table); library(ggplot2); setDTthreads(1)
 })
 `%||%` <- function(a,b) if (is.null(a)) b else a
-if (!file.exists("scripts/lib/cosmx_tiff.R")) stop("run from the project root", call. = FALSE)
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
 args <- commandArgs(trailingOnly = TRUE)
 TIER <- if (length(args) >= 1) args[1] else "matched"
 

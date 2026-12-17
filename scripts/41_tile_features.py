@@ -8,7 +8,7 @@ Features are measured in DISPLAY space on purpose: adequacy is a judgement about
 screen. They are deployable before review because the renderer can cut the same tile for any cell.
 Only numpy is used (no scipy/skimage in the cosmx-img env): the Laplacian is a 5-point stencil.
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+    cd "$P3_ROOT"
     ~/miniforge3/envs/cosmx-img/bin/python ~/repos/.../scripts/41_tile_features.py   (light: ~200 cells)
 """
 import csv

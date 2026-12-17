@@ -6,6 +6,7 @@
 # <OUT>/fovs_<samp>.txt, in step 35's format (fov, cellID, x_local_px, y_local_px; no header).
 #   sbatch 49_split_polygons.sh <OUT>          (run from the data folder)
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
 OUT=$1; mkdir -p "$OUT/polygons"
 for S in IB1 RB1; do
   F=input/CosMx/export1/flatFiles/$S/$S-polygons.csv.gz

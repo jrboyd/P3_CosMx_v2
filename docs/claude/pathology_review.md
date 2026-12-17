@@ -29,8 +29,8 @@ build command and design rationale. What is easy to walk back into:
 - **First complete read (AV, full217, three sessions 2026-11-16/18/27) -- step 38.** Report
   `output/38_summary/pathology_review_round1.html`, tables `output/38_pathology_review/`.
   Regenerate (ingest + analysis + render, ~40 s):
-  `cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/38_submit.sh`
-  -- it runs the REPO's scripts from the data folder (the data-folder clone's scripts are stale).
+  `cd "$P3_ROOT" && sbatch $P3_CODE/scripts/sbatch/38_submit.sh`
+  -- it runs the clone's scripts ($P3_CODE) in the data folder (the data-folder clone's scripts are stale).
   **The reader gets a different, short version**: `output/38_summary/pathology_review_round1_reader.html`
   (`scripts/38_reader_summary.Rmd`, rendered by the same job, or alone by `render_38_reader.R`). It
   withholds on purpose everything that could steer a later blinded round: which checklist items carried

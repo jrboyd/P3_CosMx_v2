@@ -13,7 +13,7 @@
 # KRONOS2 wrapper and marker handling; its ingest/segmentation are not used.
 #
 # Run on a LOGIN node (needs internet):
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/setup_kronos2_env.sh
+#   bash $P3_CODE/scripts/setup_kronos2_env.sh
 # The KRONOS2 weights are gated (Hugging Face access request, approved per user). Fetching them is a separate
 # step once access is granted -- see the end of this script; it needs a Hugging Face login by Joe.
 set -euo pipefail

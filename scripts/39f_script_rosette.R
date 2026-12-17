@@ -35,7 +35,7 @@
 ##
 ## n = 1 patient; population contrasts, never per-cell calls (CLAUDE.md: leakage is unmeasurable per cell).
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=32G --cpus-per-task=2 --time=1:00:00 ~/repos/.../scripts/sbatch/run_rscript.sh \
 ##     ~/repos/.../scripts/39f_script_rosette.R
 ## ============================================================================

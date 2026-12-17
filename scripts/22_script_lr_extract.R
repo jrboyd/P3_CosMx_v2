@@ -26,6 +26,7 @@
 ## Usage: sbatch --mem=160G --cpus-per-task=2 --time=3:00:00 \
 ##          scripts/sbatch/run_rscript.sh scripts/22_script_lr_extract.R
 ## ---------------------------------------------------------------------------------------
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); setDTthreads(1)
 })
@@ -35,7 +36,7 @@ SAMPLES <- c("IB1","RB1")
 PRE_RDS <- "output/01_import_v1/seuratObject_%s_BPCells_full.Rds"
 OUT     <- "output/22_lr"
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
-if (!file.exists("scripts/lib/cluster_labels.R")) stop("run from the project root", call. = FALSE)
+if (!file.exists(file.path(REPO, "scripts/lib/cluster_labels.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
 
 PAIRS <- fread(file.path(OUT, "lr_pairs_on_panel.csv"))
 GENES <- sort(unique(c(PAIRS$ligand, PAIRS$receptor)))

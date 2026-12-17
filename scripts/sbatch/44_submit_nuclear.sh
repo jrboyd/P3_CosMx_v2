@@ -3,12 +3,13 @@
 #   select (R: step-35 polygons -> canvas px, checked against step-43 centroids)
 #   -> measure (Python: 34_nuclear_in_polygon.py on the reviewed cells, both slides) -> analyze (R)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/44_submit_nuclear.sh
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/44_submit_nuclear.sh
 # ~170 cells: no smoke mode, the whole run is smoke-sized (a few minutes).
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 cd "$DATA"; mkdir -p logs
 [[ -f output/43_focus/cells.csv.gz ]] || { echo "run step 43 first (its centroids check the polygons)" >&2; exit 1; }
 OUT=output/44_nuclear_mediator

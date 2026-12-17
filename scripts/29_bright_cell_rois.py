@@ -35,7 +35,8 @@ import pyvips
 import tifffile
 import zarr
 
-spec = importlib.util.spec_from_file_location("rp", "scripts/15_roi_pngs.py")
+HERE = os.path.dirname(os.path.abspath(__file__))   # sibling scripts load from the clone, not the cwd
+spec = importlib.util.spec_from_file_location("rp", os.path.join(HERE, "15_roi_pngs.py"))
 rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)
 

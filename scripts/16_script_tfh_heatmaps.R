@@ -31,10 +31,11 @@
 ## Usage: Rscript scripts/16_script_tfh_heatmaps.R [tier]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Matrix); library(data.table); library(ggplot2); library(patchwork); setDTthreads(1)
 })
-if (!file.exists("scripts/lib/lineage.R")) stop("run from the project root", call. = FALSE)
+if (!file.exists(file.path(REPO, "scripts/lib/lineage.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
 args <- commandArgs(trailingOnly = TRUE)
 TIER      <- if (length(args) >= 1) args[1] else "matched"
 ## Minimum cells for a column to be drawn. A pseudobulk of 36 cells and one of 180,000 look

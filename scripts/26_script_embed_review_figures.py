@@ -30,7 +30,7 @@ Usage: python3 scripts/26_script_embed_review_figures.py
 """
 import base64, glob, os, re, subprocess, sys, tempfile
 
-ROOT = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+ROOT = os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 HTML = os.path.join(ROOT, "reports/manuscript_plan.html")
 W_MAIN, W_SUPP = 1000, 660
 MAX_PER_REF, MAX_PER_BLOCK = 2, 8

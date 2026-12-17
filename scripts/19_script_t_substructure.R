@@ -25,11 +25,12 @@
 ##   or:  sbatch --mem=200G --cpus-per-task=8 --time=6:00:00 \
 ##          scripts/sbatch/run_rscript.sh scripts/19_script_t_substructure.R
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); library(scPearsonPCA)
   library(ggplot2); library(patchwork); setDTthreads(2)
 })
-source("scripts/lib/lineage.R")
+source(file.path(REPO, "scripts/lib/lineage.R"))
 OUT <- "output/19_celltypes"; FIG <- file.path(OUT,"figures")
 sc <- function(n,d){fwrite(d,file.path(OUT,n));cat("wrote",file.path(OUT,n),"\n")}
 sf <- function(n,p,w,h){ggsave(file.path(FIG,n),p,width=w,height=h,dpi=160,bg="#fcfcfb");cat("wrote",file.path(FIG,n),"\n")}

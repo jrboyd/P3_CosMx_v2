@@ -14,6 +14,7 @@
 ## Usage: Rscript scripts/sbatch/verify_cosmx_tiff_seurat.R <seurat_rds> <sample_id>
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2L)
   stop("Usage: Rscript scripts/sbatch/verify_cosmx_tiff_seurat.R <seurat_rds> <sample_id>",
@@ -21,10 +22,10 @@ if (length(args) < 2L)
 RDS       <- args[1]
 SAMPLE_ID <- args[2]
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root: cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2",
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)",
        call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages({
   library(Seurat)
   library(data.table)

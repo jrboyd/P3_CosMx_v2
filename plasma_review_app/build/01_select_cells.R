@@ -1,7 +1,7 @@
 ## Plasma-cell review bundle, stage 1 of 3: choose the cells.
 ##
 ##   run by plasma_review_app/build/submit_build.sh <test|full>, from the DATA folder
-##   (/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2), with P3_REPO pointing at the ~/repos clone.
+##   (/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2), with P3_CODE pointing at the ~/repos clone.
 ##
 ## Writes $PC_APP_OUT/<size>/selection.csv: every cell the renderer may use, in priority order
 ## within its stratum, with `need` = how many of that stratum the bundle wants. Strata carry
@@ -28,7 +28,7 @@
 ## Range cells: 256 random matched-tier cells per slide on their own seed (the HRS app's rule),
 ## so the display range does not depend on which cells are reviewed or the bundle size.
 suppressPackageStartupMessages({ library(data.table); library(BPCells) })
-REPO <- Sys.getenv("P3_REPO", ".")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 
 SIZE <- if (length(commandArgs(TRUE))) commandArgs(TRUE)[1] else "test"

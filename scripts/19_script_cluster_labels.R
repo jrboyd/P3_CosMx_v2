@@ -44,9 +44,10 @@
 ## Usage: sbatch --mem=32G --time=1:00:00 scripts/sbatch/run_rscript.sh \
 ##          scripts/19_script_cluster_labels.R [high|low]
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({ library(data.table); setDTthreads(2) })
-if (!file.exists("scripts/lib/lineage.R")) stop("run from the project root", call. = FALSE)
-source("scripts/lib/lineage.R")
+if (!file.exists(file.path(REPO, "scripts/lib/lineage.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
+source(file.path(REPO, "scripts/lib/lineage.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 RES  <- if (length(args) >= 1) args[1] else "high"

@@ -3,7 +3,7 @@
 ## Submit scripts/10_script_hrs_views.R -- image views of the called HRS objects,
 ## with RB1 and below-threshold controls rendered the same way.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   scripts/10_submit_hrs_views.sh            # IB1, 12 HRS + 6 of each control
 ##   scripts/10_submit_hrs_views.sh IB1 20 8
 ##
@@ -18,10 +18,12 @@
 ## so confirm IB1.ome.tiff is still there before a long render campaign.
 ## ============================================================================
 set -euo pipefail
-cd "$(dirname "$0")/.."
-[[ -f scripts/lib/cosmx_tiff.R ]] || { echo "run from the project root" >&2; exit 1; }
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+cd "$P3_ROOT"
+[[ -f $REPO/scripts/lib/cosmx_tiff.R ]] || { echo "cannot find the code clone: set P3_CODE" >&2; exit 1; }
 [[ -f output/10_hrs/hrs_objects.csv.gz ]] || {
-  echo "missing output/10_hrs/hrs_objects.csv.gz -- run scripts/10_submit_hrs_call.sh first" >&2
+  echo "missing output/10_hrs/hrs_objects.csv.gz -- run $REPO/scripts/10_submit_hrs_call.sh first" >&2
   exit 1; }
 [[ -f /gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/IB1.ome.tiff ]] || {
   echo "IB1.ome.tiff not found on scratch -- the images may have been cleaned up" >&2
@@ -30,7 +32,7 @@ cd "$(dirname "$0")/.."
 SAMPLE="${1:-IB1}"; N_HRS="${2:-12}"; N_CTRL="${3:-6}"
 
 sbatch --mem=96G --cpus-per-task=2 --time=4:00:00 --job-name="hrsview" \
-  scripts/sbatch/run_rscript.sh scripts/10_script_hrs_views.R "$SAMPLE" "$N_HRS" "$N_CTRL"
+  $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/10_script_hrs_views.R "$SAMPLE" "$N_HRS" "$N_CTRL"
 
 echo
 echo "watch:  squeue -u \$USER | grep hrsview"

@@ -33,8 +33,10 @@ import sys
 import zipfile
 
 SIZE = sys.argv[1] if len(sys.argv) > 1 else "test"
-ROOT = "pathology_review_app"
-OUT = os.path.join(ROOT, "output", SIZE)
+## Code, form and keys come from the clone (P3_CODE); tiles are read and the bundle written in
+## the data folder (cwd = $P3_ROOT), under pathology_review_app/output/.
+ROOT = os.path.join(os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2"), "pathology_review_app")
+OUT = os.path.join("pathology_review_app", "output", SIZE)
 N_REPEAT = {"test": 5, "full": 20}[SIZE]
 SEED = 38
 CH_DISPLAY = [  # positional colours of the project composite (CLAUDE.md); G omitted

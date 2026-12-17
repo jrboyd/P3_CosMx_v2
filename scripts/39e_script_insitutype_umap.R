@@ -6,11 +6,11 @@
 ## scripts/lib/39b_cluster_labels.csv (from each cluster's most specific genes, 39b clusters.csv,
 ## and its overlap with arm A, insitutype/crosstab_vs_armA.csv).
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   Rscript --vanilla ~/repos/.../scripts/39e_script_insitutype_umap.R      (small: ~14k rows, inline)
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 OUT  <- "output/39_source_clusters/insitutype/figures"
 cc <- fread("output/39_source_clusters/cells.csv.gz", select = c("cell_id", "role", "fit", "umap1", "umap2", "cl"))[fit == TRUE]
 ci <- fread("output/39_source_clusters/insitutype/cells_ist.csv.gz", select = c("cell_id", "ist"))

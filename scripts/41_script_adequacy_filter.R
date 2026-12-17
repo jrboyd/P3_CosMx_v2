@@ -26,7 +26,7 @@
 ##             The cut is chosen on the same out-of-fold predictions it is scored on, so precision
 ##             is mildly optimistic; round 2 must audit it (show a random few filtered cells).
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   ~/miniforge3/envs/cosmx-img/bin/python ~/repos/.../scripts/41_tile_features.py
 ##   Rscript --vanilla ~/repos/.../scripts/41_script_adequacy_filter.R      (small: 197 rows)
 ## ============================================================================

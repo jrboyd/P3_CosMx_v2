@@ -25,11 +25,12 @@
 ## Usage: Rscript scripts/09c_script_cluster_consistency.R
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(data.table); library(ggplot2); setDTthreads(1)
 })
-if (!file.exists("scripts/lib/cluster_labels.R")) stop("run from the project root", call. = FALSE)
-source("scripts/lib/cluster_labels.R")
+if (!file.exists(file.path(REPO, "scripts/lib/cluster_labels.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
+source(file.path(REPO, "scripts/lib/cluster_labels.R"))
 
 IN_RDS <- "output/04_merge/merged_processed.Rds"
 OUT    <- "output/09c_cluster_consistency"

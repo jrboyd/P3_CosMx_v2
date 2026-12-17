@@ -20,10 +20,11 @@
 ##
 ##   sbatch --mem=32G --time=1:00:00 scripts/sbatch/run_rscript.sh \
 ##     scripts/sbatch/qc_11_seam_artifact.R
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(data.table); library(ggplot2); setDTthreads(1)
 })
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 
 SEG_F <- "output/10_hrs/hrs_segments.csv.gz"
 BIN_F <- "output/11_hodgkin_niche/niche_bins_all_scales.csv.gz"

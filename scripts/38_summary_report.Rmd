@@ -19,8 +19,8 @@ output:
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
 suppressPackageStartupMessages({library(data.table); library(knitr); library(ggplot2)})
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 knitr::opts_knit$set(root.dir = ROOT)
 D <- file.path(ROOT, "output/38_pathology_review")
 MISSING <- character()
@@ -683,7 +683,7 @@ on immunofluorescence without them is supporting evidence, not identification.
 from `pathology_review_app/ingest/ingest_reviews.R` on the committed returns in
 `pathology_review_app/returns/` and the key in `pathology_review_app/keys/`. Per-cell inputs from
 steps 29, 31, 34, 35 and 36 (see the script header). Regenerate everything:
-`cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/38_submit.sh`.
+`cd "$P3_ROOT" && sbatch $P3_CODE/scripts/sbatch/38_submit.sh`.
 
 ```{r missing, results="asis"}
 if (length(MISSING)) cat("Artifacts not found at render time:\n\n", paste("-", unique(MISSING), collapse = "\n"))

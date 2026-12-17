@@ -25,13 +25,14 @@
 ## candidate vs matched CONTROL within a sample, and IB1 vs RB1 at matched brightness.
 ## Never pool across samples without saying so (CLAUDE.md fact 5: the slides differ).
 suppressMessages(library(data.table))
-ROOT <- Sys.getenv("REVIEW_APP_DIR", "pathology_review_app")
+## returns/ and keys/ are in the code clone (P3_CODE); the tables go to the data folder (cwd = $P3_ROOT).
+ROOT <- Sys.getenv("REVIEW_APP_DIR", file.path(Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2"), "pathology_review_app"))
 args <- commandArgs(TRUE)
 if (!length(args)) args <- file.path(ROOT, "returns")
 files <- unlist(lapply(args, function(a) if (dir.exists(a))
   list.files(a, pattern = "\\.csv$", full.names = TRUE, recursive = TRUE) else a))
 if (!length(files)) stop("no export CSVs found in: ", paste(args, collapse = ", "))
-OUT <- Sys.getenv("REVIEW_OUT", file.path(ROOT, "output", "reviews")); dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
+OUT <- Sys.getenv("REVIEW_OUT", file.path("pathology_review_app", "output", "reviews")); dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 
 rec <- rbindlist(lapply(files, function(f) fread(f, colClasses = "character", encoding = "UTF-8")[, src_file := basename(f)]),
                  fill = TRUE)

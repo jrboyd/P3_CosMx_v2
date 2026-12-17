@@ -37,10 +37,10 @@ OUTPUTS in <OUT>:
   he_cosmx_viewer.html     self-contained viewer (no network). Labels use aliases, never accessions.
 PHI: never read the NDPI macro page (magnification tag -1; it shows the patient's name).
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+    cd "$P3_ROOT"
     sbatch --cpus-per-task=8 --mem=24G --time=2:00:00 --output=logs/51_reg_%j.out --error=logs/51_reg_%j.err \
       --wrap="/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python -I \
-      ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/51_he_coarse_register.py output/51_he_registration [smoke]"
+      $P3_CODE/scripts/51_he_coarse_register.py output/51_he_registration [smoke]"
 """
 import base64
 import csv
@@ -59,7 +59,7 @@ from scipy.signal import fftconvolve
 
 cv2.setNumThreads(1)
 OUT, SMOKE = None, False   # set by main(); the module is also imported by step 52 for its fitting functions
-DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+DATA = os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 INV = DATA + "/output/50_he_inventory/he_scan_inventory.csv"
 SCANS = "/netfiles/volaric_research/DLBCL_EBV_detection/image_files/HE_and_other_scans"
 TIFF = "/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/{}.ome.tiff"

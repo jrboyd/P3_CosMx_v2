@@ -4,11 +4,12 @@
 # output/53_ihc_pilot_smoke. "skipreg" reuses an existing registration. "chain" re-registers the 2024 slides to
 # their sister level A1 H&E L21 (chain stage), then re-runs cells for those three slides only, then bins.
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/53_submit.sh [smoke] [skipreg]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/53_submit.sh [smoke] [skipreg]
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 S=$REPO/scripts/53_ihc_pilot.py
 cd "$DATA"; mkdir -p logs

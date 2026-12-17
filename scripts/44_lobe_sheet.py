@@ -11,7 +11,7 @@ Label: lobes, reader score, depth0, nuclear area (um^2).
 
 INTERNAL ONLY -- never show to the reviewer (it carries scores and selection).
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+    cd "$P3_ROOT"
     sbatch ~/repos/.../scripts/sbatch/run_python.sh ~/repos/.../scripts/44_lobe_sheet.py
 """
 import csv

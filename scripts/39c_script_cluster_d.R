@@ -32,7 +32,7 @@
 ##
 ## n = 1 patient, one reader; 93 adequate IB1 candidates. Descriptive.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=64G --cpus-per-task=8 --time=4:00:00 ~/repos/.../scripts/sbatch/run_rscript.sh \
 ##     ~/repos/.../scripts/39c_script_cluster_d.R [smoke]
 ## ============================================================================

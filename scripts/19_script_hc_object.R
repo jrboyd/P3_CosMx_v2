@@ -68,7 +68,7 @@ suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); library(scPearsonPCA)
   setDTthreads(1)
 })
-if (!file.exists("output/16_regions/cells_meta_all.csv.gz")) stop("run from the project root", call.=FALSE)
+if (!file.exists("output/16_regions/cells_meta_all.csv.gz")) stop("run from the data folder (cd \"$P3_ROOT\")", call.=FALSE)
 
 IMPORT   <- "output/01_import_v1"
 OUT      <- "output/19_celltypes"

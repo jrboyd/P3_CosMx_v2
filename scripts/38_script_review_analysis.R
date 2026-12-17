@@ -1,6 +1,6 @@
 ## Step 38: what the pathologist review (round 1, full217 bundle) says.
 ##
-##   run from the DATA folder (cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2):
+##   run from the DATA folder (cd "$P3_ROOT"):
 ##   sbatch scripts/sbatch/... -- see scripts/sbatch/38_submit.sh, which runs the ingest,
 ##   this script and the report render as one chain.
 ##

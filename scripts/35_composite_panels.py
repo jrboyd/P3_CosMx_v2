@@ -32,11 +32,12 @@ import pyvips
 import tifffile
 import zarr
 
-spec = importlib.util.spec_from_file_location("rp", "scripts/15_roi_pngs.py")
+HERE = os.path.dirname(os.path.abspath(__file__))   # sibling scripts load from the clone, not the cwd
+spec = importlib.util.spec_from_file_location("rp", os.path.join(HERE, "15_roi_pngs.py"))
 rp = importlib.util.module_from_spec(spec); spec.loader.exec_module(rp)
-spec2 = importlib.util.spec_from_file_location("np34", "scripts/34_nuclear_in_polygon.py")
+spec2 = importlib.util.spec_from_file_location("np34", os.path.join(HERE, "34_nuclear_in_polygon.py"))
 np34 = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(np34)
-spec3 = importlib.util.spec_from_file_location("r29", "scripts/29_bright_cell_rois.py")
+spec3 = importlib.util.spec_from_file_location("r29", os.path.join(HERE, "29_bright_cell_rois.py"))
 r29 = importlib.util.module_from_spec(spec3); spec3.loader.exec_module(r29)
 
 OUT, SAMP, THR, PART = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]

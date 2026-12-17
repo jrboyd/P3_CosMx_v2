@@ -8,15 +8,15 @@
 # Step 40: per-cell z-plane distribution of transcripts (grazing-cut test for step 38).
 #   select (R) -> one awk pass per sample over the tx file, in parallel -> analyze (R)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/40_submit_zplane.sh [smoke]
+#   cd "$P3_ROOT"
+#   sbatch $P3_CODE/scripts/sbatch/40_submit_zplane.sh [smoke]
 #
 # smoke reads only the first 3M lines of each tx file (FOVs 1-4 or so), so most selected cells
 # have no transcripts in it -- it exercises the code, not the numbers.
 set -euo pipefail
 . "$HOME/.config/repos-env.sh"
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 cd "$DATA"; mkdir -p logs
 export R_LIBS_USER=/gpfs1/home/j/r/jrboyd/R/x86_64-pc-linux-gnu-library/4.5
 RS=/gpfs1/sw/rh9/pkgs/stacks/gcc/13.3.0/R/4.5.1/bin/Rscript

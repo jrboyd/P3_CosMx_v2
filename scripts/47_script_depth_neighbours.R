@@ -40,7 +40,7 @@
 ##      Context: candidates vs reviewed controls, sources vs paired dim controls (FOV bootstrap).
 ##   H3 size vs density: score ~ log area + log density (vendor area); each coefficient with a cell
 ##      bootstrap CI. Variance split of log depth0 into area and density in candidates and sources.
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=32G scripts/sbatch/run_rscript.sh scripts/47_script_depth_neighbours.R
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(BPCells); library(Matrix) })

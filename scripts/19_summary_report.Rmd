@@ -18,12 +18,13 @@ output:
 ---
 
 ```{r setup, include=FALSE}
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", dpi = 110)
-knitr::opts_knit$set(root.dir = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"))
 suppressPackageStartupMessages({library(data.table); library(ggplot2); library(knitr)})
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 ## Guarded reads, as in steps 13 and 16: a missing intermediate degrades one block, never
 ## the render. Everything unavailable is listed in the appendix.
 MISSING <- character()
@@ -246,7 +247,7 @@ types visible when B reaches 89% of a bin in RB1.
 
 # Methods
 
-```{r methods-child, child="scripts/lib/methods_notes.Rmd"}
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
 ```
 
 # Appendix: inputs not found at render time

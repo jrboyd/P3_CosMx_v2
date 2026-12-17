@@ -29,10 +29,10 @@
 ##             plus the cross-tabulation against arm A's clusters and their ARI.
 ##
 ##   Run after step 39 (reads its cells.csv.gz):
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=64G --cpus-per-task=8 --time=8:00:00 [--dependency=afterok:<step39 job>] \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/39b_script_insitutype.R [smoke]
+##     $P3_CODE/scripts/sbatch/run_rscript.sh \
+##     $P3_CODE/scripts/39b_script_insitutype.R [smoke]
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(Matrix); library(InSituType); library(ggplot2) })
 

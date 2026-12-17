@@ -23,6 +23,7 @@
 ##          scripts/sbatch/run_rscript.sh scripts/16_script_cell_meta.R
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(data.table); setDTthreads(1)
 })
@@ -33,7 +34,7 @@ QC_F    <- "output/02_spatial_QC/qc_spatial_cells.csv.gz"
 OUT     <- "output/16_regions"
 OUT_F   <- file.path(OUT, "cells_meta_all.csv.gz")
 
-if (!file.exists("scripts/lib/cluster_labels.R")) stop("run from the project root", call. = FALSE)
+if (!file.exists(file.path(REPO, "scripts/lib/cluster_labels.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
 if (!file.exists(QC_F)) stop("missing ", QC_F, call. = FALSE)
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 

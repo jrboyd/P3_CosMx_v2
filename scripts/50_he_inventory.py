@@ -12,7 +12,7 @@ The case roles (alias table, see ALIASES) were set by eye on 2026-12-13 from the
 outlines; see docs/claude/images_and_coords.md ("H&E and IHC scans") for the evidence and what is open.
 
     <cellpose env python> -I scripts/50_he_inventory.py <OUT>
-    OUT = /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2/output/50_he_inventory
+    OUT = $P3_ROOT/output/50_he_inventory
 Header and low-resolution reads only: ~1 min, ~1.1 GB RSS, one core (fits the login-node limit).
 """
 import csv
@@ -30,7 +30,7 @@ MAG_TAG, SRC_TAG = 65421, 65427  # Hamamatsu NDPI: magnification (-1 macro, -2 m
 
 # Case accessions are patient identifiers and stay OUT of git: the alias table lives in the data folder
 # (accession, alias, timepoint, cosmx_sample, match, source_block). Roles were read from the slide labels.
-ALIASES = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2/input/he_case_aliases.csv"
+ALIASES = os.path.join(os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"), "input/he_case_aliases.csv")
 ACCESSIONS = {r["accession"]: r for r in csv.DictReader(open(ALIASES))}
 ACCESSIONS["CosMx"] = dict(alias="cosmx_HE", timepoint="sections cut 2025-12-12 for the CosMx run (UW Mantis lab)",
                            cosmx_sample="", match="the CosMx slides' H&E (same section or serial: not yet known)",

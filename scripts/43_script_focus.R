@@ -32,8 +32,8 @@
 ##       (+ FOV log R): does depth's coefficient (1.46 in step 38) shrink? Controls the same.
 ##       Adequacy (all IB1 reviewed) ~ log R.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-##   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/43_submit_focus.sh [smoke]
+##   cd "$P3_ROOT"
+##   bash $P3_CODE/scripts/sbatch/43_submit_focus.sh [smoke]
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
 args  <- commandArgs(trailingOnly = TRUE)

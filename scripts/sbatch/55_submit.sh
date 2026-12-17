@@ -5,11 +5,12 @@
 # Container and weights: /gpfs1/pi/avolaric/files_jrboyd/envs/tiatoolbox (copied 2026-12-14 from
 # ghule_neighborhoods' bigdata/, where it was set up and validated; TIAToolbox 2.1.3, hovernet_fast-pannuke).
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh [smoke]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/55_submit.sh [smoke]
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 TIA=/gpfs1/pi/avolaric/files_jrboyd/envs/tiatoolbox
 S=$REPO/scripts/55_he_classes.py

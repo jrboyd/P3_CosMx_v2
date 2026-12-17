@@ -22,10 +22,11 @@
 ## Usage: Rscript scripts/16_script_celltype_pseudobulk.R [tier]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); setDTthreads(1)
 })
-if (!file.exists("scripts/lib/lineage.R")) stop("run from the project root", call. = FALSE)
+if (!file.exists(file.path(REPO, "scripts/lib/lineage.R"))) stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)", call. = FALSE)
 args <- commandArgs(trailingOnly = TRUE)
 TIER <- if (length(args) >= 1) args[1] else "strict"
 

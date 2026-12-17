@@ -4,7 +4,7 @@
 ## Runs on the login node: <= 1 CPU, well under 4 GB, no readRDS of any project
 ## Seurat object, no TIFF access. V3 is the expensive one at ~90 s.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   R_LIBS_USER=/gpfs1/home/j/r/jrboyd/R/x86_64-pc-linux-gnu-library/4.5 \
 ##     /gpfs1/sw/rh9/pkgs/stacks/gcc/13.3.0/R/4.5.1/bin/Rscript --vanilla \
 ##     scripts/sbatch/verify_cosmx_tiff.R
@@ -18,11 +18,12 @@
 ## Pass `only=V3` (or a comma list) as an argument to run a subset.
 ## ============================================================================
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root: cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2",
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)",
        call. = FALSE)
 
-LIB    <- "scripts/lib/cosmx_tiff.R"
+LIB    <- file.path(REPO, "scripts/lib/cosmx_tiff.R")
 V1_DIR <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx"
 V1_POS <- file.path(V1_DIR, "fov_positions.csv")
 FLAT   <- "/netfiles/volaric_research/DLBCL/CosMx/export1/flatFiles/%s/%s_metadata_file.csv.gz"
@@ -78,7 +79,7 @@ run("V1", function() {
             grepl("round((d$Y_mm - ymin) / COSMX_MM_PER_PX)", src, fixed = TRUE)) == 2L)
 
   ## the instrument constant is duplicated in 02_spatial_QC.R on purpose; keep in sync
-  qc <- readLines("scripts/02_spatial_QC.R", warn = FALSE)
+  qc <- readLines(file.path(REPO, "scripts/02_spatial_QC.R"), warn = FALSE)
   check("02_spatial_QC.R agrees on 4256", any(grepl("FOV_PX\\s*<-\\s*4256L", qc)))
 })
 

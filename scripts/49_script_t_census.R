@@ -37,7 +37,7 @@
 suppressPackageStartupMessages({ library(data.table) })
 args <- commandArgs(trailingOnly = TRUE)
 MODE <- args[1]; SMOKE <- "smoke" %in% args
-REPO <- "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2"
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 OUT <- if (SMOKE) "output/49_t_census_smoke" else "output/49_t_census"
 dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
 SLIDE <- c(IB1 = 2L, RB1 = 1L)                     # c_2_ is IB1, c_1_ is RB1 (CLAUDE.md conventions)

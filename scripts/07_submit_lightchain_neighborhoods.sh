@@ -6,7 +6,7 @@
 ## FILTER object and writes output/07_lightchain/. Run this before
 ## scripts/07_submit_lightchain_views.sh, which renders image views of the result.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   scripts/07_submit_lightchain_neighborhoods.sh           # IB1
 ##   scripts/07_submit_lightchain_neighborhoods.sh IB1 RB1   # both samples
 ##
@@ -18,17 +18,19 @@
 ## step-04 version ran on 128G against 400k cells.
 ## ============================================================================
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 
-cd "$(dirname "$0")/.."
-[[ -f scripts/lib/cosmx_tiff.R ]] || { echo "run from the project root" >&2; exit 1; }
+cd "$P3_ROOT"
+[[ -f $REPO/scripts/lib/cosmx_tiff.R ]] || { echo "cannot find the code clone: set P3_CODE" >&2; exit 1; }
 
 SAMPLES=("$@")
 [[ ${#SAMPLES[@]} -gt 0 ]] || SAMPLES=(IB1)
 
 for S in "${SAMPLES[@]}"; do
   sbatch --mem=200G --cpus-per-task=2 --time=4:00:00 --job-name="lcnb-$S" \
-    scripts/sbatch/run_rscript.sh \
-    scripts/07_script_lightchain_neighborhoods.R "$S"
+    $REPO/scripts/sbatch/run_rscript.sh \
+    $REPO/scripts/07_script_lightchain_neighborhoods.R "$S"
 done
 
 echo

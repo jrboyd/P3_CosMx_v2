@@ -5,7 +5,9 @@
 ##   scripts/31_submit_radial_cd45.sh            # full run, 500 + 500 cells
 ##   scripts/31_submit_radial_cd45.sh smoke      # 12 + 12 cells, separate output dir
 set -euo pipefail
-cd "$(dirname "$0")/.."
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+cd "$P3_ROOT"
 SMOKE="${1:-}"
 OUT="output/31_radial_cd45${SMOKE:+_smoke}"
 TIFF=/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/IB1.ome.tiff
@@ -14,11 +16,11 @@ TIFF=/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/IB1.ome.tiff
 mkdir -p logs
 J1=$(sbatch --parsable --mem=16G --time=0:30:00 --job-name=s31sel \
   --output=logs/31_select_%j.out --error=logs/31_select_%j.err \
-  scripts/sbatch/run_rscript.sh scripts/31_script_radial_cd45.R select $SMOKE)
+  $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/31_script_radial_cd45.R select $SMOKE)
 J2=$(sbatch --parsable --dependency=afterok:$J1 --mem=8G --time=3:00:00 --job-name=s31prof \
   --output=logs/31_profile_%j.out --error=logs/31_profile_%j.err \
-  scripts/sbatch/run_python.sh scripts/31_radial_cd45_profiles.py "$OUT")
+  $REPO/scripts/sbatch/run_python.sh $REPO/scripts/31_radial_cd45_profiles.py "$OUT")
 J3=$(sbatch --parsable --dependency=afterok:$J2 --mem=16G --time=0:30:00 --job-name=s31ana \
   --output=logs/31_analyze_%j.out --error=logs/31_analyze_%j.err \
-  scripts/sbatch/run_rscript.sh scripts/31_script_radial_cd45.R analyze $SMOKE)
+  $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/31_script_radial_cd45.R analyze $SMOKE)
 echo "select $J1 -> profile $J2 -> analyze $J3   (output: $OUT)"

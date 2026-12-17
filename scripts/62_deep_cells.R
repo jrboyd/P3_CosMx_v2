@@ -1,9 +1,9 @@
 ## Step 62: what kinds of DEEP cells are there? (depth0 = nCount_RNA - CCL17/CCL22 counts)
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch --mem=48G --time=2:00:00 \
+##   cd "$P3_ROOT" && sbatch --mem=48G --time=2:00:00 \
 ##     --output=logs/62_%j.out --error=logs/62_%j.err \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/62_deep_cells.R [smoke]
+##     $P3_CODE/scripts/sbatch/run_rscript.sh \
+##     $P3_CODE/scripts/62_deep_cells.R [smoke]
 ##
 ## The round-1 reader's score follows depth (steps 38-47), and round 2 needs deep dim controls (open items 6, 8), but
 ## the deep tail itself was never described. Per slide, on the step-16 matched-tier table (all cells, defect ones
@@ -20,9 +20,10 @@
 ##    call is descriptive.
 ## Writes output/62_deep_cells[_smoke]/: depth_by_group.csv, why_deep.csv, deep_types.csv, deep_type_markers.csv,
 ## deep_cells.csv.gz, qa/umap_<samp>.png, verdict.txt.
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({ library(data.table); library(BPCells); library(igraph); library(RANN); library(irlba); library(uwot) })
 setDTthreads(1)
-source(file.path(Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2"), "scripts/lib/cluster_labels.R"))
+source(file.path(REPO, "scripts/lib/cluster_labels.R"))
 SMOKE <- "smoke" %in% commandArgs(TRUE)
 OUT <- paste0("output/62_deep_cells", if (SMOKE) "_smoke" else "")
 dir.create(file.path(OUT, "qa"), recursive = TRUE, showWarnings = FALSE)

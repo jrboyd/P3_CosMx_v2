@@ -2,14 +2,15 @@
 # Step 48 (tier 2): pixel-level seeded resegmentation.
 #   prep (R) -> extract transcripts from the netfiles tx file (awk, ~15 min) -> segment (Python, CPU
 #   array over FOVs) -> analyze (R: lldist fit tests, T1).
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/48_submit_pixel_units.sh [smoke] [noextract]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/48_submit_pixel_units.sh [smoke] [noextract]
 # smoke: 2 FOVs, reusing the full run's extracted transcripts (output/48_pixel_units/tx), so run the full
 # prep + extract first. noextract: skip prep and extraction (tx already extracted).
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2; mkdir -p logs
+cd "$P3_ROOT"; mkdir -p logs
 SMOKE=""; EXTRACT=1
 for a in "$@"; do case $a in smoke) SMOKE=smoke ;; noextract) EXTRACT=0 ;; esac; done
 RR="$REPO/scripts/sbatch/run_rscript.sh"; R48="$REPO/scripts/48_script_pixel_units.R"

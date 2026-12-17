@@ -21,8 +21,8 @@ and endothelium; it is NOT an HRS or lymphoma-cell count until checked against t
 
 PHI: tissue pyramid only. Slides named by case / block / level, never by file name.
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-    bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh [smoke]
+    cd "$P3_ROOT"
+    bash $P3_CODE/scripts/sbatch/55_submit.sh [smoke]
 """
 import csv
 import importlib.util

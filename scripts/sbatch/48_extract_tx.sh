@@ -8,6 +8,7 @@
 # <OUT>/tx/fov_<fov>.csv  (cell_ID, x_local_px, y_local_px, target). One pass over the netfiles tx file.
 #   sbatch --output=logs/48_tx_%j.out --error=logs/48_tx_%j.err 48_extract_tx.sh <OUT>   (from the data folder)
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
 OUT=$1; mkdir -p "$OUT/tx"; rm -f "$OUT"/tx/fov_*.csv
 zcat input/CosMx/export1/flatFiles/IB1/IB1_tx_file.csv.gz | awk -F, -v D="$OUT/tx" '
   NR==FNR { n[$1]++; X0[$1, n[$1]] = $2; X1[$1, n[$1]] = $3; Y0[$1, n[$1]] = $4; Y1[$1, n[$1]] = $5; next }

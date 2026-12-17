@@ -11,10 +11,10 @@ plus the calibration (nucleus density vs CosMx DNA nuclei, Spearman, shift-null 
 
 PHI: tissue pyramid pages only (step 53's loader); slides named by alias / block / stain.
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+    cd "$P3_ROOT"
     sbatch --mem=16G --time=1:00:00 --output=logs/53b_%j.out --error=logs/53b_%j.err \
       --wrap="/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python -I \
-              ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/53b_registration_page.py"
+              $P3_CODE/scripts/53b_registration_page.py"
 """
 import base64
 import csv
@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2/output/53_ihc_pilot"
+OUT = os.path.join(os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"), "output/53_ihc_pilot")
 sys.argv = [sys.argv[0], OUT, "page"]                       # step 53 reads OUT / STAGE from argv at import
 spec = importlib.util.spec_from_file_location("s53", os.path.join(HERE, "53_ihc_pilot.py"))
 s53 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s53)

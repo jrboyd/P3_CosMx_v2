@@ -3,16 +3,17 @@
 #   fovs (R) -> Cellpose nuclei (GPU array over FOVs) -> build (R: units with Cellpose nucleus ownership,
 #   random-merge nulls, rings) -> analyze (R: BPCells counts, F1-F4, G1, T1) -> QA sheet (Python)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/45_submit_hrs_units.sh [smoke]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/45_submit_hrs_units.sh [smoke]
 #   ... 45_submit_hrs_units.sh dim [smoke]   dimmer seeds (20-49): build -> analyze only, reusing the
 #                                            >= 50 run's Cellpose nuclei (output/45_hrs_units_dim)
 # Needs the Cellpose env: scripts/setup_cellpose_env.sh (login node, once).
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
-[[ -x $CPY ]] || { echo "no Cellpose env: run scripts/setup_cellpose_env.sh on a login node" >&2; exit 1; }
+[[ -x $CPY ]] || { echo "no Cellpose env: run $REPO/scripts/setup_cellpose_env.sh on a login node" >&2; exit 1; }
 cd "$DATA"; mkdir -p logs
 if [[ "${1:-}" == "dim" ]]; then
   SM="${2:-}"; RR="$REPO/scripts/sbatch/run_rscript.sh"; R45="$REPO/scripts/45_script_hrs_units.R"

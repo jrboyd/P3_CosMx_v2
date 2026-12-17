@@ -39,7 +39,7 @@ from PIL import Image, ImageDraw
 from scipy import stats
 from scipy.spatial import cKDTree
 
-REPO = os.environ.get("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO = os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 OUT, S58 = sys.argv[1], sys.argv[2]
 _argv = sys.argv[:]
 sys.argv = [sys.argv[0], OUT, "none"]

@@ -3,12 +3,13 @@
 #   measure every Cellpose nucleus (Python, CPU array over FOVs) -> R tests (gate L0, A reader,
 #   B sources vs controls, C RNA vs form). Needs step 45's >= 50 run; uses the dim run if present.
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/46_submit_nuclear_form.sh [smoke] [after=<jobid>]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/46_submit_nuclear_form.sh [smoke] [after=<jobid>]
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2; mkdir -p logs
+cd "$P3_ROOT"; mkdir -p logs
 SMOKE=""; DEP=""
 for a in "$@"; do case $a in smoke) SMOKE=smoke ;; after=*) DEP=":${a#after=}" ;; esac; done
 OUT=output/46_nuclear_form; NT=8; NTOT=8

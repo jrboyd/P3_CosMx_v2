@@ -27,8 +27,8 @@
 ##       depth (q < 0.1) and (c) the depth coefficient falls by >= 1/3 with it in.
 ##   n = 89 gives ~80% power for a partial correlation of ~0.3; a null here bounds, it does not close.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-##   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/44_submit_nuclear.sh
+##   cd "$P3_ROOT"
+##   bash $P3_CODE/scripts/sbatch/44_submit_nuclear.sh
 ## ============================================================================
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE); MODE <- args[1]

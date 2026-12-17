@@ -23,8 +23,9 @@
 ##                   depend on which cells were reviewed or on the bundle size.
 ##
 ## Repeats and the blinded order are assigned in stage 3, after image QC.
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressMessages(library(data.table))
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 
 SIZE <- if (length(commandArgs(TRUE))) commandArgs(TRUE)[1] else "test"
 DESIGN <- list(

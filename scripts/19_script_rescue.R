@@ -49,6 +49,7 @@
 ## Usage: sbatch --mem=300G --cpus-per-task=4 --time=12:00:00 \
 ##          scripts/sbatch/run_rscript.sh scripts/19_script_rescue.R
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); library(scPearsonPCA)
   library(BiocNeighbors); setDTthreads(2)
@@ -189,7 +190,7 @@ res <- ct[res, on=.(cell_id)]
 res <- md[, .(cell_id, samp, is_defect, tier_matched, nCount_RNA)][res, on=.(cell_id)]
 
 FAMS <- names(LINEAGE_SETS_COARSE <- NULL) # placeholder replaced below
-source("scripts/lib/lineage.R"); FAMS <- names(LINEAGE_SETS_COARSE)
+source(file.path(REPO, "scripts/lib/lineage.R")); FAMS <- names(LINEAGE_SETS_COARSE)
 map <- c(B="B cell", T="T cell", NK="NK cell", myeloid="Myeloid", endo="Endothelial",
          fibro="Stromal/FDC", PC="Plasma cell")
 gb <- res[lineage16 %in% FAMS & !is.na(celltype_projected)]

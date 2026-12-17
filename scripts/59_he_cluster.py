@@ -32,7 +32,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.spatial import cKDTree
 
-REPO = os.environ.get("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO = os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 NUC, SCR, RAD = sys.argv[1], sys.argv[2], float(sys.argv[3])
 SMOKE = len(sys.argv) > 4 and sys.argv[4] == "smoke"
 TAG = "_smoke" if SMOKE else ""

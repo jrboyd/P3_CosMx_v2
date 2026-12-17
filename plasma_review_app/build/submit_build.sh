@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build a plasma-cell review bundle end to end, as a chain of SLURM jobs.
 #
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/plasma_review_app/build/submit_build.sh test   # 48 cells + 4 repeats
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/plasma_review_app/build/submit_build.sh full   # 160 cells + 16 repeats
+#   bash $P3_CODE/plasma_review_app/build/submit_build.sh test   # 48 cells + 4 repeats
+#   bash $P3_CODE/plasma_review_app/build/submit_build.sh full   # 160 cells + 16 repeats
 #
 # Runs from anywhere: code is read from the ~/repos clone (REPO), data is read and tiles/bundles
 # are written in the data folder (DATA). The key goes to REPO/plasma_review_app/keys/ (commit it).
@@ -12,9 +12,9 @@
 set -euo pipefail
 SIZE="${1:-test}"
 . "$HOME/.config/repos-env.sh"
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-export P3_REPO="$REPO"
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
+export P3_CODE="$REPO"
 export PC_APP_DIR="$REPO/plasma_review_app"
 export PC_APP_OUT="$DATA/plasma_review_app/output"
 cd "$DATA"

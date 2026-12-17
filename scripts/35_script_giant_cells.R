@@ -46,6 +46,7 @@
 ##
 ##   scripts/35_submit_giant_cells.sh [smoke]
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages(library(data.table))
 args  <- commandArgs(trailingOnly = TRUE)
 MODE  <- args[1]
@@ -79,7 +80,7 @@ SET_OF <- setNames(rep(names(SETS), lengths(SETS)), TEST)
 
 ## ============================================================================ select
 if (MODE == "select") {
-  source("scripts/lib/cosmx_tiff.R")
+  source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
   src <- fread("output/29_bright_cells/source_cells.csv.gz")
   reg <- fread(cmd = "zcat output/16_regions/matched/cell_regions.csv.gz",
                select = c("cell_id", "samp", "is_defect", "tier_matched", "nCount_RNA"))

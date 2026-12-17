@@ -5,11 +5,12 @@
 # ghule_neighborhoods' bigdata/, where they were set up and validated; NO Hugging Face token copied: the weights
 # are cached and jobs run with HF_HUB_OFFLINE=1).
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/56_submit.sh [smoke]
+#   cd "$P3_ROOT"
+#   bash $P3_CODE/scripts/sbatch/56_submit.sh [smoke]
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 CPY=/gpfs1/pi/avolaric/files_jrboyd/envs/cellpose/bin/python
 HO=/gpfs1/pi/avolaric/files_jrboyd/envs/hoptimus
 S=$REPO/scripts/56_hoptimus.py

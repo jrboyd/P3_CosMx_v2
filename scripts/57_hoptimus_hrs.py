@@ -33,8 +33,8 @@ from PIL import Image, ImageDraw
 from scipy import stats
 from scipy.spatial import cKDTree
 
-DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
-REPO = os.environ.get("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+DATA = os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+REPO = os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 OUT = sys.argv[1]
 O56 = os.path.join(DATA, "output", "56_hoptimus")
 SCRATCH = "/gpfs2/scratch/jrboyd/P3_CosMx_v2/56_patches"

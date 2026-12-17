@@ -17,7 +17,7 @@
 ##
 ## Streaming, constant memory, one CPU -- safe on the login node.
 ##
-## Usage: bash scripts/18_script_centroids.sh IB1
+## Usage: bash $P3_CODE/scripts/18_script_centroids.sh IB1
 ## ============================================================================
 set -euo pipefail
 S="${1:?usage: $0 <IB1|RB1>}"

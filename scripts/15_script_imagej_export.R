@@ -24,14 +24,15 @@
 ## Usage: Rscript scripts/15_script_imagej_export.R [sample] [radius_um] [qc_mode]
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(data.table)
 })
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root: cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2",
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)",
        call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 
 args    <- commandArgs(trailingOnly = TRUE)
 SAMPLE  <- if (length(args) >= 1) args[1] else "IB1"

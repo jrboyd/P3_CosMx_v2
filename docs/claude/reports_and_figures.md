@@ -5,6 +5,9 @@ Detail behind the index in `CLAUDE.md` (split out 2026-12-07). Maintain it here,
 ## Reports
 
 **Cross-project reviews live in `reports/`, not in the numbered `output/NN_*` namespace.**
+The HTML is in the DATA folder, `$P3_ROOT/reports/manuscript_plan.html` (untracked since
+2026-12-17: report HTML is not committed); its markdown companion `reports/MANUSCRIPT_PLAN.md`
+is in git. Edit the HTML there, not in the clone.
 `reports/manuscript_plan.html` (+ `MANUSCRIPT_PLAN.md`) is the manuscript-readiness review:
 what is established, the remaining gaps, a draft abstract and a figure list. **Revised
 2026-09-08.** Four of the original eight gaps are closed (G1 by steps 24+24b, G4 by step 22,

@@ -80,6 +80,7 @@
 ## The neighbourhood table's own x/y/span_mm are used only as a cross-check.
 ## ============================================================================
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 2L)
   stop("Usage: Rscript scripts/07_script_lightchain_views.R <sample_id> <radius_um> [n_each] [focus_xy]",
@@ -91,10 +92,10 @@ FOCUS_XY  <- if (length(args) >= 4) as.numeric(strsplit(args[4], ",")[[1]]) else
 if (!is.null(FOCUS_XY) && length(FOCUS_XY) != 2L)
   stop("focus_xy must be \"x,y\" in slide mm", call. = FALSE)
 
-if (!file.exists("scripts/lib/cosmx_tiff.R"))
-  stop("run from the project root: cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2",
+if (!file.exists(file.path(REPO, "scripts/lib/cosmx_tiff.R")))
+  stop("cannot find the code clone: set P3_CODE (see CLAUDE.md)",
        call. = FALSE)
-source("scripts/lib/cosmx_tiff.R")
+source(file.path(REPO, "scripts/lib/cosmx_tiff.R"))
 suppressPackageStartupMessages({
   library(ggplot2)
   library(patchwork)

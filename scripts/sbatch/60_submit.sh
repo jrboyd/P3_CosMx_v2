@@ -1,7 +1,7 @@
 #!/bin/bash
 # Step 60: KRONOS2 cell embeddings from IB1's own CosMx morphology images -> lineage positive control.
 # crops (cellpose env, CPU) -> embed (kronos2 env, Hopper GPU, offline) -> analyse (cellpose env, CPU).
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && bash <repo>/scripts/sbatch/60_submit.sh [smoke|hrs|drivers|dose]
+#   cd "$P3_ROOT" && bash <repo>/scripts/sbatch/60_submit.sh [smoke|hrs|drivers|dose]
 #   smoke   -- 30 cells per lineage, separate output and scratch dirs
 #   hrs     -- the HRS cell set (step-39 pairs + round-1 review cells): crops -> embed -> hrs, drivers, dose
 #              (needs the lineage run first, for its PCA basis). With S60_SAMP=RB1: drivers and dose only.
@@ -10,9 +10,10 @@
 # S60_AFTER=<jobid> makes the analysis also wait for that job (e.g. the lineage embed it takes its PCA basis from).
 # S60_BOX=12 cuts a 12 um box (default 24) into its own dirs: output/60_kronos2_box12, scratch .../60_kronos2_box12.
 set -euo pipefail
-REPO=/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 SD=$REPO/scripts
-DATA=/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+DATA="$P3_ROOT"   # from ~/.config/repos-env.sh
 ENVS=/gpfs1/pi/avolaric/files_jrboyd/envs
 CPY=$ENVS/cellpose/bin/python; KPY=$ENVS/kronos2/bin/python
 SAMP=${S60_SAMP:-IB1}; BOX=${S60_BOX:-24}

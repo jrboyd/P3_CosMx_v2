@@ -21,8 +21,8 @@ output:
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
 suppressPackageStartupMessages({ library(data.table); library(knitr); library(ggplot2) })
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 knitr::opts_knit$set(root.dir = ROOT)
 O <- file.path(ROOT, "output")
 MISSING <- character()
@@ -342,13 +342,13 @@ if (!is.null(DT)) kb(DT[, .(metric, test, cluster, n, estimate = f2(estimate, 4)
 # Regenerating
 
 ```
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_segment.sh      # map seeds + Cellpose (GPU, ~3 min)
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_he.sh           # patches -> embed (Hopper) -> cluster 50/75/100
-S59_RMAX=150 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_segment.sh     # 330 um windows -> output/59_he_nuclei_r150
-S59_NUCSET=r150 bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/59_submit_he.sh 150   # its own embeddings; cluster + distance trends
-sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-  ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_59_summary.R
+cd "$P3_ROOT"
+bash $P3_CODE/scripts/sbatch/59_submit_segment.sh      # map seeds + Cellpose (GPU, ~3 min)
+bash $P3_CODE/scripts/sbatch/59_submit_he.sh           # patches -> embed (Hopper) -> cluster 50/75/100
+S59_RMAX=150 bash $P3_CODE/scripts/sbatch/59_submit_segment.sh     # 330 um windows -> output/59_he_nuclei_r150
+S59_NUCSET=r150 bash $P3_CODE/scripts/sbatch/59_submit_he.sh 150   # its own embeddings; cluster + distance trends
+sbatch --mem=8G --time=0:20:00 $P3_CODE/scripts/sbatch/run_rscript.sh \
+  $P3_CODE/scripts/sbatch/render_59_summary.R
 ```
 
 Embeddings and patches are on scratch (`/gpfs2/scratch/jrboyd/P3_CosMx_v2/59_he_nuclei`, and `59_he_nuclei_r150`). If scratch has been

@@ -18,8 +18,8 @@ STAGES (argv[2]); run from the data folder, OUT = output/56_hoptimus[_smoke]:
   analyse (cellpose env, CPU) -> see 56_hoptimus_analyse.py
 PHI: tissue pyramid only (series 0). Slides named by alias, never by file name.
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-    bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/56_submit.sh [smoke]
+    cd "$P3_ROOT"
+    bash $P3_CODE/scripts/sbatch/56_submit.sh [smoke]
 """
 import csv
 import importlib.util

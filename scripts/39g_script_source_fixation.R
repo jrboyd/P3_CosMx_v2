@@ -20,7 +20,7 @@
 ##             (c) within pairs: source minus its own control on 30 um burden, by the source's group --
 ##                 if low-information sources sit in damaged pockets of their bin, this is positive for them.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=16G --time=0:30:00 ~/repos/.../scripts/sbatch/run_rscript.sh ~/repos/.../scripts/39g_script_source_fixation.R
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })

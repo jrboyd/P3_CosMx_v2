@@ -1,9 +1,9 @@
 ## Step 61: two checks for the round-2 review design (pathology_review.md, open item 8).
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2 && sbatch --mem=32G --time=1:00:00 \
+##   cd "$P3_ROOT" && sbatch --mem=32G --time=1:00:00 \
 ##     --output=logs/61_%j.out --error=logs/61_%j.err \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/61_review_context.R
+##     $P3_CODE/scripts/sbatch/run_rscript.sh \
+##     $P3_CODE/scripts/61_review_context.R
 ##
 ## A. CONTEXT IN THE ROUND-1 TILE WINDOW. Step 59 found that the H&E around candidates differs from the H&E around
 ##    their controls (flat from 0 to 150 um), but the reader saw CosMx IF tiles (DNA, CD45, Membrane, PanCK), 150 um

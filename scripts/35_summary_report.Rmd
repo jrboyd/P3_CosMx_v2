@@ -16,11 +16,12 @@ output:
 ---
 
 ```{r setup, include=FALSE}
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
-knitr::opts_knit$set(root.dir = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+knitr::opts_knit$set(root.dir = Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"))
 suppressPackageStartupMessages({library(data.table); library(knitr)})
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 MISSING <- character()
 rd <- function(p, ...) { f <- file.path(ROOT, p)
   if (!file.exists(f)) { MISSING <<- c(MISSING, p); return(NULL) }
@@ -648,8 +649,8 @@ cid 3505 shows happens — is what the anchor-rule follow-up and a stain have to
 
 ```{r s8-data}
 ## the bundle's own key (item -> cell, stratum) and the step-29 source table; nothing typed in
-kf <- sort(list.files(file.path(ROOT, "pathology_review_app/keys"), pattern = "^P3HRS-full.*_key\\.csv$"))
-KEY <- if (length(kf)) rd(file.path("pathology_review_app/keys", tail(kf, 1)), colClasses = c(repeat_of = "character")) else NULL
+kf <- sort(list.files(file.path(REPO, "pathology_review_app/keys"), pattern = "^P3HRS-full.*_key\\.csv$"))
+KEY <- if (length(kf)) fread(file.path(REPO, "pathology_review_app/keys", tail(kf, 1)), colClasses = c(repeat_of = "character")) else NULL
 BUNDLE <- if (length(kf)) sub("_key\\.csv$", "", tail(kf, 1)) else "P3HRS-full (not built)"
 SRC <- rd("output/29_bright_cells/source_cells.csv.gz", select = c("samp", "chemo"))
 orig <- if (!is.null(KEY)) KEY[is.na(repeat_of) | repeat_of == ""] else NULL
@@ -884,5 +885,5 @@ if (length(MISSING)) cat("Artifacts not found at render time (sections depending
 ```
 </details>
 
-```{r methods-child, child="scripts/lib/methods_notes.Rmd"}
+```{r methods-child, child=file.path(REPO, "scripts/lib/methods_notes.Rmd")}
 ```

@@ -40,10 +40,10 @@
 ##
 ## Region is still the unit of inference (FOV bootstrap); n = 1 patient.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=64G --cpus-per-task=8 --time=4:00:00 \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/39_script_source_clusters.R [smoke]
+##     $P3_CODE/scripts/sbatch/run_rscript.sh \
+##     $P3_CODE/scripts/39_script_source_clusters.R [smoke]
 ## ============================================================================
 suppressPackageStartupMessages({
   library(data.table); library(Matrix); library(igraph)

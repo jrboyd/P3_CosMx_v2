@@ -35,8 +35,8 @@
 ##              transcript (step 45, chemokines excluded), both residualised on log depth and FOV
 ##              (within-FOV); FOV cluster bootstrap CI, BH within band. Tests "morphology-HRS-like and
 ##              RNA-HRS-like are different cells" on whole cells instead of polygons.
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-##   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/46_submit_nuclear_form.sh [smoke]
+##   cd "$P3_ROOT"
+##   bash $P3_CODE/scripts/sbatch/46_submit_nuclear_form.sh [smoke]
 ## ============================================================================
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE); SMOKE <- "smoke" %in% args

@@ -16,7 +16,7 @@
 ## Unassigned transcripts (cell_ID 0, CellComp "") cannot belong to a focal cell and are
 ## dropped by the cell-id filter automatically. They are 4.0% of the file.
 ##
-## Usage: sbatch --mem=8G --time=8:00:00 scripts/18_script_tx_extract.sh IB1
+## Usage: sbatch --mem=8G --time=8:00:00 $P3_CODE/scripts/18_script_tx_extract.sh IB1
 ## ============================================================================
 #SBATCH --job-name=18tx
 #SBATCH --nodes=1
@@ -27,6 +27,7 @@
 #SBATCH --output=logs/18tx_%j.out
 #SBATCH --error=logs/18tx_%j.err
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"; cd "$P3_ROOT"   # the data folder: relative paths resolve here
 S="${1:?usage: $0 <IB1|RB1>}"
 SRC="/netfiles/volaric_research/DLBCL/CosMx/export1/flatFiles/${S}/${S}_tx_file.csv.gz"
 IDS="output/18_leakage/${S}_extract_ids.txt"

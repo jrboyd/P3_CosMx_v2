@@ -34,14 +34,14 @@
 ##
 ## n = 1 patient; population contrasts, never per-cell calls (CLAUDE.md: leakage is unmeasurable per cell).
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=32G --cpus-per-task=2 --time=1:00:00 --job-name=39h --output=logs/39h_%j.out --error=logs/39h_%j.err \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-##     ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/39h_script_rosette_labelfree.R [smoke]
+##     $P3_CODE/scripts/sbatch/run_rscript.sh \
+##     $P3_CODE/scripts/39h_script_rosette_labelfree.R [smoke]
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(BPCells) })
 SMOKE <- "smoke" %in% commandArgs(TRUE)
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 source(file.path(REPO, "scripts/lib/lineage.R"))          # LINEAGE_SETS_COARSE
 OUT <- "output/39_source_clusters/rosette"; if (SMOKE) OUT <- file.path(OUT, "smoke")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)

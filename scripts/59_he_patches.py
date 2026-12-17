@@ -21,7 +21,7 @@ import cv2
 import numpy as np
 from scipy import ndimage
 
-REPO = os.environ.get("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO = os.environ.get("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 NUC, SCR = sys.argv[1], sys.argv[2]
 SMOKE = len(sys.argv) > 3 and sys.argv[3] == "smoke"
 TAG = "_smoke" if SMOKE else ""

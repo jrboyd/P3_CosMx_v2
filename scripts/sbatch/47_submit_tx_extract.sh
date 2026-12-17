@@ -10,10 +10,11 @@
 # per-molecule file on netfiles (one streaming pass, ~30-40 min). Negative / system-control probes dropped.
 # Output: output/47_depth_neighbours/tx_cells.csv.gz  (cell, x_local_px, y_local_px, z, target, CellComp)
 #
-#   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-#   sbatch ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/47_submit_tx_extract.sh
+#   cd "$P3_ROOT"
+#   sbatch $P3_CODE/scripts/sbatch/47_submit_tx_extract.sh
 set -euo pipefail
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2; mkdir -p logs output/47_depth_neighbours
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+cd "$P3_ROOT"; mkdir -p logs output/47_depth_neighbours
 OUT=output/47_depth_neighbours; S45=output/45_hrs_units
 { awk -F, 'NR > 1 {print $2}' $S45/seeds.csv
   awk -F, 'NR > 1 {split($3, a, ":"); print "c_2_" a[1] "_" a[2]}' $S45/controls.csv

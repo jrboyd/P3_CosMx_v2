@@ -32,11 +32,12 @@
 ## Usage: sbatch --mem=250G --cpus-per-task=2 --time=4:00:00 \
 ##          scripts/sbatch/run_rscript.sh scripts/19_script_b_discrepancy.R
 ## ============================================================================
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat); library(Matrix); library(data.table); library(ggplot2); library(RANN)
   setDTthreads(2)
 })
-source("scripts/lib/lineage.R")
+source(file.path(REPO, "scripts/lib/lineage.R"))
 OUT <- "output/19_celltypes"; FIG <- file.path(OUT,"figures")
 sc <- function(n,d){fwrite(d,file.path(OUT,n));cat("wrote",file.path(OUT,n),"\n")}
 sf <- function(n,p,w,h){ggsave(file.path(FIG,n),p,width=w,height=h,dpi=150,bg="#fcfcfb");cat("wrote",file.path(FIG,n),"\n")}

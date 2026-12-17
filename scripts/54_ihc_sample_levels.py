@@ -25,8 +25,8 @@ STAGES (argv[2]); run from the data folder, OUT = output/54_ihc_sample_levels[_s
 PHI: tissue pyramid pages only (series 0); never the macro / label page. Slides are named by case alias / block /
 stain (e.g. IB1_A1_CD3), never by file name (file names carry the case accession).
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-    bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/54_submit.sh [smoke]
+    cd "$P3_ROOT"
+    bash $P3_CODE/scripts/sbatch/54_submit.sh [smoke]
 """
 import csv
 import importlib.util

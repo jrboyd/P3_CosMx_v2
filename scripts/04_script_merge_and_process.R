@@ -20,6 +20,7 @@
 # are materialized for the quasipoisson PCA. Keep IN_DIR/OUT_DIR intact -- the
 # saved .Rds stores pointers into the BPCells stores.
 
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")  # code clone; data paths are relative to the cwd, $P3_ROOT
 suppressPackageStartupMessages({
   library(Seurat)
   library(BPCells)
@@ -56,7 +57,7 @@ dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 # Reuse step 3's helpers verbatim rather than copying them: evaluate ONLY the
 # top-level `name <- function(...)` definitions from that script, so none of its
 # side effects run (no reference load, no per-sample pipeline).
-STEP3 <- "scripts/03_script_filter_and_process.R"
+STEP3 <- file.path(REPO, "scripts/03_script_filter_and_process.R")
 local({
   n <- 0L
   for (e in parse(STEP3)) {

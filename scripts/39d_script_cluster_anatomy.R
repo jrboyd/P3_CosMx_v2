@@ -30,14 +30,14 @@
 ## n = 1 patient; descriptive. Leakage is real at population level but not measurable per cell
 ## (CLAUDE.md, closed avenues): read B-D as population contrasts, never as per-cell calls.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   sbatch --mem=32G --cpus-per-task=2 --time=1:00:00 ~/repos/.../scripts/sbatch/run_rscript.sh \
 ##     ~/repos/.../scripts/39d_script_cluster_anatomy.R
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(Matrix); library(ggplot2); library(patchwork) })
 OUT <- "output/39_source_clusters/cluster_anatomy"; dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 FLAT <- "input/CosMx/export1/flatFiles/IB1"
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 LABELS <- file.path(REPO, "scripts/lib/39_cluster_labels.csv")        # optional: final names for the figure
 H_CL <- 7L; N_GENES <- 200L; N_DOUBLET <- 2000L; HGRID <- seq(0, 1, by = 0.01)
 set.seed(3904)

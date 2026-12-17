@@ -10,7 +10,7 @@
 ##   scripts/07_submit_lightchain_neighborhoods.sh  -> output/07_lightchain/<S>/
 ##   scripts/09_submit_hierannot_bcell_call.sh      -> output/09_hierannot/<S>/
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
+##   cd "$P3_ROOT"
 ##   scripts/08_submit_ib1_hierannot_bcells.sh
 ##
 ## Memory: 08a peaked at 7 GB against the same 1.9 GB object, so 64G is already
@@ -18,9 +18,11 @@
 ## its control failure is itself the result that motivated step 09.
 ## ============================================================================
 set -euo pipefail
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
 
-cd "$(dirname "$0")/.."
-[[ -f scripts/lib/cosmx_tiff.R ]] || { echo "run from the project root" >&2; exit 1; }
+cd "$P3_ROOT"
+[[ -f $REPO/scripts/lib/cosmx_tiff.R ]] || { echo "cannot find the code clone: set P3_CODE" >&2; exit 1; }
 
 SAMPLES=("$@")
 [[ ${#SAMPLES[@]} -gt 0 ]] || SAMPLES=(IB1)
@@ -30,7 +32,7 @@ for S in "${SAMPLES[@]}"; do
     [[ -e "$need" ]] || { echo "missing $need" >&2; exit 1; }
   done
   sbatch --mem=64G --cpus-per-task=2 --time=3:00:00 --job-name="hab-$S" \
-    scripts/sbatch/run_rscript.sh scripts/08_script_ib1_hierannot_bcells.R "$S"
+    $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/08_script_ib1_hierannot_bcells.R "$S"
 done
 
 echo

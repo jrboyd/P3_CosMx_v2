@@ -3,7 +3,9 @@
 ## -> adjacency (python SLURM array, one FOV per task) -> analyze (R).
 ##   scripts/35_submit_giant_cells.sh [smoke]     # smoke: 6 FOVs per sample
 set -euo pipefail
-cd "$(dirname "$0")/.."
+. "$HOME/.config/repos-env.sh"   # P3_ROOT: the data folder
+REPO="${P3_CODE:-/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2}"; export P3_CODE="$REPO"
+cd "$P3_ROOT"
 SMOKE="${1:-}"
 OUT="output/35_giant_cells${SMOKE:+_smoke}"
 for s in IB1 RB1; do
@@ -15,7 +17,7 @@ mkdir -p logs "$OUT/polygons" "$OUT/adj"
 echo "select (waits)..."
 sbatch --wait --mem=48G --time=1:00:00 --job-name=s35sel \
   --output=logs/35_select_%j.out --error=logs/35_select_%j.err \
-  scripts/sbatch/run_rscript.sh scripts/35_script_giant_cells.R select $SMOKE
+  $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/35_script_giant_cells.R select $SMOKE
 N=$(($(wc -l < "$OUT/fov_list.csv") - 1))
 echo "FOVs to process: $N"
 
@@ -29,8 +31,8 @@ ls "$OUT/polygons" | wc -l
 
 J2=$(sbatch --parsable --array=0-$((N-1))%16 --mem=6G --time=0:30:00 --job-name=s35adj \
   --output=logs/35_adj_%A_%a.out --error=logs/35_adj_%A_%a.err \
-  scripts/sbatch/run_python.sh scripts/35_fov_adjacency.py "$OUT")
+  $REPO/scripts/sbatch/run_python.sh $REPO/scripts/35_fov_adjacency.py "$OUT")
 J3=$(sbatch --parsable --dependency=afterok:$J2 --mem=48G --time=4:00:00 --job-name=s35ana \
   --output=logs/35_analyze_%j.out --error=logs/35_analyze_%j.err \
-  scripts/sbatch/run_rscript.sh scripts/35_script_giant_cells.R analyze $SMOKE)
+  $REPO/scripts/sbatch/run_rscript.sh $REPO/scripts/35_script_giant_cells.R analyze $SMOKE)
 echo "adjacency array $J2 -> analyze $J3   (output: $OUT)"

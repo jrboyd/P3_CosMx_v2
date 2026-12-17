@@ -22,8 +22,8 @@ output:
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", dpi = 110)
 suppressPackageStartupMessages({ library(data.table); library(knitr); library(ggplot2) })
 setDTthreads(1)
-ROOT <- "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
-REPO <- Sys.getenv("P3_REPO", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
+ROOT <- Sys.getenv("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
+REPO <- Sys.getenv("P3_CODE", "/gpfs1/home/j/r/jrboyd/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2")
 knitr::opts_knit$set(root.dir = ROOT)
 O <- file.path(ROOT, "output")
 MISSING <- character()
@@ -319,12 +319,12 @@ if (!is.null(HN) && !is.null(HR)) {
 # Regenerating
 
 ```
-cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/54_submit.sh          # IHC: pieces -> tiles (GPU) -> summary
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh          # H&E: plan -> HoVer-Net (GPU) -> summary
-bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/55_submit.sh norm     # stain-normalised rerun
-sbatch --mem=8G --time=0:20:00 ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/run_rscript.sh \
-  ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/render_54_summary.R
+cd "$P3_ROOT"
+bash $P3_CODE/scripts/sbatch/54_submit.sh          # IHC: pieces -> tiles (GPU) -> summary
+bash $P3_CODE/scripts/sbatch/55_submit.sh          # H&E: plan -> HoVer-Net (GPU) -> summary
+bash $P3_CODE/scripts/sbatch/55_submit.sh norm     # stain-normalised rerun
+sbatch --mem=8G --time=0:20:00 $P3_CODE/scripts/sbatch/run_rscript.sh \
+  $P3_CODE/scripts/sbatch/render_54_summary.R
 ```
 
 ```{r missing, results="asis"}

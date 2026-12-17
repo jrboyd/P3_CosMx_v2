@@ -52,8 +52,8 @@
 ##   T1 reader (adequate IB1 candidates): score ~ log polygon depth, then + unit depth / capture /
 ##              d-likeness; a measure ABSORBS depth if depth's coefficient falls >= 1/3.
 ##
-##   cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-##   bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/45_submit_hrs_units.sh [smoke]
+##   cd "$P3_ROOT"
+##   bash $P3_CODE/scripts/sbatch/45_submit_hrs_units.sh [smoke]
 ## ============================================================================
 suppressPackageStartupMessages({ library(data.table); library(igraph) })
 args <- commandArgs(trailingOnly = TRUE); MODE <- args[1]; SMOKE <- "smoke" %in% args

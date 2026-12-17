@@ -37,8 +37,8 @@ true canvas). The H&E and the canvas ARRAY are each the mirror of slide-mm orien
 the two there is no mirror: det > 0 (a rotation, a scale of ~0.23/0.120 and a shift).
 PHI: only tissue pyramid pages are read (step 51's loader; never the macro page).
 
-    cd /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2
-    bash ~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2/scripts/sbatch/52_submit.sh [smoke]
+    cd "$P3_ROOT"
+    bash $P3_CODE/scripts/sbatch/52_submit.sh [smoke]
 """
 import csv
 import importlib.util
@@ -63,7 +63,7 @@ _spec.loader.exec_module(s51)
 _MAIN = __name__ == "__main__"
 OUT, STAGE = (sys.argv[1], sys.argv[2]) if _MAIN else (None, None)
 SMOKE = _MAIN and len(sys.argv) > 3 and sys.argv[3] == "smoke"
-DATA = "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2"
+DATA = os.environ.get("P3_ROOT", "/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2")
 TIFF = s51.TIFF
 UM, DNA_CH, FOV_PX = s51.COSMX_UM, s51.DNA_CH, 4256
 FOV_LIST = DATA + "/output/49_t_census/fov_list.csv"
