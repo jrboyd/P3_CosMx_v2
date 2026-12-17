@@ -10,3 +10,8 @@ tmp.png
 .Rhistory
 __pycache__/
 HRS_hotspots_miss_most_bright_cells.png
+# Two roots (2026-12-17): outputs, logs and reports live in the data folder ($P3_ROOT), never here.
+# Report HTML is not committed (reports/manuscript_plan.html is in $P3_ROOT/reports/).
+reports/*.html
+work_dir
+Rplots.pdf
