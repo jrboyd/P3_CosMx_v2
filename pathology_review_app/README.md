@@ -16,20 +16,22 @@ build/submit_build.sh    runs all of the above as a SLURM chain
 ingest/ingest_reviews.R  returned CSVs -> unblinded answers + summaries
 keys/<bundle_id>_key.csv item_id -> cell_id, sample, stratum, counts, score. NEVER send.
 returns/                 put the reader's exported CSVs here
-output/                  (gitignored) tiles, bundles, test screenshots, review summaries
+output/                  NOT here: in the data folder, $P3_ROOT/pathology_review_app/output/
+                         (tiles, bundles, test screenshots, review summaries)
 ```
 
 ## Build and send
 
 ```bash
-bash pathology_review_app/build/submit_build.sh test    # 50 items; or `full` (~220)
-cat pathology_review_app/output/test/apptest/results.txt  # must say ALL PASS
+bash $P3_CODE/pathology_review_app/build/submit_build.sh test    # 50 items; or `full` (~220); runs in $P3_ROOT
+cat $P3_ROOT/pathology_review_app/output/test/apptest/results.txt  # must say ALL PASS
 ```
 
 Send the three files in `output/<size>/send/` (`reviewer.html`, `P3HRS-*.zip`,
 `READ_ME_FIRST.txt`). The zip is too big for most email at full size; use a file share.
 When CSVs come back: drop them in `returns/` and run
-`Rscript --vanilla pathology_review_app/ingest/ingest_reviews.R`.
+`cd "$P3_ROOT" && Rscript --vanilla $P3_CODE/pathology_review_app/ingest/ingest_reviews.R`
+(reads `returns/` and `keys/` from the clone, writes `pathology_review_app/output/reviews/` in the data folder).
 
 ## Design decisions (and why)
 

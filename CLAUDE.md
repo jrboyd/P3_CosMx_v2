@@ -8,6 +8,33 @@ descriptive; nothing here is population-level inference.
 | What it is | **composite lymph node: classic Hodgkin (cHL) + follicular lymphoma (FL)** | **the FL recurrence — same clone, no Hodgkin component** |
 | Role | the case | negative control for Hodgkin signal; positive control for full FL involvement |
 
+## Two roots: code here, data in the data folder (since 2026-12-17)
+
+| | Variable | VACC path |
+|---|---|---|
+| Code (this clone) | `P3_CODE` (scripts default to it when unset) | `~/repos/projects_ashley/EBV_DLBCL/P3_CosMx_v2` |
+| Data, outputs, logs, report HTML | `P3_ROOT` (from `~/.config/repos-env.sh`, set by `repos.tsv`) | `/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2` |
+
+- **Every job runs with cwd = `$P3_ROOT`**; every `output/...`, `input/...`, `logs/...` path in the
+  code is relative to it. Code is loaded only through `REPO <- Sys.getenv("P3_CODE", <clone>)` (R),
+  `REPO`/`HERE` (Python), `$REPO` (shell). `run_rscript.sh`, `run_python.sh` and every `*_submit.sh`
+  source `repos-env.sh` and `cd "$P3_ROOT"` themselves, and the two wrappers take a relative
+  `scripts/...` argument from the clone. Submit from the data folder so sbatch's `logs/` lands there:
+  `cd "$P3_ROOT" && sbatch --mem=.. $P3_CODE/scripts/sbatch/run_rscript.sh scripts/NN_x.R`.
+- **Trap: the data folder is also an OLD clone of this repo** (68 commits behind, being cleaned by
+  the claude-config migration). Anything relative like `source("scripts/lib/...")` or
+  `sbatch scripts/sbatch/...` from `$P3_ROOT` silently runs that stale code. Never use it.
+- No links into the data folder inside the clone (the old `output` / `work_dir` symlinks are gone).
+- **Check**: `scripts/tools/p3_paths_check.R` resolves both roots, every code and data path the
+  scripts rely on, the external envs and the scratch OME-TIFFs, and scans the tracked code for
+  relative code loads or hard-coded roots. Run it after touching paths (command in its header).
+- Read in place, never moved: raw CosMx export `input/CosMx -> /netfiles/volaric_research/DLBCL/CosMx`;
+  H&E/IHC scans on `/netfiles/volaric_research/DLBCL_EBV_detection/image_files/`; OME-TIFFs on
+  `/gpfs2/scratch/pi/avolaric/P3_CosMx_assemble_FOVs/`; conda envs (cellpose, kronos2, cellpose_models,
+  hf_home) in `/gpfs1/pi/avolaric/files_jrboyd/envs/`; `cosmx-img` in `~/miniforge3/envs/`.
+- Report HTML is never committed. `reports/MANUSCRIPT_PLAN.md` is in git; its HTML companion is
+  `$P3_ROOT/reports/manuscript_plan.html`. Every `output/...` report path below is under `$P3_ROOT`.
+
 ## Read these first
 
 These are generated documents and are the project's institutional memory. Read them
@@ -215,6 +242,6 @@ One line each; the detail file has the evidence and the claims that must not be 
 ## Environment
 
 See `~/.claude/CLAUDE.md` for the cluster rules. In short: this is a SLURM login node,
-anything over 1 CPU / 4 GB goes through `sbatch scripts/sbatch/run_rscript.sh`, and
-reading any `.Rds` here exceeds that.
+anything over 1 CPU / 4 GB goes through `sbatch $P3_CODE/scripts/sbatch/run_rscript.sh` (from
+`$P3_ROOT`, see "Two roots"), and reading any `.Rds` here exceeds that.
 

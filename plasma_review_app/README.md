@@ -25,7 +25,7 @@ and the saving model are the same; read that README for the design rationale. Wh
   Cells called PC by both callers but with Ig < 20 are counted in the select log, not reviewed.
 - **Window**: 100 um (831 px), not 150 um; plasma cells are small and the reader zooms.
 - **Paths**: code and keys live here in the repo; tiles and bundles in the data folder
-  (`/gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2/plasma_review_app/output/<size>/`).
+  (`$P3_ROOT/plasma_review_app/output/<size>/`).
 - **Storage keys** in the browser are `p3pc:*`, separate from the HRS app's `p3hrs:*`.
 
 ## Build and send
@@ -33,7 +33,7 @@ and the saving model are the same; read that README for the design rationale. Wh
 ```bash
 bash plasma_review_app/build/submit_build.sh test    # 6 per stratum x 4 x 2 slides = 48 + 4 repeats
 bash plasma_review_app/build/submit_build.sh full    # 20 per stratum = 160 + 16 repeats
-cat /gpfs1/pi/avolaric/files_jrboyd/P3_CosMx_v2/plasma_review_app/output/<size>/apptest/results.txt  # ALL PASS
+cat $P3_ROOT/plasma_review_app/output/<size>/apptest/results.txt  # ALL PASS
 ```
 
 Send the three files in `output/<size>/send/` (`reviewer.html`, `P3PC-*.zip`,
