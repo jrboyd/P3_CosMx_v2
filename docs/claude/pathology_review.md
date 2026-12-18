@@ -294,7 +294,15 @@ build command and design rationale. What is easy to walk back into:
   part) vs a generic reader bias toward big, RNA-rich cells. The data that separate them is the depth
   slope in CONTROLS (0.20 vs 1.46 in candidates; interaction p 0.009, 0.055 without the five
   shallowest) -- 39 controls cannot settle it. Phase 2 must add depth-matched controls (deep dim cells).
-- **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09, item 8 2026-12-16):**
+- **Round-2 design decisions (Joe, 2026-12-18).** (a) **Primary question = the depth slope of the score in
+  CONTROLS** (item 6: common cause vs reader bias); `d`-likeness becomes a secondary stratum, not the primary.
+  (b) **IB1 only; RB1 dropped** (item 1 is moot). (c) **Deep controls restricted to lymphoid-compatible cells**,
+  so the deep arm does not test "HRS vs macrophage" (step 62). The gate is label-free (non-lymphoid marker share
+  of depth0, fact 10), its cut chosen from step 63's scan. (d) **A second reader is available and reads ROUND 2,
+  not the round-1 bundle**: both readers read the same new bundle (between-reader agreement comes from round 2;
+  item 2 as written is dropped). Step 38's analysis stays single-reader (`stopifnot` on one reader).
+- **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09, item 8 2026-12-16; items 1-2
+  superseded by the 2026-12-18 decisions above):**
   1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
      wider display range and judge by eye. The only new analysis the step-42 report asks for.
   2. Second reader on the round-1 bundle (no build): tests whether the morphology -> score mapping

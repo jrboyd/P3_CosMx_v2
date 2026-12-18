@@ -166,7 +166,8 @@ One line each; the detail file has the evidence and the claims that must not be 
 - **Pathology review (steps 38-42)**: round 1 done (IB1 candidates beat controls; the score
   follows depth; neither z-plane geometry, step 40, image focus, step 43, nor T contamination,
   rosettes or edge spill-over, step 47, explains that: it is transcripts over the nucleus). **Never show step-29 ROI PNGs, the full step-38 report or anything from steps
-  39-42 to the reviewer.** Open items before phase 2 are listed at the end of
+  39-42 to the reviewer.** Round 2 (decided 2026-12-18): IB1 only, primary = depth slope in lymphoid-compatible
+  local controls, two readers on the new bundle. Decisions and open items are at the end of
   `docs/claude/pathology_review.md`.
 - **Plasma-cell review (`plasma_review_app/`)**: blinded 1-5 plasma-morphology score for Ben Lee,
   forked from the HRS app; strata = both callers + Ig >= 20 / argmax-only / cluster-only / matched
