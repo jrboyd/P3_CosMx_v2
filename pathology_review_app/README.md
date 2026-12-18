@@ -5,6 +5,7 @@ by a pathologist, on their own computer. Answers the G2 gap in `reports/MANUSCRI
 (no morphological confirmation) as far as four IF stains can.
 
 ```
+ROUND2_PLAN.md           round-2 design and pre-declared analysis. INTERNAL, never to a reader
 app/reviewer.html        the app: ONE self-contained file, no network, no install
 app/READ_ME_FIRST.txt    the reader's quick start (copied into every bundle's send/ folder)
 build/01_select_cells.R  which cells (candidates, matched controls, range cells)

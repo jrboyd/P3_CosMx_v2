@@ -324,7 +324,9 @@ build command and design rationale. What is easy to walk back into:
      common-cause note above); gives between-reader agreement. If both readers' scores track depth,
      the common cause is in the cell. Carry into round 2: depth strata, and the nuclear-shape measures
      (step 44, if built) on every tile so a mediator can be tested on round-2 scores too.
-  3. Write the phase-2 analysis plan BEFORE building: strata depth x `d`-likeness, random draws, primary
+  3. **DONE 2026-12-18: `pathology_review_app/ROUND2_PLAN.md`** (primary = control depth slope with a pre-declared
+     decision rule; 216 tiles incl. an 18-cell round-1 bridge set; build work in its section 8). Original item:
+     Write the phase-2 analysis plan BEFORE building: strata depth x `d`-likeness, random draws, primary
      question "does d-likeness predict the score?", IB1 adequacy filter with an audit sample, repeats,
      pass marks. Consider excluding (or labelling) low-information `g` sources: they are damage (39g).
   4. Is the Hodgkin signal as a whole peripheral, or only `d`? Map all >= 50 sources and the hotspots
