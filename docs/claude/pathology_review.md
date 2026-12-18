@@ -301,6 +301,20 @@ build command and design rationale. What is easy to walk back into:
   of depth0, fact 10), its cut chosen from step 63's scan. (d) **A second reader is available and reads ROUND 2,
   not the round-1 bundle**: both readers read the same new bundle (between-reader agreement comes from round 2;
   item 2 as written is dropped). Step 38's analysis stays single-reader (`stopifnot` on one reader).
+- **Lymphoid gate and supply (step 63, 2026-12-18, `63_round2_control_supply.R`, ~2 min, 48G,
+  `output/63_round2_controls/`).** Pool as step 61 (IB1 dim, defect-free, matched tier, window clear of chemo >=
+  50: 647k cells). IB1 lymphocytes carry almost no lineage RNA (lymphoid-panel share 0.007 even in the T/histone
+  type D04), so a positive lymphoid call fails; the gate is the **lymphoid share of lineage-specific panel counts**
+  (`ratio_lymph`). Judged on step 62's deep types, **ratio >= 0.2 separates best**: keeps D04 (T) 67% vs macrophage
+  D03 11%, FRC D05 2%, endothelium D06/D09 7%/16%, plasma D11 0%, pDC D08 30%. A non-lymphoid-share cut does not
+  separate D04 from endothelium or pDC. **Leak:** the HRS-programme type D07 (chemo < 10 members) keeps 28% even
+  with the BATF3/IL13/TNFRSF8 exclusion (n_hrs <= 1 removes 64% of D07, 13-28% of other types); record n_hrs per
+  tile and run the slope with and without it. Broad genes (PSAP, CTSB, CLU, C3, HSPG2, COL4A1, IL6, IL9, DHRS2...)
+  blurred the first smoke run and were removed. **Supply at ratio >= 0.2**: slide-wide 17,757 / 2,261 / 325 / 58
+  dim cells at depth 1000-1499 / 1500-1999 / 2000-2499 / >= 2500 -- ample for a SLOPE across depth; but a LOCAL
+  depth-matched partner (+-15%, non-overlapping window) exists within 300 / 500 / 1000 um for only 23 / 49 / 73% of
+  chemo >= 50 candidates at 2000-2499 and 6 / 14 / 22% at >= 2500 (65 / 85 / 95% at 1500-1999). So the deep end
+  cannot be both local and paired: the slope needs controls ACROSS depth, not one per candidate.
 - **OPEN before review phase 2 (list from 2026-11-30, items 6-7 added 2026-12-09, item 8 2026-12-16; items 1-2
   superseded by the 2026-12-18 decisions above):**
   1. Diagnose RB1's unscoreable tiles (12 of 17 candidates): re-render a few failed RB1 tiles with a
